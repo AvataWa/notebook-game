@@ -429,7 +429,7 @@ test('关卡切换移除旧目标后纸偶立即重选并攻击 Boss', () => {
   assert(aimed && boss.hp < hp, '纸偶没有实际攻击新 Boss');
 });
 
-test('主动首次命中为角色背剑注色，彩墨斩一次消耗全部背剑并充能', () => {
+test('主动首次命中为角色背剑注色，第四段一次消耗全部背剑并固定充能 100/3', () => {
   const p = fresh('colors');
   p.actives = ['arc', 'cyclone', 'volcanic', 'icespear'].map(id => ({ id, lvl: 1, supports: [], t: 999, uc: 0 }));
   const e = target();
@@ -438,11 +438,14 @@ test('主动首次命中为角色背剑注色，彩墨斩一次消耗全部背�
   const fx = G.C.state.colorFx.length;
   G.hurtEnemy(e, 1, 0, 0, 0, 0, 0, 0, '#000', false, 'arc');
   assert(G.C.state.colorFx.length === fx && G.C.colorSwordKeys().length === 4, '同一次主动施放重复注色');
-  p.ink = 100;
+  p.ink = 100; G.C.state.colorNext = 4; target(); // 多目标也只允许一次环斩充能。
   assert(G.C.castColorSlash() && p.absorbT === 0 && G.C.colorSwordKeys().length === 0, '彩墨斩未消耗背剑或错误进入弹反');
-  assert(near(p.special, 100) && near(p.ink, 124.4) && Object.keys(G.C.state.colorPalette).length === 4, '四剑回墨、充能或调色槽错误');
+  assert(near(p.special, 100 / 3) && near(p.ink, 124.7) && Object.keys(G.C.state.colorPalette).length === 4, '四剑回墨、单次环斩充能或调色槽错误');
+  assert(near(G.C.state.colorSurgeBase, 320), '墨潮没有记录第四段主目标直击伤害');
   p.special = 100; p.specialAnnounced = true;
-  assert(G.C.castColorSurge() && p.special === 0 && !p.surgeCharging && Object.keys(G.C.state.colorPalette).length === 0, '四色墨潮没有瞬发并清空调色槽');
+  assert(G.C.castColorSurge(), '四色墨潮没有瞬发');
+  const nextWave = G.C.state.colorSurgeWaves[0];
+  assert(near(nextWave.direct * nextWave.power, 1280) && p.special === 0 && !p.surgeCharging && Object.keys(G.C.state.colorPalette).length === 0, '墨潮总直击不是第四段主目标伤害的四倍，或未清空调色槽');
 });
 
 test('物理背剑扩大当段 30%，多色冰剑冻结，局外二级每剑额外增伤并保留免墨', () => {
@@ -479,7 +482,7 @@ test('火焰与雷电背剑造成一次爆点及三条连锁，副击不重新�
   assert(near(hp[0] - primary.hp, 102) && near(hp[1] - close.hp, 132) && near(hp[2] - middle.hp, 90) && near(hp[3] - third.hp, 30) && far.hp === hp[4],
     '火焰爆点或雷电连锁伤害、范围错误：' + [primary, close, middle, third, far].map((e, i) => hp[i] - e.hp).join(','));
   assert(G.lightnings.filter(l => l.colorOnly).length === 3, '雷电背剑没有生成三条手绘连线');
-  assert(G.C.colorSwordKeys().length === 0 && near(p.special, 51.2), '背剑副击错误重新注色或给墨潮充能');
+  assert(G.C.colorSwordKeys().length === 0 && p.special === 0, '背剑副击错误重新注色或给墨潮充能');
 });
 
 test('彩墨斩第四段减少全部主动冷却，主采四色时减少两秒', () => {
@@ -493,6 +496,18 @@ test('彩墨斩第四段减少全部主动冷却，主采四色时减少两秒',
   p = fresh('colors'); p.actives = [{ id: 'arc', lvl: 1, supports: [], t: 5, uc: 0 }]; target();
   G.C.state.colorNext = 4; G.C.castColorSlash();
   assert(near(p.actives[0].t, 4) && G.floats.some(f => f.txt === '彩墨收笔 · 主动冷却 -1 秒'), '普通第四段收笔减冷却错误');
+});
+
+test('三次第四段环斩恰好充满并可释放墨潮', () => {
+  const p = fresh('colors'), e = target(); p.actives = [];
+  const expected = [100 / 3, 200 / 3, 100];
+  for (let i = 0; i < 3; i++) {
+    p.absorbCd = 0; G.C.state.colorNext = 4; e.x = 50; e.y = 0;
+    G.C.castColorSlash();
+    assert(near(p.special, expected[i]), '第 ' + (i + 1) + ' 次环斩后充能不是 ' + expected[i] + '：' + p.special);
+  }
+  const hp = e.hp;
+  assert(G.C.castColorSurge() && near(e.hp, hp - 64) && p.special === 0, '第三次环斩后不能立即释放，或墨潮首段伤害错误');
 });
 
 test('彩墨斩四段均为单次命中，伤害为 1／1.5／1.5／4，第四段后回到第一段', () => {
@@ -559,7 +574,7 @@ test('第三段单次命中只收剑一次，空放推进但不产生资源', ()
   p.actives = ['arc', 'cyclone', 'volcanic', 'icespear'].map(id => ({ id, lvl: 1, supports: [], t: 999, uc: 0 }));
   for (const id of ['arc', 'cyclone', 'volcanic', 'icespear']) G.hurtEnemy(e, 1, 0, 0, 0, 0, 0, 0, '#000', false, id);
   p.ink = 100; G.C.state.colorNext = 3;
-  assert(G.C.castColorSlash() && near(p.special, 100) && near(p.ink, 124.5), '第三段重复收剑或资源错误：special=' + p.special + ' ink=' + p.ink);
+  assert(G.C.castColorSlash() && p.special === 0 && near(p.ink, 124.5), '第三段错误充能或资源错误：special=' + p.special + ' ink=' + p.ink);
   assert(G.C.colorSwordKeys().length === 0 && Object.keys(G.C.state.colorPalette).length === 4, '第三段没有一次消耗并记录四剑');
   G.enemies.length = 0; p.absorbCd = 0; const ink = p.ink, special = p.special;
   assert(G.C.castColorSlash() && G.C.state.colorNext === 1 && p.ink === ink && p.special === special, '第四段空放没有收笔或产生了资源');
@@ -592,7 +607,7 @@ test('彩墨斩仅缓存后摇末尾输入，五级四色第四段整次环斩�
   for (const id of ['arc', 'cyclone', 'volcanic', 'icespear']) G.hurtEnemy(e, 1, 0, 0, 0, 0, 0, 0, '#000', false, id);
   p.ink = 100; G.C.state.colorNext = 4; const hp = e.hp;
   G.C.castColorSlash();
-  assert(near(e.hp, hp - 1577.6) && near(p.special, 100) && near(p.ink, 124.7), '四色终式、火焰副击或背剑资源错误：' + (hp - e.hp));
+  assert(near(e.hp, hp - 1577.6) && near(p.special, 100 / 3) && near(p.ink, 124.7), '四色终式、火焰副击或背剑资源错误：' + (hp - e.hp));
   assert(G.floats.some(f => f.txt === '四色终式 · 环斩 ×2.5！'), '四色终式缺少明确反馈');
 });
 
@@ -707,7 +722,7 @@ test('四色背剑只在主动命中时获得，空放保留且同色不叠加�
   assert(G.C.colorSwordKeys().length === 1, '后续施放把同色背剑叠成了多把');
   G.gameTime += 20; p.ink = 100;
   assert(G.C.colorSwordKeys().join(',') === 'thunder', '背剑会随时间过期');
-  assert(G.C.castColorSlash() && Object.keys(G.C.state.colorPalette).join(',') === 'thunder' && near(p.special, 26.2) && near(p.ink, 106.4), '单色雷剑第一段收剑资源错误');
+  assert(G.C.castColorSlash() && Object.keys(G.C.state.colorPalette).join(',') === 'thunder' && p.special === 0 && near(p.ink, 106.4), '单色雷剑第一段收剑资源错误');
   assert(G.C.colorSwordKeys().length === 0, '命中后没有消耗全部背剑');
 });
 
@@ -727,21 +742,21 @@ test('四色彩墨斩不提供弹反，无名草稿保留标准吸墨与单段�
   assert(G.castInkSurge(100, false) && near(standardTarget.hp, hp - 55) && G.C.state.surgeWaves.length === 0, '无名草稿标准墨潮被改成多段或伤害变化');
 });
 
-test('四色无色墨潮五段各结算 20%，物理火焰冰霜效果真实生效', () => {
+test('四色无色墨潮十段各结算 10%，物理火焰冰霜效果真实生效', () => {
   let p = fresh('colors'), e = target(); p.special = 100; e.parryKbT = 999;
   const hp = e.hp;
-  assert(G.C.castColorSurge() && near(e.hp, hp - 11) && G.C.state.colorSurgeWaves.length === 4 && p.special === 0 && !p.surgeCharging, '无色墨潮首段不是总伤 20% 或排程错误');
-  G.resetInkField(); // 隔离墨痕周期伤害，只验证五段直击。
-  for (let i = 0; i < 4; i++) G.update(0.2);
-  assert(near(e.hp, hp - 55) && G.C.state.colorSurgeWaves.length === 0, '无色五段总伤不是 55 或仍有残留排程：' + (hp - e.hp));
+  assert(G.C.castColorSurge() && near(e.hp, hp - 64) && G.C.state.colorSurgeWaves.length === 9 && p.special === 0 && !p.surgeCharging, '无色墨潮首段不是第四段四倍总伤的 10% 或排程错误');
+  G.resetInkField(); // 隔离墨痕周期伤害，只验证十段直击。
+  for (let i = 0; i < 9; i++) G.update(0.1);
+  assert(near(e.hp, hp - 640) && G.C.state.colorSurgeWaves.length === 0, '无色十段总伤不是默认第四段 160 的四倍：' + (hp - e.hp));
   p = fresh('colors'); e = target(); e.stunT = 0; p.special = 100;
   G.C.state.colorPalette.phys = true; G.C.state.colorPalette.fire = true; G.C.state.colorPalette.ice = true;
   const mixedHp = e.hp;
-  assert(G.C.castColorSurge() && near(e.hp, mixedHp - 40), '物理／火焰／冰霜混合首段不是总预算 200 的 20%');
+  assert(G.C.castColorSurge() && near(e.hp, mixedHp - 64), '混合属性不应改变第四段四倍总伤的每段预算');
   assert(e.kbx > 600 && e.dotDps === 5 && e.dotT === 3 && e.colorSlowT === 2.5 && e.stunT >= 0.5, '四色强击退、灼烧、强减速或冻结没有真实生效');
 });
 
-test('四色雷潮五段各连锁四个目标，表现连线不会二次结算', () => {
+test('四色雷潮十段各连锁四个目标，表现连线不会二次结算', () => {
   const p = fresh('colors'); p.radMul = 0.5; p.special = 100; G.C.state.colorPalette.thunder = true; // 缩小直击圈，隔离雷链测试。
   const targets = [190, 220, 250, 280, 300].map(x => { const e = target(); e.x = x; e.parryKbT = 999; return e; });
   const before = targets.map(e => e.hp);
@@ -754,14 +769,14 @@ test('四色雷潮五段各连锁四个目标，表现连线不会二次结算',
   let restore = observePush();
   try { assert(G.C.castColorSurge(), '雷色墨潮释放失败'); } finally { restore(); }
   assert(lineCount === 4, '雷色墨潮首段连锁数量不是四');
-  for (let i = 0; i < 4; i++) assert(near(targets[i].hp, before[i] - 6), '第 ' + (i + 1) + ' 个连锁目标首段伤害错误');
-  for (let stage = 2; stage <= 5; stage++) {
+  for (let i = 0; i < 4; i++) assert(near(targets[i].hp, before[i] - 3), '第 ' + (i + 1) + ' 个连锁目标首段伤害错误');
+  for (let stage = 2; stage <= 10; stage++) {
     const beforeLines = lineCount; restore = observePush();
-    try { G.update(0.2); } finally { restore(); }
+    try { G.update(0.1); } finally { restore(); }
     assert(lineCount - beforeLines === 4, '第 ' + stage + ' 段雷链表现线不是四条');
-    for (let i = 0; i < 4; i++) assert(near(targets[i].hp, before[i] - 6 * stage), '第 ' + stage + ' 段雷链累计伤害错误');
+    for (let i = 0; i < 4; i++) assert(near(targets[i].hp, before[i] - 3 * stage), '第 ' + stage + ' 段雷链累计伤害错误');
   }
-  assert(lineCount === 20 && targets[4].hp === before[4], '五段雷链不是共 20 条线，或第五个目标被超额连锁');
+  assert(lineCount === 40 && targets[4].hp === before[4], '十段雷链不是共 40 条线，或第五个目标被超额连锁');
   const after = targets.map(e => e.hp); G.update(0.1);
   assert(targets.every((e, i) => e.hp === after[i]), '墨潮结束后纯表现雷电又造成了一次伤害');
 });
@@ -801,25 +816,27 @@ test('四色潜墨沿按下方向突进 96，并保留 0.3 秒自动退出', () 
   assert(!p.diving, '方向突进破坏了 0.3 秒自动退出');
 });
 
-test('四色墨潮生成五次错角椭圆序列帧，每 0.2 秒结算一段', () => {
+test('四色墨潮生成十次错角椭圆序列帧，每 0.1 秒结算一段', () => {
   const p = fresh('colors'), e = target(); p.actives = []; p.special = 100; e.parryKbT = 999;
   const hp = e.hp, radius = G.BATTLE.surge.radius * p.radMul * 1.3;
-  assert(G.C.castColorSurge() && near(e.hp, hp - 11), '无色墨潮首段直击伤害错误');
-  G.resetInkField(); // 隔离墨痕周期伤害，只验证五段直击与序列帧。
+  assert(G.C.castColorSurge() && near(e.hp, hp - 64), '无色墨潮首段直击伤害错误');
+  G.resetInkField(); // 隔离墨痕周期伤害，只验证十段直击与序列帧。
   const waves = G.C.state.colorVisuals.filter(v => v.kind === 'colorSurgeEllipse');
-  assert(waves.length === 5 && waves.every(v => v.wave === 'ring' && near(v.total, 0.2)), '墨潮没有生成恰好五次椭圆序列帧');
-  assert(waves.every((v, i) => near(v.delay, i * 0.2)), '五段椭圆波的错峰时间不是 0／0.2／0.4／0.6／0.8 秒');
-  assert(waves.every((v, i) => near(v.r, radius) && near(v.a, i * Math.PI / 5)), '椭圆波范围不是统一正圆半径，或角度没有错开 36°');
+  assert(waves.length === 10 && waves.every(v => v.wave === 'ring' && near(v.total, 0.1)), '墨潮没有生成恰好十次椭圆序列帧');
+  assert(waves.every((v, i) => near(v.delay, i * 0.1)), '十段椭圆波的错峰时间不是 0／0.1／…／0.9 秒');
+  const slots = [0, 5, 2, 7, 1, 6, 3, 8, 4, 9];
+  assert(waves.every((v, i) => near(v.r, radius) && near(v.a, slots[i] * Math.PI / 10)), '椭圆波范围不统一，或十个方向没有按正反两侧交错播放');
+  assert(new Set(waves.map(v => Math.round(v.a * 10 / Math.PI))).size === 10, '交错播放丢失了原有方向');
   p.x += 37; p.y -= 21; G.update(0); G.render();
-  assert(waves.every(v => v.x === p.x && v.y === p.y), '五段椭圆波没有跟随角色中心');
-  G.update(0.19);
-  assert(near(e.hp, hp - 11), '0.2 秒前提前结算了第二段');
+  assert(waves.every(v => v.x === p.x && v.y === p.y), '十段椭圆波没有跟随角色中心');
+  G.update(0.09);
+  assert(near(e.hp, hp - 64), '0.1 秒前提前结算了第二段');
   G.update(0.01);
-  assert(near(e.hp, hp - 22), '第二段没有准时在 0.2 秒结算');
-  for (let i = 0; i < 3; i++) G.update(0.2);
-  assert(near(e.hp, hp - 55) && G.C.state.colorSurgeWaves.length === 0, '五段直击没有在 0.8 秒内全部结算');
-  G.update(0.2); G.render();
-  assert(near(e.hp, hp - 55) && G.C.state.colorVisuals.every(v => v.kind !== 'colorSurgeEllipse'), '墨潮结束后仍扣血或残留椭圆表现');
+  assert(near(e.hp, hp - 128), '第二段没有准时在 0.1 秒结算');
+  for (let i = 0; i < 8; i++) G.update(0.1);
+  assert(near(e.hp, hp - 640) && G.C.state.colorSurgeWaves.length === 0, '十段直击没有在 0.9 秒内全部结算');
+  G.update(0.1); G.render();
+  assert(near(e.hp, hp - 640) && G.C.state.colorVisuals.every(v => v.kind !== 'colorSurgeEllipse'), '墨潮结束后仍扣血或残留椭圆表现');
 });
 
 test('四色墨潮按扩大 30% 的正圆判定，四个方向一致且覆盖原范围外目标', () => {
@@ -832,8 +849,8 @@ test('四色墨潮按扩大 30% 的正圆判定，四个方向一致且覆盖原
   const outside = target(); outside.x = radius + outside.r + 1; outside.y = 0;
   const hp = inside.map(e => e.hp), expandedHp = expanded.hp, outsideHp = outside.hp;
   assert(G.C.castColorSurge(), '扩大后的墨潮释放失败');
-  inside.forEach((e, i) => assert(near(e.hp, hp[i] - 11), '正圆第 ' + (i + 1) + ' 个方向首段判定不一致'));
-  assert(near(expanded.hp, expandedHp - 11), '原范围 1.15 倍处的目标没有被扩大后的墨潮首段命中');
+  inside.forEach((e, i) => assert(near(e.hp, hp[i] - 64), '正圆第 ' + (i + 1) + ' 个方向首段判定不一致'));
+  assert(near(expanded.hp, expandedHp - 64), '原范围 1.15 倍处的目标没有被扩大后的墨潮首段命中');
   assert(outside.hp === outsideHp, '正圆范围外的目标被错误命中');
 });
 
@@ -847,9 +864,9 @@ test('四色墨潮独立无敌不锁移动，后续段以角色新位置为中�
   assert(G.C.colorMovement(1, 0).x === 1 && G.C.colorMovement(0, 1).y === 1, '墨潮期间角色移动被锁定');
   G.hurtPlayer(10);
   assert(p.hp === playerHp && p.hurtT === 0, '墨潮保护期间仍扣血或错误显示受击状态');
-  p.x = e.x - 20; p.y = e.y; G.update(0.2);
-  assert(near(e.hp, enemyHp - 11), '第二段仍固定在施放起点，没有跟随角色新位置');
-  G.update(0.79); G.hurtPlayer(10);
+  p.x = e.x - 20; p.y = e.y; G.update(0.1);
+  assert(near(e.hp, enemyHp - 64), '第二段仍固定在施放起点，没有跟随角色新位置');
+  G.update(0.89); G.hurtPlayer(10);
   assert(p.hp === playerHp && p.colorSurgeInvulnT > 0, '墨潮保护未满 1 秒就提前失效');
   G.update(0.02); p.hurtT = 0; p.goldT = 0; G.hurtPlayer(10);
   assert(p.hp === playerHp - 10 && p.colorSurgeInvulnT === 0, '墨潮保护超过 1 秒仍未结束');
@@ -895,6 +912,9 @@ test('四色猎人默认无剑、逐把显剑，四段刀波和墨潮保留本�
     G.C.state.colorBackSwords[key] = true;
     assert(G.C.colorSwordKeys().includes(key), '获得 ' + key + ' 后没有逐把显剑');
   }
+  const layout = G.C.colorSwordLayout(G.C.colorSwordKeys(), { x: 0, y: 10 }, { x: 0, y: -10 });
+  assert(layout.length === 4 && layout.every(s => s.tx > s.bx && s.ty > s.by && Math.atan2(s.ty - s.by, s.tx - s.bx) < Math.PI / 12), '背剑没有按红线横向右展并微微上挑');
+  assert(layout.every((s, i) => i === 0 || s.by < layout[i - 1].by), '四把背剑没有按红线从上到下排开');
   const waves = ['straight', 'crescent', 'crescentMirror', 'ring'];
   for (let stage = 1; stage <= 4; stage++) {
     p = fresh('colors'); p.actives = []; target();
@@ -907,7 +927,7 @@ test('四色猎人默认无剑、逐把显剑，四段刀波和墨潮保留本�
   p = fresh('colors'); p.actives = []; p.special = 100;
   G.C.state.colorPalette.fire = true; G.C.state.colorPalette.ice = true; G.C.castColorSurge();
   const visuals = G.C.state.colorVisuals.filter(v => v.kind === 'colorSurgeEllipse');
-  assert(visuals.length === 5 && visuals.every((v, i) => v.colors.join(',') === (i % 2 ? 'ice' : 'fire')), '五段墨潮没有按耗剑属性逐段显色');
+  assert(visuals.length === 10 && visuals.every((v, i) => v.colors.join(',') === (i % 2 ? 'ice' : 'fire')), '十段墨潮没有按耗剑属性逐段显色');
 });
 
 console.log(failed ? 'CHARACTER_SYSTEM_TEST_FAILURES: ' + failed : 'CHARACTER_SYSTEM_TEST_OK (' + passed + '/' + passed + ')');
