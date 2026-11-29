@@ -1065,10 +1065,50 @@
       }
     }
   }
+  const colorWaveTintCache = new Map();
+  function colorWaveImage(sprite, spriteKey, colors) {
+    const image = sprite.image, keys = (colors || []).filter(key => ATTR_COLOR[key]);
+    if (!keys.length || typeof document === 'undefined') return image;
+    /* 缓存整 sheets：source-in 只替换 RGB，保留每帧 alpha、纸孔和手绘笔触。 */
+    const cacheKey = spriteKey + ':' + keys.join(',');
+    if (colorWaveTintCache.has(cacheKey)) return colorWaveTintCache.get(cacheKey);
+    const tinted = document.createElement('canvas');
+    tinted.width = image.naturalWidth; tinted.height = image.naturalHeight;
+    const c = tinted.getContext('2d');
+    c.drawImage(image, 0, 0);
+    c.globalCompositeOperation = 'source-in';
+    if (keys.length === 1) {
+      c.fillStyle = ATTR_COLOR[keys[0]]; c.fillRect(0, 0, tinted.width, tinted.height);
+    } else {
+      /* 多色沿单帧长轴渐变；奇数帧宽不整除时，色标仍准确落在帧边界。 */
+      const stops = [];
+      for (let frame = 0; frame < sprite.frames; frame++) {
+        const left = frame * sprite.fw;
+        for (let i = 0; i < keys.length; i++) {
+          const color = ATTR_COLOR[keys[i]];
+          const from = left + sprite.fw * i / keys.length;
+          const to = left + sprite.fw * (i + 1) / keys.length;
+          stops.push([from, color], [to, color]);
+        }
+      }
+      stops.sort((a, b) => a[0] - b[0]);
+      const gradient = c.createLinearGradient(0, 0, tinted.width, 0);
+      let previous = -1;
+      for (const [offset, color] of stops) {
+        const normalized = offset / tinted.width;
+        if (normalized > previous + 1e-7) gradient.addColorStop(normalized, color);
+        previous = normalized;
+      }
+      c.fillStyle = gradient; c.fillRect(0, 0, tinted.width, tinted.height);
+    }
+    colorWaveTintCache.set(cacheKey, tinted);
+    return tinted;
+  }
   function drawSequenceColorWave(effect, progress) {
     const spriteKey = effect.wave === 'crescentMirror' ? 'crescent' : effect.wave;
-    const sprite = COLOR_WAVE_SPRITES[spriteKey], image = sprite && sprite.image;
-    if (!image || !image.complete || !image.naturalWidth) return false;
+    const sprite = COLOR_WAVE_SPRITES[spriteKey], source = sprite && sprite.image;
+    if (!source || !source.complete || !source.naturalWidth) return false;
+    const image = colorWaveImage(sprite, spriteKey, effect.colors);
     const frame = Math.min(sprite.frames - 1, Math.floor(Math.max(0, Math.min(0.9999, progress)) * sprite.frames));
     ctx.save();
     ctx.translate(effect.x, effect.y);
@@ -1104,19 +1144,24 @@
     ctx.save();
     ctx.translate(effect.x, effect.y); ctx.rotate(effect.a); ctx.scale(1.28, 0.72);
     const local = Object.assign({}, effect, { x: 0, y: 0, a: 0, tilt: 0, r, wave: 'ring', precise: false });
-    if (!drawSequenceColorWave(local, progress)) arcStroke(0, 0, r, 0, Math.PI * 2, GRAY, 4);
-    // 保留色签对应的墨潮颜色，同时让环斩序列帧承担主要手绘质感。
+    if (!drawSequenceColorWave(local, progress)) arcStroke(0, 0, r, 0, Math.PI * 2, ATTR_COLOR.phys, 4);
+    // 补一圈很细的耗剑属性笔线；序列帧本身也使用同一套颜色。
     keys.forEach((key, i) => {
       const from = i * Math.PI * 2 / keys.length, to = (i + 0.94) * Math.PI * 2 / keys.length;
-      arcStroke(0, 0, r * 0.98, from, to, ATTR_COLOR[key] || GRAY, key === 'phys' ? 3.2 : 2.2);
+      arcStroke(0, 0, r * 0.98, from, to, ATTR_COLOR[key] || ATTR_COLOR.phys, key === 'phys' || key === 'none' ? 3.2 : 2.2);
     });
     ctx.restore();
   }
   function drawCrescentFallback(effect) {
+    const keys = effect.colors.length ? effect.colors : ['none'];
     ctx.save();
     ctx.translate(effect.x, effect.y); ctx.rotate(effect.a + effect.tilt);
     if (effect.wave === 'crescentMirror') ctx.scale(1, -1);
-    arcStroke(0, 0, effect.r, -Math.PI / 2, Math.PI / 2, ATTR_COLOR.phys, 5.5);
+    keys.forEach((key, i) => {
+      const from = -Math.PI / 2 + Math.PI * i / keys.length;
+      const to = -Math.PI / 2 + Math.PI * (i + 1) / keys.length + 0.025;
+      arcStroke(0, 0, effect.r, from, to, ATTR_COLOR[key] || ATTR_COLOR.phys, 5.5);
+    });
     arcStroke(0, 0, effect.r - 4, -Math.PI / 2 + 0.08, Math.PI / 2 - 0.12, PAPER, 1.2);
     ctx.restore();
   }
@@ -1267,19 +1312,15 @@
       jline(x, y - 2, x, y - 7, ALLY, 1.2);
       jline(x, y - 5, x - 3, y - 3, ALLY, 1); jline(x, y - 5, x + 3, y - 3, ALLY, 1);
     } else if (d.icon === 'colors') {
-      /* 发束固定四色；真正的背剑只显示本局已经注色、尚未收笔的属性。 */
-      const cols = [ATTR_COLOR.phys, ATTR_COLOR.fire, ATTR_COLOR.ice, ATTR_COLOR.thunder];
-      cols.forEach((col, i) => {
-        const dx = (i - 1.5) * 3;
-        jline(h.x + dx * 0.45, h.y + r * 0.8, h.x + dx, h.y + r + 4 + (i % 2) * 2, col, 2);
-      });
+      /* 骨架画布 Y 轴向上：减小局部 Y 才会让世界里的长剑向腿边垂下。 */
       const keys = colorSwordKeys();
       keys.forEach((key, i) => {
-        const spread = (i - (keys.length - 1) / 2) * 7, col = ATTR_COLOR[key];
-        const bx = p.x + spread * 0.3, by = p.y + 4, tx = n.x + spread, ty = n.y - 10 - Math.abs(spread) * 0.12;
-        jline(bx, by, tx, ty, col, 3.4);
-        jline(bx - 2.5, by - 4, bx + 3.5, by - 2.5, col, 1.4);
-        inkPoly([[tx, ty - 4], [tx - 2, ty + 1], [tx + 2, ty + 1]], col, 1.4, true);
+        const spread = (i - (keys.length - 1) / 2) * 8, col = ATTR_COLOR[key];
+        const bx = n.x + spread * 0.32, by = n.y - 2;
+        const tx = p.x + spread * 0.85, ty = p.y - 20 - (i % 2) * 2;
+        jline(bx, by + 3, tx, ty, col, 3.2);
+        jline(bx - 2.8, by - 4, bx + 3.2, by - 4.8, col, 1.5);
+        inkPoly([[tx, ty - 5], [tx - 2, ty], [tx + 2, ty]], col, 1.4, true);
       });
     } else if (d.icon === 'single') {
       /* 高笔尖冠 + 从掌心拖出的连续一笔，轮廓和其余角色明显不同。 */
@@ -1337,10 +1378,14 @@
       inkPoly([[hx, hy - hr], [hx + hr, hy], [hx, hy]], d.color, 1.1, true);
       drawStick(x + size * 0.65, y + 6, size * 0.45, -boilT * 0.05, ALLY); jline(x + 5, y - 5, x + size * 0.55, y, ALLY, 1.5);
     } else if (d.icon === 'colors') {
+      /* 局外展示完整四剑；长剑从躯干向下延伸，不再画头顶四色线。 */
       [ATTR_COLOR.phys, ATTR_COLOR.fire, ATTR_COLOR.ice, ATTR_COLOR.thunder].forEach((col, i) => {
-        const dx = (i - 1.5) * size * 0.16;
-        jline(hx + dx * 0.5, hy - hr, hx + dx, hy - hr - 7 - (i % 2) * 2, col, 2.4);
-        jline(x + dx * 0.5, y + size * 0.1, x + dx, y - size * 0.3, col, 2);
+        const spread = (i - 1.5) * size * 0.14;
+        const bx = x + spread * 0.3, by = y - size * 0.22;
+        const tx = x + spread * 0.85, ty = y + size * 0.62 + (i % 2) * 2;
+        jline(bx, by - 3, tx, ty, col, 2.4);
+        jline(bx - 2.4, by + 4, bx + 2.8, by + 4.6, col, 1.2);
+        inkPoly([[tx, ty + 4], [tx - 1.6, ty], [tx + 1.6, ty]], col, 1.1, true);
       });
     } else if (d.icon === 'single') {
       inkPoly([[hx - hr, hy - hr * 0.6], [hx - hr * 0.6, hy - hr * 1.8], [hx, hy - hr], [hx + hr * 0.55, hy - hr * 2.1], [hx + hr, hy - hr * 0.6]], d.color, 2);

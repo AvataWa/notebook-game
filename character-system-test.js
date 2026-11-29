@@ -886,5 +886,29 @@ test('四色退潜获得独立 1 秒无敌，其他角色不获得该保护', ()
   assert(p.hp === draftHp - 10 && !p.colorDiveInvulnT, '其他角色错误获得四色退潜保护');
 });
 
+test('四色猎人默认无剑、逐把显剑，四段刀波和墨潮保留本次耗剑颜色', () => {
+  const def = G.C.defs.find(d => d.id === 'colors');
+  assert(def.name === '四色猎人', '角色可见名称没有改为四色猎人');
+  let p = fresh('colors'); p.actives = [];
+  assert(G.C.colorSwordKeys().length === 0, '四色猎人开局仍有背剑');
+  for (const key of ['fire', 'ice', 'thunder', 'phys']) {
+    G.C.state.colorBackSwords[key] = true;
+    assert(G.C.colorSwordKeys().includes(key), '获得 ' + key + ' 后没有逐把显剑');
+  }
+  const waves = ['straight', 'crescent', 'crescentMirror', 'ring'];
+  for (let stage = 1; stage <= 4; stage++) {
+    p = fresh('colors'); p.actives = []; target();
+    G.C.state.colorBackSwords.fire = true; G.C.state.colorBackSwords.ice = true;
+    G.C.state.colorNext = stage; G.C.castColorSlash();
+    const visual = G.C.state.colorVisuals[G.C.state.colorVisuals.length - 1];
+    assert(visual.wave === waves[stage - 1] && visual.colors.join(',') === 'fire,ice', '第 ' + stage + ' 段没有保留本次耗剑颜色');
+    assert(G.C.colorSwordKeys().length === 0, '第 ' + stage + ' 段命中后仍显示已消耗长剑');
+  }
+  p = fresh('colors'); p.actives = []; p.special = 100;
+  G.C.state.colorPalette.fire = true; G.C.state.colorPalette.ice = true; G.C.castColorSurge();
+  const visuals = G.C.state.colorVisuals.filter(v => v.kind === 'colorSurgeEllipse');
+  assert(visuals.length === 5 && visuals.every((v, i) => v.colors.join(',') === (i % 2 ? 'ice' : 'fire')), '五段墨潮没有按耗剑属性逐段显色');
+});
+
 console.log(failed ? 'CHARACTER_SYSTEM_TEST_FAILURES: ' + failed : 'CHARACTER_SYSTEM_TEST_OK (' + passed + '/' + passed + ')');
 process.exit(failed ? 1 : 0);
