@@ -1,4 +1,4 @@
-// 墨水资源回归：夺地返墨、截墨返墨、排除项与单次上限
+// 墨水资源回归：夺地返墨、排除项、单次上限与截墨移除
 const src = require('fs').readFileSync(__dirname + '/enemy-config.js', 'utf8') + '\n' + require('fs').readFileSync(__dirname + '/main.js', 'utf8').replace("'use strict';", '');
 const fakeCtx = new Proxy({}, { get(t, k) { if (k === 'measureText') return () => ({ width: 10 }); return () => {}; }, set() { return true; } });
 const fakeCanvas = { getContext: () => fakeCtx, width: 0, height: 0, style: {}, addEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 375, height: 667 }) };
@@ -6,20 +6,20 @@ global.window = { addEventListener() {}, devicePixelRatio: 1, innerWidth: 375, i
 global.document = { getElementById: () => fakeCanvas }; global.requestAnimationFrame = () => {};
 eval(src + `
 ;globalThis.G = {
-  resetGame, addInkStain, addHostileInk, addInkStroke, addLinkedTrail, updateInkTactics, regenInkResourceBudgets,
+  resetGame, addInkStain, addHostileInk, addInkStroke, addLinkedTrail, regenInkResourceBudgets, inkCellAt, update,
   spawnEnemy, render,
   get player() { return player; }, get floats() { return floats; }, get enemies() { return enemies; },
   set time(v) { gameTime = v; }, set state(v) { state = v; },
   set ink(v) { player.ink = v; }, set surge(v) { inkSurgePainting = v; }
 };`);
-let failed = 0;
-function test(name, fn) { try { fn(); console.log('OK  ' + name); } catch (e) { failed++; console.log('ERR ' + name + ': ' + e.message); } }
+let failed = 0, passed = 0;
+function test(name, fn) { try { fn(); passed++; console.log('OK  ' + name); } catch (e) { failed++; console.log('ERR ' + name + ': ' + e.message); } }
 function assert(ok, msg) { if (!ok) throw new Error(msg); }
 function near(a, b) { return Math.abs(a - b) < 1e-8; }
 function fresh() { G.resetGame(); G.state = 'play'; G.time = 0; G.ink = 50; }
 function cutLine(e, length) {
   G.addLinkedTrail(e, length, 0, '#70645e', true, 12, 1.5, 12, 'trailX', 'trailY', 'trailS');
-  G.addInkStroke(80, -20, 80, 20, '#1a2b8f', false); G.updateInkTactics();
+  G.addInkStroke(80, -20, 80, 20, '#1a2b8f', false);
 }
 
 test('非轨迹夺地按覆盖面积返墨，大片夺地单次封顶 2', () => {
@@ -59,22 +59,13 @@ test('墨潮覆盖灰墨不返墨', () => {
   assert(!G.floats.some(f => f.txt.startsWith('夺地 +')), '墨潮产生了夺地返墨跳字');
 });
 
-test('失源截墨成功返墨，大面积转化单次封顶 12', () => {
-  fresh(); G.spawnEnemy('stick', 0, 0); const e = G.enemies[0]; cutLine(e, 600);
-  G.time = 1.01; G.updateInkTactics();
-  assert(near(G.player.ink, 62), '截墨没有返墨或未封顶 12：' + (G.player.ink - 50));
-  assert(!G.floats.some(f => f.txt.startsWith('截墨 +')), '截墨返墨仍显示具体数字跳字');
-  fresh(); G.spawnEnemy('stick', 0, 0); const full = G.enemies[0]; G.ink = 100; cutLine(full, 160);
-  G.time = 1.01; G.updateInkTactics();
-  assert(near(G.player.ink, 100) && G.floats.some(f => f.txt === '截墨！'), '满墨截墨未保留原反馈');
+test('断线等待与重新续墨均不产生截墨返墨或跳字', () => {
+  fresh(); G.spawnEnemy('stick', 0, 0); const e = G.enemies[0]; e.sp = 0; e.hitCd = 99; cutLine(e, 600);
+  G.time = 1.01; G.update(0.02);
+  assert(G.player.ink < 51 && G.inkCellAt(120, 0).owner === 2, '断线仍触发大额截墨返墨或墨迹转化：' + G.player.ink);
+  assert(!G.floats.some(f => f.txt.includes('截墨')), '断线仍出现截墨反馈');
+  G.ink = 50; G.addInkStroke(0, 0, 160, 0, '#70645e', true, e.id); G.time = 1.2; G.update(0.02);
+  assert(G.player.ink < 51 && !G.floats.some(f => f.txt.includes('截墨')), '续墨仍触发截墨收益');
 });
-
-test('来源怪物重新续墨不返墨', () => {
-  fresh(); G.spawnEnemy('stick', 0, 0); const e = G.enemies[0]; cutLine(e, 160);
-  G.addInkStroke(0, 0, 160, 0, '#70645e', true, e.id); G.updateInkTactics();
-  G.time = 1.2; G.updateInkTactics();
-  assert(near(G.player.ink, 50), '重新续墨错误触发截墨返墨');
-  assert(!G.floats.some(f => f.txt.startsWith('截墨 +')), '续墨产生了截墨返墨跳字');
-});
-console.log(failed ? 'INK_ECONOMY_TEST_FAILURES: ' + failed : 'INK_ECONOMY_TEST_OK (6/6)');
+console.log(failed ? 'INK_ECONOMY_TEST_FAILURES: ' + failed : 'INK_ECONOMY_TEST_OK (' + passed + '/' + passed + ')');
 process.exit(failed ? 1 : 0);

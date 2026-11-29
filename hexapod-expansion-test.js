@@ -18,7 +18,7 @@ eval(src + `
   resetGame, spawnBoss, render, hurtEnemy,
   get BOSS_DEFS() { return BOSS_DEFS; },
   get player() { return player; }, get enemies() { return enemies; },
-  get ebullets() { return ebullets; }, get enemyInkCells() { return enemyInkCells; },
+  get ebullets() { return ebullets; }, inkStats,
   set state(v) { state = v; }
 };`);
 const S = globalThis.BossStandardRuntime, AI = globalThis.BossAI;
@@ -104,7 +104,7 @@ test('盲根泽兽：曲游留下路径，正反回放共用同一组轨迹点',
   const e = freshBoss(16); S.startAttack(e, 'blindSwim'); beginActive(e);
   const pts = e.pathPoints.map(p => ({ x: p.x, y: p.y }));
   activeAt(e, 0.4);
-  assert(pts.length === 17 && e.pathInkIndex >= 0 && (G.enemyInkCells.get(e.id) || new Set()).size > 0, '曲游没有留下实际墨迹');
+  assert(pts.length === 17 && e.pathInkIndex >= 0 && G.inkStats().hostile > 0, '曲游没有留下实际墨迹');
   const forward = S.debugLines(e, 'blindReplay'), reverse = S.debugLines(e, 'blindEcho');
   assert(forward.length === 16 && reverse.length === 16, '轨迹段数错误');
   assert(close(forward[0].a.x, pts[0].x) && close(reverse[0].a.x, pts[16].x), '反向回放没有从终点开始');

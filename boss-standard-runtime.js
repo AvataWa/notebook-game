@@ -289,6 +289,7 @@
   }
   function resolveCone(e, m) {
     if (e.actionHit) return;
+    if (!m.unparryable && typeof DiveCounterRuntime !== 'undefined' && attackContains(e, m, player, DiveCounterRuntime.radius())) DiveCounterRuntime.trigger();
     if (!m.unparryable && player.absorbT > 0 && attackContains(e, m, player, player.absorbRadius) && parry(e, m.range)) return;
     if (attackContains(e, m, player, player.r)) {
       e.actionHit = true;
@@ -453,6 +454,7 @@
     specs.forEach((s, i) => {
       if (e.actionHit || s.fake || progress + 0.0001 < s.delay || e.resolvedLines.has(i)) return;
       e.resolvedLines.add(i);
+      if (!m.unparryable && typeof DiveCounterRuntime !== 'undefined' && AI.pointSegmentDistance(player, s.a, s.b) < s.width / 2 + DiveCounterRuntime.radius()) DiveCounterRuntime.trigger();
       if (!m.unparryable && player.absorbT > 0 && AI.pointSegmentDistance(player, s.a, s.b) < s.width / 2 + player.absorbRadius) {
         parry(e, distance(e, player) + 10); return;
       }
@@ -501,12 +503,12 @@
     }
   }
   function recallFeathers(e) {
-    for (const b of ebullets) if (b.sourceId === e.id && b.feather && !b.inkConverted) {
+    for (const b of ebullets) if (b.sourceId === e.id && b.feather) {
       b.returning = true; b.life = Math.max(b.life, 1.8);
     }
   }
   function updateProjectile(b, dt) {
-    if (!b.bossProjectile || b.inkConverted) return false;
+    if (!b.bossProjectile) return false;
     b.age += dt;
     if (b.bossProjectile === 'spiral') {
       const r = Math.hypot(b.vx, b.vy) * b.age, a = b.baseAngle + b.age * 2.8;
@@ -645,6 +647,7 @@
           e.y = e.attackStartY + (e.targetY - e.attackStartY) * progress;
         }
         else if (m.kind === 'charge') {
+          if (!m.unparryable && typeof DiveCounterRuntime !== 'undefined' && distance(e, player) < e.r + DiveCounterRuntime.radius() + 18) DiveCounterRuntime.trigger();
           if (!m.unparryable && player.absorbT > 0 && distance(e, player) < e.r + player.absorbRadius + 18 && parry(e, e.r + 28)) return;
           const nx = clampW(e.x + e.lockDx * m.speed * dt, e.r), ny = clampH(e.y + e.lockDy * m.speed * dt, e.r);
           if (Math.abs(nx - e.x) < 0.001 && Math.abs(ny - e.y) < 0.001) e.huntT = 0;

@@ -104,6 +104,7 @@
     else if (id === 'claw') { range = RULE.clawRange; arc = RULE.clawArc; angle = e.faceA || 0; mul = 0.85; }
     else if (id === 'comboSlash') { range = RULE.comboSlashRange; arc = RULE.comboSlashArc; angle = e.faceA || 0; mul = 0.75; }
     else { range = RULE.tailRange; arc = RULE.tailArc; angle = rearAngle(e); mul = 0.95; }
+    if (typeof DiveCounterRuntime !== 'undefined' && coneContains(e, angle, range, arc, player, DiveCounterRuntime.radius())) DiveCounterRuntime.trigger();
     if (player.absorbT > 0 && coneContains(e, angle, range, arc, player, player.absorbRadius) && parry(e, range)) return;
     if (coneContains(e, angle, range, arc, player, player.r)) {
       e.actionHit = true; hurtPlayer(Math.round(e.dmg * mul), 'enemy', e);
@@ -112,6 +113,7 @@
   function resolveSpin(e) {
     if (e.actionHit) return;
     const d = distance(e, player);
+    if (typeof DiveCounterRuntime !== 'undefined' && d < RULE.spinRange + DiveCounterRuntime.radius()) DiveCounterRuntime.trigger();
     if (player.absorbT > 0 && d < RULE.spinRange + player.absorbRadius && parry(e, RULE.spinRange)) return;
     if (d < RULE.spinRange + player.r) {
       e.actionHit = true; hurtPlayer(Math.round(e.dmg * 0.95), 'enemy', e);

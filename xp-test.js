@@ -58,7 +58,18 @@ test('普通击杀经验可正常升级并结转剩余经验', () => {
   assert(G.player.xpNext === 35, '升级后需求未使用新曲线');
 });
 
-test('第 1 至 9 关 Boss 都只升一级，装备掉落仍保留', () => {
+test('普通怪与精英死亡不再投放装备，即使随机值必中旧掉率', () => {
+  const random = Math.random; Math.random = () => 0;
+  try {
+    for (const type of ['stick', 'rage', 'eliteCrossbow']) {
+      fresh(); G.spawnEnemy(type, 100, 100); const e = G.enemies[G.enemies.length - 1];
+      G.killEnemy(e);
+      assert(G.drops.length === 0, type + ' 仍生成局内装备掉落');
+    }
+  } finally { Math.random = random; }
+});
+
+test('第 1 至 9 关 Boss 都只升一级，不再生成装备掉落', () => {
   for (let stage = 1; stage <= 9; stage++) {
     fresh();
     G.player.level = 7; G.player.xpNext = 80; G.player.xp = stage * 3;
@@ -69,7 +80,7 @@ test('第 1 至 9 关 Boss 都只升一级，装备掉落仍保留', () => {
     assert(G.player.level === 8, '第 ' + stage + ' 关 Boss 升到了 ' + G.player.level + ' 级');
     assert(G.player.xp === 0 && G.player.xpNext === G.xpForNextLevel(8), '第 ' + stage + ' 关 Boss 经验发生溢出');
     assert(G.state === 'levelup', '第 ' + stage + ' 关未进入升级界面');
-    assert(G.drops.length === 1, '第 ' + stage + ' 关装备掉落被误删');
+    assert(G.drops.length === 0, '第 ' + stage + ' 关仍生成装备掉落');
   }
 });
 

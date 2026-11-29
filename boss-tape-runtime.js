@@ -82,6 +82,7 @@
   function resolveSwipe(e) {
     if (e.actionHit) return;
     const a = e.faceA || 0;
+    if (typeof DiveCounterRuntime !== 'undefined' && coneContains(e, a, RULE.swipeRange, RULE.swipeArc, player, DiveCounterRuntime.radius())) DiveCounterRuntime.trigger();
     if (player.absorbT > 0 && coneContains(e, a, RULE.swipeRange, RULE.swipeArc, player, player.absorbRadius) && parry(e, RULE.swipeRange)) return;
     if (coneContains(e, a, RULE.swipeRange, RULE.swipeArc, player, player.r)) {
       e.actionHit = true; hurtPlayer(Math.round(e.dmg * 0.9), 'enemy', e);

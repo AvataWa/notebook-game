@@ -1,14 +1,25 @@
-/* 精准潜墨：真实命中触发；窗口与缓速按未缩放的帧时间独立计时。 */
+/* 精准潜墨：普通角色保持真实命中的短窗口；四色笔记复用吸墨的时间与接近半径。 */
 (() => {
   'use strict';
   const WINDOW = 0.18, DURATION = 0.35, BASE_RADIUS = 24, MAX_RADIUS = 150;
   const SLOW_DURATION = 0.2, SLOW_SCALE = 0.3;
 
+  function colorRule() {
+    if (!player || player.characterId !== 'colors') return null;
+    const own = playerOnOwnInk();
+    return {
+      window: own ? ABSORB_RULE.ownDuration : ABSORB_RULE.duration,
+      radius: (own ? ABSORB_RULE.ownRadius : ABSORB_RULE.radius) * player.radMul
+    };
+  }
+  function radius() { const rule = colorRule(); return rule ? rule.radius : 0; }
+
   const baseEnterDive = enterDive;
   enterDive = function () {
     const result = baseEnterDive();
+    const rule = colorRule();
     player.preciseDiveUsed = false;
-    player.preciseDiveWindowT = WINDOW;
+    player.preciseDiveWindowT = rule ? rule.window : WINDOW;
     return result;
   };
 
@@ -37,9 +48,16 @@
     return true;
   }
 
+  function proximity(x, y, range = 0) {
+    const r = radius();
+    if (!r || !player.diving || player.preciseDiveUsed || (player.preciseDiveWindowT || 0) <= 0) return false;
+    if (Math.hypot(player.x - x, player.y - y) >= range + r) return false;
+    return trigger();
+  }
+
   const baseHurtPlayer = hurtPlayer;
   hurtPlayer = function (dmg, kind, source) {
-    // 所有近战、弹体和区域攻击都先经过这里；只有真实命中才能触发精准潜墨。
+    // 未被接近判定提前捕获的攻击，仍在真实命中时触发，兼容不可弹反招式与接触伤害。
     if (player.diving) { trigger(); return; }
     return baseHurtPlayer(dmg, kind, source);
   };
@@ -65,5 +83,5 @@
     return result;
   };
 
-  globalThis.DiveCounterRuntime = { WINDOW, DURATION, BASE_RADIUS, MAX_RADIUS, SLOW_DURATION, SLOW_SCALE, advance, trigger };
+  globalThis.DiveCounterRuntime = { WINDOW, DURATION, BASE_RADIUS, MAX_RADIUS, SLOW_DURATION, SLOW_SCALE, advance, trigger, proximity, radius };
 })();

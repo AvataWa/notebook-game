@@ -1,4 +1,4 @@
-// 墨迹对抗回归：截墨、续墨、失源转化与夺地失衡
+// 墨迹对抗回归：夺地失衡、断线不易主、击杀不转化
 const src = require('fs').readFileSync(__dirname + '/enemy-config.js', 'utf8') + '\n' + require('fs').readFileSync(__dirname + '/main.js', 'utf8').replace("'use strict';", '');
 const fakeCtx = new Proxy({}, { get(t, k) { if (k === 'measureText') return () => ({ width: 10 }); return () => {}; }, set() { return true; } });
 const fakeCanvas = { getContext: () => fakeCtx, width: 0, height: 0, style: {}, addEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 375, height: 667 }) };
@@ -6,19 +6,19 @@ global.window = { addEventListener() {}, devicePixelRatio: 1, innerWidth: 375, i
 global.document = { getElementById: () => fakeCanvas }; global.requestAnimationFrame = () => {};
 eval(src + `
 ;globalThis.G = {
-  resetGame, addInkStain, addHostileInk, addInkStroke, addLinkedTrail, updateInkTactics, inkCellAt,
+  resetGame, addInkStain, addHostileInk, addInkStroke, addLinkedTrail, inkCellAt, update,
   spawnEnemy, spawnBoss, killEnemy, render,
-  get enemies() { return enemies; }, get inkOrphanCells() { return inkOrphanCells; },
+  get enemies() { return enemies; },
   set time(v) { gameTime = v; }, set state(v) { state = v; }
 };`);
-let failed = 0;
-function test(name, fn) { try { fn(); console.log('OK  ' + name); } catch (e) { failed++; console.log('ERR ' + name + ': ' + e.message); } }
+let failed = 0, passed = 0;
+function test(name, fn) { try { fn(); passed++; console.log('OK  ' + name); } catch (e) { failed++; console.log('ERR ' + name + ': ' + e.message); } }
 function assert(ok, msg) { if (!ok) throw new Error(msg); }
 function near(a, b) { return Math.abs(a - b) < 1e-8; }
 function fresh() { G.resetGame(); G.state = 'play'; G.time = 0; }
 function cutLine(e) {
   G.addLinkedTrail(e, 160, 0, '#70645e', true, 12, 1.5, 12, 'trailX', 'trailY', 'trailS');
-  G.addInkStroke(80, -20, 80, 20, '#1a2b8f', false); G.updateInkTactics();
+  G.addInkStroke(80, -20, 80, 20, '#1a2b8f', false);
 }
 
 test('夺地会打断普通怪，独立冷却内不会重复触发', () => {
@@ -40,28 +40,19 @@ test('重复涂已有彩墨不会误判为夺地', () => {
   G.addInkStain(0, 0, 5, 30, '#1a2b8f'); G.addInkStain(0, 0, 5, 30, '#1a2b8f');
   assert(!e.stunT, '彩墨重复覆盖触发了夺地');
 });
-test('截墨只令断开尾段失源，一秒后转成彩墨', () => {
-  fresh(); G.spawnEnemy('stick', 0, 0); const e = G.enemies[0]; cutLine(e);
-  assert(G.inkCellAt(40, 0).owner === 2 && !G.inkCellAt(40, 0).orphan, '仍连接怪物的头部被误判失源');
-  assert(G.inkCellAt(120, 0).owner === 2 && G.inkCellAt(120, 0).orphan, '断开尾段没有进入失源');
-  G.time = 0.8; G.updateInkTactics(); assert(G.inkCellAt(120, 0).owner === 2, '失源不到一秒就转化');
-  G.time = 1.01; G.updateInkTactics();
-  assert(G.inkCellAt(120, 0).owner === 1 && !G.inkCellAt(120, 0).orphan, '失源尾段没有按时转化');
-  assert(G.inkCellAt(40, 0).owner === 2, '截墨错误转化了仍连接的头部');
+test('断开尾段不会失源，等待超过一秒仍属于敌方', () => {
+  fresh(); G.spawnEnemy('stick', 0, 0); const e = G.enemies[0]; e.sp = 0; e.hitCd = 99; cutLine(e);
+  assert(G.inkCellAt(40, 0).owner === 2 && G.inkCellAt(120, 0).owner === 2, '主动覆盖之外的墨迹被错误改写');
+  assert(!G.inkCellAt(120, 0).orphan && G.inkCellAt(120, 0).cutIn === 0, '断线仍产生截墨失源状态');
+  G.time = 1.01; G.update(0.02);
+  assert(G.inkCellAt(120, 0).owner === 2 && !G.inkCellAt(120, 0).orphan, '等待后断线尾段仍被转化');
+  assert(G.inkCellAt(40, 0).owner === 2, '仍连接的头部被错误转化');
 });
-test('来源怪物重新续墨会取消失源倒计时', () => {
-  fresh(); G.spawnEnemy('stick', 0, 0); const e = G.enemies[0]; cutLine(e);
-  assert(G.inkCellAt(120, 0).orphan, '测试前置没有形成失源');
-  G.addInkStroke(0, 0, 160, 0, '#70645e', true, e.id); G.updateInkTactics();
-  assert(!G.inkCellAt(120, 0).orphan, '续墨后仍保留失源状态');
-  G.time = 1.2; G.updateInkTactics(); assert(G.inkCellAt(120, 0).owner === 2, '已续墨的尾段仍被转化');
+test('击杀不清理或转化既有墨迹，也不产生延迟变色斑块', () => {
+  fresh(); G.spawnEnemy('stick', 0, 0); const e = G.enemies[0]; e.sp = 0; cutLine(e); G.killEnemy(e);
+  assert(G.inkCellAt(120, 0).owner === 2 && !G.inkCellAt(120, 0).orphan, '死亡转化了远处墨迹');
+  G.time = 2; G.update(0.02); G.render();
+  assert(G.inkCellAt(120, 0).owner === 2 && !G.inkCellAt(120, 0).orphan, '死亡后出现残留失源或延迟转化');
 });
-test('击杀转化会清理失源队列，不会留下延迟变色斑块', () => {
-  fresh(); G.spawnEnemy('stick', 0, 0); const e = G.enemies[0]; cutLine(e);
-  assert(G.inkOrphanCells.size > 0, '测试前置没有失源网格'); G.killEnemy(e);
-  assert(G.inkOrphanCells.size === 0 && G.inkCellAt(120, 0).owner === 1, '击杀没有清理并转化失源');
-  G.time = 2; G.updateInkTactics(); G.render();
-  assert(G.inkOrphanCells.size === 0 && G.inkCellAt(120, 0).owner === 1, '死亡后出现残留失源状态');
-});
-console.log(failed ? 'INK_TACTICS_TEST_FAILURES: ' + failed : 'INK_TACTICS_TEST_OK (6/6)');
+console.log(failed ? 'INK_TACTICS_TEST_FAILURES: ' + failed : 'INK_TACTICS_TEST_OK (' + passed + '/' + passed + ')');
 process.exit(failed ? 1 : 0);

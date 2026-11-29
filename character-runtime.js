@@ -24,7 +24,8 @@
     paperCasting: false, paperOverflowReady: 0,
     paperProxyReady: 5, paperProxyPending: false, paperProxyDeck: [], paperProxySerial: 0,
     colorPalette: Object.create(null), colorSlashes: [], colorBursts: [], colorVisuals: [],
-    colorEmpower: false, colorFreecast: false, colorSpending: null,
+    colorBackSwords: Object.create(null), colorFx: [], colorFreecast: false, colorSpending: null,
+    colorSurgeWaves: [], colorCastSerial: 0, colorCasting: 0,
     colorNext: 1, colorComboUntil: 0, colorBuffered: false,
     colorDiveUntil: 0, colorPreciseUntil: 0, colorAutoExitT: 0, colorPreciseStamp: -Infinity,
     colorDashT: 0, colorDashTotal: 0.12, colorDashX: 0, colorDashY: 0,
@@ -126,7 +127,6 @@
     if (is('dive') && !player.diving && !S.echoCasting) c.dmg *= 0.7;
     if (is('surge') && !S.surgeLink) c.dmg *= 0.75;
     if (is('summon') && !S.paperCasting) c.dmg *= 0.8;
-    if (is('colors') && lvl() >= 2 && S.colorEmpower && S.colorSpending === a) c.dmg *= 1.35;
     if (is('single') && lvl() >= 4 && a.supports.length >= 8) {
       const without = baseSkillCalc(Object.assign({}, a, { supports: a.supports.slice(0, 7) }));
       for (const key of Object.keys(c)) {
@@ -195,7 +195,12 @@
     S.diveLog = []; S.echoRefund = 0;
   }
   const baseExitDive = exitDive;
-  exitDive = function(...args) { const was = player.diving; const result = baseExitDive(...args); if (was && is('dive')) scheduleDiveEchoes(); return result; };
+  exitDive = function(...args) {
+    const was = player.diving, result = baseExitDive(...args);
+    if (was && is('dive')) scheduleDiveEchoes();
+    if (was && is('colors')) player.colorDiveInvulnT = 1;
+    return result;
+  };
 
   function castEcho(entry) {
     const x = player.x, y = player.y;
@@ -504,9 +509,33 @@
   }
 
   const COLOR_KEYS = ['phys', 'fire', 'ice', 'thunder'];
-  const COLOR_SLASH_DAMAGE = [40, 50, 60, 70, 90], COLOR_SLASH_INK = [2, 5, 8, 11, 15];
-  const COLOR_SLASH_CHARGE = [6, 20, 30, 40, 55];
   const COLOR_CHAIN_WINDOW = 0.3;
+  function colorSwordKeys() { return COLOR_KEYS.filter(key => S.colorBackSwords[key]); }
+  function colorExtraHit(e, damage, color) {
+    if (!e || e.dead || !(damage > 0)) return;
+    const kbx = e.kbx, kby = e.kby;
+    hurtEnemy(e, damage, 0, e.x, e.y, 0, -1, 0, color, true, 'other');
+    e.kbx = kbx; e.kby = kby; // 背剑副击不覆盖主斩的击退。
+  }
+  function onColorHit(skillId, e, damage, castId) {
+    const attr = SKILL_ATTR[skillId], a = attr && getActive(skillId);
+    if (!a || !e || !COLOR_KEYS.includes(attr)) return;
+    /* 同一次施放的多段、溅射与连锁只注色一次；投射物携带自己的施放编号。 */
+    const serial = castId || S.colorCasting || a.uc || 0;
+    if (a.colorInkCast === serial) return;
+    a.colorInkCast = serial;
+    S.colorBackSwords[attr] = true;
+    S.colorFx.push({ kind: 'absorb', x: e.x, y: e.y, colors: [attr], t: 0.42, total: 0.42 });
+    if (colorSwordKeys().length === 4) floats.push({ x: player.x, y: player.y - 58, txt: '四剑齐备 · 彩墨斩收笔！', t: 0.8, color: PURPLE, crit: true });
+  }
+  const baseColorFireSkill = fireSkill;
+  fireSkill = function(a, c) {
+    if (!is('colors') || !c || !SKILL_ATTR[a.id]) return baseColorFireSkill(a, c);
+    if (!c.colorCastId) c.colorCastId = ++S.colorCastSerial;
+    const previous = S.colorCasting; S.colorCasting = c.colorCastId;
+    try { return baseColorFireSkill(a, c); }
+    finally { S.colorCasting = previous; }
+  };
   const COLOR_COMBO = [
     { damage: 1, resource: 0.20, range: 145, halfArc: 1.35, recovery: 0.6, wave: 'straight', duration: 0.38, tilt: 0 },
     { damage: 1.5, resource: 0.20, range: 145, halfArc: 1.35, recovery: 0.6, wave: 'crescent', duration: 0.38, tilt: 0 },
@@ -514,31 +543,15 @@
     { damage: 4, resource: 0.35, range: 155, halfArc: Math.PI, recovery: 0.8, wave: 'ring', duration: 0.52, tilt: 0 }
   ];
   let colorVisualSerial = 0;
+  function colorSlashRange(stage, colors) {
+    const spec = COLOR_COMBO[stage - 1];
+    return spec.range * player.radMul * (hasAffix('absorb', 'wideabsorb') ? 1.2 : 1) * (colors.includes('phys') ? 1.3 : 1);
+  }
   function queueColorVisual(stage, precise, colors, aim) {
     const spec = COLOR_COMBO[stage - 1], total = spec.duration;
     S.colorVisuals.push({ kind: 'combo', wave: spec.wave, stage, x: player.x, y: player.y, a: aim,
-      r: spec.range * player.radMul * (hasAffix('absorb', 'wideabsorb') ? 1.2 : 1),
-      colors: colors || COLOR_KEYS.filter(key => S.colorPalette[key]), precise, tilt: spec.tilt,
+      r: colorSlashRange(stage, colors), colors: colors.slice(), precise, tilt: spec.tilt,
       seed: (++colorVisualSerial * 997) >>> 0, t: total, total });
-  }
-  function colorCount(e) {
-    if (!e || !e.colorTags) return 0;
-    let count = 0;
-    for (const key of COLOR_KEYS) if ((e.colorTags[key] || 0) > gameTime) count++;
-    return count;
-  }
-  function onColorHit(skillId, e) {
-    const attr = SKILL_ATTR[skillId];
-    if (!attr || !getActive(skillId) || !e || e.dead) return;
-    const tags = e.colorTags || (e.colorTags = Object.create(null));
-    tags[attr] = gameTime + 6 + (hasAffix('absorb', 'longabsorb') ? 3 : 0);
-  }
-  function colorPriority(a, b) {
-    const dc = colorCount(b) - colorCount(a); if (dc) return dc;
-    if (hasAffix('absorb', 'reflecthoming')) {
-      const dr = (b.boss || b.elite ? 1 : 0) - (a.boss || a.elite ? 1 : 0); if (dr) return dr;
-    }
-    return Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y);
   }
   function colorSlashAim() {
     let nearest = null, best = Infinity;
@@ -551,9 +564,14 @@
     for (let i = S.colorVisuals.length - 1; i >= 0; i--) if (S.colorVisuals[i].kind === 'combo') return S.colorVisuals[i].a;
     return 0;
   }
-  function colorSlashTargets(stage, aim) {
-    const spec = COLOR_COMBO[stage - 1];
-    const range = spec.range * player.radMul * (hasAffix('absorb', 'wideabsorb') ? 1.2 : 1);
+  function colorPriority(a, b) {
+    if (hasAffix('absorb', 'reflecthoming')) {
+      const dr = (b.boss || b.elite ? 1 : 0) - (a.boss || a.elite ? 1 : 0); if (dr) return dr;
+    }
+    return Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y);
+  }
+  function colorSlashTargets(stage, aim, colors) {
+    const spec = COLOR_COMBO[stage - 1], range = colorSlashRange(stage, colors);
     return enemies.filter(e => {
       if (e.dead || Math.hypot(e.x - player.x, e.y - player.y) > range + e.r) return false;
       if (stage === 4) return true;
@@ -561,21 +579,31 @@
       return Math.abs(Math.atan2(Math.sin(angle - aim), Math.cos(angle - aim))) <= spec.halfArc;
     }).sort(colorPriority);
   }
-  function colorSlashTarget(e, stage, damageMul, resourceMul, primary, finale, aim) {
+  function colorSlashTarget(e, stage, colors, damageMul, resourceMul, finale, aim) {
     if (!e || e.dead) return 0;
-    const colors = COLOR_KEYS.filter(key => e.colorTags && e.colorTags[key] > gameTime), count = colors.length;
-    e.colorTags = Object.create(null);
-    const spec = COLOR_COMBO[stage - 1];
+    const count = colors.length, spec = COLOR_COMBO[stage - 1];
     const power = player.dmgMul * (1 + player.eqAtk / 100);
-    let damage = COLOR_SLASH_DAMAGE[count] * power * spec.damage * damageMul * (finale ? 2.5 : 1);
+    const swordBoost = 1 + count * (0.25 + (lvl() >= 2 ? 0.08 : 0));
+    let damage = 40 * power * spec.damage * swordBoost * damageMul * (finale ? 2.5 : 1);
     if (hasAffix('absorb', 'reflectdamage')) damage *= 1.3;
     if (hasAffix('absorb', 'reflecthoming') && (e.boss || e.elite)) damage *= 1.25;
     const wasDead = e.dead, angle = Math.atan2(e.y - player.y, e.x - player.x);
     const a = stage === 3 ? aim + 0.72 : angle + (stage === 2 ? 0.3 : 0);
     S.colorSlashes.push({ x: e.x, y: e.y, a, length: e.r * 2 + 58, t: 0.28, total: 0.32,
-      colors: colors.length ? colors : ['none'] });
-    // 每段只结算一次命中；第三段镜像刀波也不再拆成两次伤害。
+      colors: count ? colors : ['none'] });
     hurtEnemy(e, damage, 0, player.x, player.y, 0, -1, 0, count ? PURPLE : INK, false, 'other');
+    if (colors.includes('phys')) {
+      e.kbx *= 1.8; e.kby *= 1.8;
+      S.colorFx.push({ kind: 'phys', x: e.x, y: e.y, t: 0.24, total: 0.24 });
+    }
+    if (colors.includes('ice') && !e.dead) {
+      e.slowT = Math.max(e.slowT || 0, 2);
+      if (count >= 2) {
+        if (e.boss) e.colorSlowT = Math.max(e.colorSlowT || 0, 2);
+        else e.stunT = Math.max(e.stunT || 0, 0.8);
+      }
+      S.colorFx.push({ kind: 'ice', x: e.x, y: e.y, t: 0.36, total: 0.36 });
+    }
     if (!wasDead && e.dead && lvl() >= 3 && gameTime >= S.colorKillRefundT) {
       S.colorKillRefundT = gameTime + 1; player.diveCd = Math.max(0, player.diveCd * 0.3);
       floats.push({ x: player.x, y: player.y - 50, txt: '彩墨回收 · 潜墨返还', t: 0.7, color: PURPLE, weak: true });
@@ -583,19 +611,34 @@
     if (count > 0) {
       const radius = (38 + count * 8) * (hasAffix('absorb', 'surgegrowth') ? 1.2 : 1);
       S.colorBursts.push({ x: e.x, y: e.y, r: radius, t: 0.35, total: 0.35, colors });
-      if (resourceMul > 0) {
-        const blastDamage = 10 * count * power * resourceMul * (hasAffix('absorb', 'surgegrowth') ? 1.5 : 1);
-        for (const other of enemies) {
-          if (other.dead || other === e || Math.hypot(other.x - e.x, other.y - e.y) >= radius + other.r) continue;
-          hurtEnemy(other, blastDamage, 0, e.x, e.y, 0, -1, 0, PURPLE, true, 'other');
-        }
+    }
+    if (resourceMul > 0) {
+      const ratio = resourceMul / spec.resource;
+      const inkAmount = (2 * resourceMul + 6 * count * ratio) * (hasAffix('absorb', 'gaincap') ? 1.5 : 1);
+      const ink = refundInk(inkAmount, e.x, e.y, '彩墨斩');
+      if (ink > 0) addPlayerInkFloat(ink, PURPLE);
+      chargeColorSurge(6 * resourceMul + 25 * count * ratio);
+    }
+    return damage;
+  }
+  function triggerBackSwordSecondary(primary, colors, damage) {
+    if (!primary || !colors.length) return;
+    if (colors.includes('fire')) {
+      const radius = 46 * (hasAffix('absorb', 'surgegrowth') ? 1.2 : 1);
+      S.colorFx.push({ kind: 'fire', x: primary.x, y: primary.y, r: radius, t: 0.32, total: 0.32 });
+      const blast = damage * 0.7 * (hasAffix('absorb', 'surgegrowth') ? 1.5 : 1);
+      for (const other of enemies) if (!other.dead && Math.hypot(other.x - primary.x, other.y - primary.y) <= radius + other.r)
+        colorExtraHit(other, blast, ATTR_COLOR.fire);
+    }
+    if (colors.includes('thunder')) {
+      const chained = enemies.filter(other => !other.dead && other !== primary && Math.hypot(other.x - primary.x, other.y - primary.y) <= 180 + other.r)
+        .sort((a, b) => Math.hypot(a.x - primary.x, a.y - primary.y) - Math.hypot(b.x - primary.x, b.y - primary.y)).slice(0, 3);
+      for (const other of chained) {
+        lightnings.push({ x1: primary.x, y1: primary.y, x2: other.x, y2: other.y, t: 0.22, delay: 0, prog: 0,
+          tgt: other, dmg: 0, c: { col: ATTR_COLOR.thunder }, col: ATTR_COLOR.thunder, colorOnly: true });
+        colorExtraHit(other, damage * 0.5, ATTR_COLOR.thunder);
       }
     }
-    const ink = refundInk(COLOR_SLASH_INK[count] * resourceMul * (hasAffix('absorb', 'gaincap') ? 1.5 : 1), e.x, e.y, '彩墨斩');
-    if (ink > 0) addPlayerInkFloat(ink, PURPLE);
-    chargeColorSurge(COLOR_SLASH_CHARGE[count] * resourceMul);
-    for (const key of colors) S.colorPalette[key] = true;
-    return count;
   }
   function resetColorCombo() {
     S.colorNext = 1; S.colorComboUntil = 0; S.colorBuffered = false;
@@ -611,7 +654,6 @@
   function castColorSlash(fromBuffer = false) {
     if (state !== 'play') return false;
     if (!fromBuffer && player.absorbCd > 0) {
-      // 只缓存后摇末尾 0.15 秒内的下一次输入，不允许连点越过动作恢复。
       if (player.absorbCd <= 0.15) S.colorBuffered = true;
       return S.colorBuffered;
     }
@@ -624,37 +666,46 @@
     else if (dived) S.colorDiveUntil = 0;
     if ((precise || dived) && player.diving) exitDive();
 
-    const spec = COLOR_COMBO[stage - 1], aim = colorSlashAim();
-    player.absorbT = 0; player.absorbRadius = 0; // 彩墨斩永不进入弹反判定。
+    const spec = COLOR_COMBO[stage - 1], aim = colorSlashAim(), colors = colorSwordKeys();
+    player.absorbT = 0; player.absorbRadius = 0;
     player.colorMoveUnlockT = gameTime + 0.1;
     player.absorbCd = spec.recovery * player.cdMul / (hasAffix('absorb', 'fastabsorb') ? 1.2 : 1);
     S.colorNext = stage === 4 ? 1 : stage + 1;
     S.colorComboUntil = stage === 4 ? 0 : gameTime + player.absorbCd + COLOR_CHAIN_WINDOW;
-    const hits = colorSlashTargets(stage, aim);
-    // 空放也出招、推进段数和进入后摇，但不生成任何资源或连携。
-    if (!hits.length) {
-      queueColorVisual(stage, precise, [], aim);
-      return true;
-    }
+    const hits = colorSlashTargets(stage, aim, colors);
+    // 空放保留背剑；只有真实命中才消耗本次全部注色。
+    if (!hits.length) { queueColorVisual(stage, precise, [], aim); return true; }
 
-    const primary = hits[0], primaryCount = colorCount(primary);
+    const primary = hits[0], count = colors.length;
+    S.colorBackSwords = Object.create(null);
+    for (const key of colors) S.colorPalette[key] = true;
+    if (count) S.colorFx.push({ kind: 'swordSpend', x: player.x, y: player.y, colors: colors.slice(), t: 0.3, total: 0.3 });
     const targets = hits.map((e, i) => ({ e, damage: 1, resource: i === 0 ? spec.resource : 0, primary: i === 0 }));
     if (hasAffix('absorb', 'reflectsplit') && hits.length > 1) {
-      // 分采把次优目标也提升为主采；其余范围命中仍只贡献颜色。
       targets[1].damage = 0.6; targets[1].resource = spec.resource * 0.5; targets[1].primary = true;
     }
-    if (lvl() >= 4 && primaryCount === 4) {
-      const extras = enemies.filter(e => !e.dead && !targets.some(t => t.e === e) && colorCount(e) > 0 && Math.hypot(e.x - primary.x, e.y - primary.y) <= 240 + e.r)
+    if (lvl() >= 4 && count === 4) {
+      const extras = enemies.filter(e => !e.dead && !targets.some(t => t.e === e) && Math.hypot(e.x - primary.x, e.y - primary.y) <= 240 + e.r)
         .sort(colorPriority).slice(0, 3);
       for (const e of extras) targets.push({ e, damage: 0.6, resource: 0, primary: false });
     }
-    const finale = stage === 4 && lvl() >= 5 && primaryCount === 4;
-    let four = false;
-    for (const entry of targets) if (colorSlashTarget(entry.e, stage, entry.damage, entry.resource, entry.primary, finale, aim) === 4) four = true;
-    if (lvl() >= 2) { S.colorEmpower = true; S.colorFreecast = four; }
-    if (four) floats.push({ x: primary.x, y: primary.y - primary.r - 24,
-      txt: finale ? '四色终式 · 环斩 ×2.5！' : '四色彩墨斩！', t: 0.8, color: PURPLE, crit: true });
-    queueColorVisual(stage, precise, undefined, aim);
+    const finale = stage === 4 && lvl() >= 5 && count === 4;
+    let primaryDamage = 0;
+    for (const entry of targets) {
+      const damage = colorSlashTarget(entry.e, stage, colors, entry.damage, entry.resource, finale, aim);
+      if (entry.e === primary) primaryDamage = damage;
+    }
+    triggerBackSwordSecondary(primary, colors, primaryDamage);
+    if (lvl() >= 2 && count === 4) S.colorFreecast = true;
+    if (stage === 4) {
+      const refund = count === 4 ? 2 : 1;
+      for (const a of player.actives) a.t = Math.max(0, a.t - refund);
+      floats.push({ x: player.x, y: player.y - 58, txt: (refund === 2 ? '四色收笔' : '彩墨收笔') + ' · 主动冷却 -' + refund + ' 秒',
+        t: 0.85, color: refund === 2 ? PURPLE : INK, crit: refund === 2 });
+    }
+    if (count === 4) floats.push({ x: primary.x, y: primary.y - primary.r - 24,
+      txt: finale ? '四色终式 · 环斩 ×2.5！' : '四剑收笔！', t: 0.8, color: PURPLE, crit: true });
+    queueColorVisual(stage, precise, colors, aim);
     if (window.__equipmentRework && window.__equipmentRework.onColorSlash) window.__equipmentRework.onColorSlash(primary);
     if (window.__triggerSupport) window.__triggerSupport.trigger('absorb');
     return true;
@@ -687,42 +738,31 @@
     return baseCastAbsorb();
   };
 
-  function castColorSurge() {
-    if (state !== 'play') return false;
-    if (player.special < 100) { toast('墨潮还未充满，用彩墨斩采集色签'); return false; }
-    const x = player.x, y = player.y, colors = COLOR_KEYS.filter(key => S.colorPalette[key]);
-    S.colorPalette = Object.create(null);
-    player.special = 0; player.specialAnnounced = false; player.surgeCharging = false; player.surgeChargeT = 0; player.surgePointerId = null;
-    const radius = BATTLE.surge.radius * player.radMul * 1.3 * (hasAffix('surge', 'surgewide') ? 1.18 : 1);
-    let power = player.dmgMul * (1 + player.eqAtk / 100) * (player.metaSurgeMul || 1);
-    if (hasAffix('surge', 'surgedamage')) power *= 1.3;
-    const direct = colors.length ? colors.reduce((sum, key) => sum + ({ phys: 100, fire: 55, ice: 45, thunder: 70 })[key], 0) + (colors.length === 4 ? 35 : 0) : 55;
+  function castColorSurgeWave(wave) {
+    const x = player.x, y = player.y, colors = wave.colors, power = wave.power, radius = wave.radius;
     inkSurgePainting = true;
     try {
-      for (let i = 0; i < 3; i++) S.colorVisuals.push({
-        kind: 'colorSurgeEllipse', wave: 'ring', x, y, r: radius * (0.88 + i * 0.06), colors,
-        t: 0.24, total: 0.24, delay: i * 0.085, a: i * Math.PI / 3, seed: (++colorVisualSerial * 997) >>> 0
-      });
-      shakeT = Math.max(shakeT, colors.length === 4 ? 0.5 : 0.3);
       const hit = [];
       for (const e of enemies) {
         if (e.dead) continue;
         const d = Math.hypot(e.x - x, e.y - y); if (d >= radius + e.r) continue;
-        let damage = direct * power;
+        let damage = wave.direct * power * 0.2;
         if (hasAffix('surge', 'outerdamage') && d >= radius * 0.7) damage *= 1.5;
-        if (hasAffix('surge', 'surgeseed')) { e.surgeSeedT = 0.2; e.surgeSeedDamage = damage * 0.35; }
-        const burn = colors.includes('fire') ? 25 * power : 0;
+        if (wave.stage === 1 && hasAffix('surge', 'surgeseed')) { e.surgeSeedT = 0.2; e.surgeSeedDamage = damage * 5 * 0.35; }
+        const burn = colors.includes('fire') ? 5 * power : 0;
         hurtEnemy(e, damage, burn, x, y, 0, 0, 0, colors.length ? PURPLE : GRAY, false, 'surge');
         hit.push(e);
         if (!e.dead) {
           e.surgeSeedT = 0;
-          e.kbx *= colors.includes('phys') ? 4.2 : 2.2; e.kby *= colors.includes('phys') ? 4.2 : 2.2;
-          if (colors.includes('ice')) {
-            e.slowT = Math.max(e.slowT || 0, 2.5); e.colorSlowT = Math.max(e.colorSlowT || 0, 2.5);
-            if (!e.boss) e.stunT = Math.max(e.stunT || 0, 0.5);
+          if (wave.stage === 1) {
+            e.kbx *= colors.includes('phys') ? 4.2 : 2.2; e.kby *= colors.includes('phys') ? 4.2 : 2.2;
+            if (colors.includes('ice')) {
+              e.slowT = Math.max(e.slowT || 0, 2.5); e.colorSlowT = Math.max(e.colorSlowT || 0, 2.5);
+              if (!e.boss) e.stunT = Math.max(e.stunT || 0, 0.5);
+            }
+            if (hasAffix('surge', 'surgeslow')) e.surgeSlowT = 3;
+            if (hasAffix('surge', 'silence') && (isShooter(e) || e.boss)) e.sealT = Math.max(e.sealT || 0, e.boss ? 0.6 : 2);
           }
-          if (hasAffix('surge', 'surgeslow')) e.surgeSlowT = 3;
-          if (hasAffix('surge', 'silence') && (isShooter(e) || e.boss)) e.sealT = Math.max(e.sealT || 0, e.boss ? 0.6 : 2);
         }
       }
       if (colors.includes('thunder')) {
@@ -731,29 +771,59 @@
           let next = null, best = Infinity;
           for (const e of enemies) {
             if (e.dead || chained.has(e)) continue;
-            const d = Math.min(...hit.filter(h => !h.dead).map(h => Math.hypot(e.x - h.x, e.y - h.y)), Math.hypot(e.x - x, e.y - y));
+            let d = Math.hypot(e.x - x, e.y - y);
+            for (const h of hit) if (!h.dead) d = Math.min(d, Math.hypot(e.x - h.x, e.y - h.y));
             if (d < best && d <= 300) { best = d; next = e; }
           }
           if (!next) break;
           chained.add(next); lightnings.push({ x1: x, y1: y, x2: next.x, y2: next.y, t: 0.22, delay: 0, prog: 0, tgt: next, dmg: 0, c: { col: ATTR_COLOR.thunder }, col: ATTR_COLOR.thunder, colorOnly: true });
-          hurtEnemy(next, 30 * power, 0, x, y, 0, -1, 0, ATTR_COLOR.thunder, true, 'other');
+          hurtEnemy(next, 6 * power, 0, x, y, 0, -1, 0, ATTR_COLOR.thunder, true, 'other');
         }
       }
-      if (hasAffix('surge', 'clearbullets')) for (const eb of ebullets) if (Math.hypot(eb.x - x, eb.y - y) < radius) eb.life = 0;
-      if (hasAffix('surge', 'surgeprojectiles')) for (let i = 0; i < 8; i++) fireBullet(x, y, i / 8 * Math.PI * 2, 260, direct * power * 0.45, 'surge', { life: 1.2, col: PURPLE });
-      if (hasAffix('surge', 'washink')) {
-        const covered = convertGrayDisk(x, y, radius), gained = refundInk(Math.min(15, covered / 80), x, y - 30, '洗地');
-        if (gained > 0) addPlayerInkFloat(gained, PURPLE);
-        let longest = null; for (const a of player.actives) if (!longest || a.t > longest.t) longest = a;
-        if (longest) longest.t = Math.max(0, longest.t - 1);
-      }
-      addInkStain(x, y, 28, radius, colors.length ? PURPLE : GRAY, false, false);
     } finally { inkSurgePainting = false; }
+  }
+  const COLOR_TIME_EPS = 1e-7;
+  function updateColorSurge(dt) {
+    if (!S.colorSurgeWaves.length) return;
+    for (const wave of S.colorSurgeWaves) wave.t -= dt;
+    const ready = S.colorSurgeWaves.filter(wave => wave.t <= COLOR_TIME_EPS).sort((a, b) => a.stage - b.stage);
+    S.colorSurgeWaves = S.colorSurgeWaves.filter(wave => wave.t > COLOR_TIME_EPS);
+    for (const wave of ready) castColorSurgeWave(wave);
+  }
+  function castColorSurge() {
+    if (state !== 'play') return false;
+    if (player.special < 100) { toast('墨潮还未充满，用彩墨斩消耗背剑充能'); return false; }
+    const x = player.x, y = player.y, colors = COLOR_KEYS.filter(key => S.colorPalette[key]);
+    S.colorPalette = Object.create(null);
+    player.special = 0; player.specialAnnounced = false; player.surgeCharging = false; player.surgeChargeT = 0; player.surgePointerId = null;
+    player.colorSurgeInvulnT = 1;
+    const radius = BATTLE.surge.radius * player.radMul * 1.3 * (hasAffix('surge', 'surgewide') ? 1.18 : 1);
+    let power = player.dmgMul * (1 + player.eqAtk / 100) * (player.metaSurgeMul || 1);
+    if (hasAffix('surge', 'surgedamage')) power *= 1.3;
+    const direct = colors.length ? colors.reduce((sum, key) => sum + ({ phys: 100, fire: 55, ice: 45, thunder: 70 })[key], 0) + (colors.length === 4 ? 35 : 0) : 55;
+    S.colorSurgeWaves = [];
+    for (let i = 0; i < 5; i++) {
+      const displayColors = colors.length ? [colors[i % colors.length]] : [];
+      S.colorSurgeWaves.push({ stage: i + 1, t: i * 0.2, radius, power, direct, colors: colors.slice() });
+      S.colorVisuals.push({ kind: 'colorSurgeEllipse', wave: 'ring', x, y, r: radius, colors: displayColors,
+        t: 0.2, total: 0.2, delay: i * 0.2, a: i * Math.PI / 5, seed: (++colorVisualSerial * 997) >>> 0 });
+    }
+    shakeT = Math.max(shakeT, colors.length === 4 ? 0.5 : 0.3);
+    if (hasAffix('surge', 'clearbullets')) for (const eb of ebullets) if (Math.hypot(eb.x - x, eb.y - y) < radius) eb.life = 0;
+    if (hasAffix('surge', 'surgeprojectiles')) for (let i = 0; i < 8; i++) fireBullet(x, y, i / 8 * Math.PI * 2, 260, direct * power * 0.45, 'surge', { life: 1.2, col: PURPLE });
+    if (hasAffix('surge', 'washink')) {
+      const covered = convertGrayDisk(x, y, radius), gained = refundInk(Math.min(15, covered / 80), x, y - 30, '洗地');
+      if (gained > 0) addPlayerInkFloat(gained, PURPLE);
+      let longest = null; for (const a of player.actives) if (!longest || a.t > longest.t) longest = a;
+      if (longest) longest.t = Math.max(0, longest.t - 1);
+    }
+    addInkStain(x, y, 28, radius, colors.length ? PURPLE : GRAY, false, false);
     player.surgeGrowth = 0; player.surgePower = 0;
     if (player.diving && !hasAffix('dive', 'divecast')) exitDive();
     if (window.__equipmentRework && window.__equipmentRework.onColorSurge) window.__equipmentRework.onColorSurge(x, y, radius);
     if (window.__triggerSupport) window.__triggerSupport.trigger('surge');
-    floats.push({ x, y: y - 52, txt: colors.length ? colors.length + ' 色墨潮！' : '无色墨潮', t: 0.85, color: colors.length ? PURPLE : GRAY, crit: colors.length === 4 });
+    floats.push({ x, y: y - 52, txt: (colors.length ? colors.length + ' 色' : '无色') + '五段墨潮！', t: 0.85, color: colors.length ? PURPLE : GRAY, crit: colors.length === 4 });
+    updateColorSurge(0); // 点击立即结算第一段，后续每 0.2 秒一段。
     return true;
   }
   const baseStartInkSurgeCharge = startInkSurgeCharge;
@@ -778,13 +848,20 @@
     if (is('dive') && player.diving && !S.echoCasting) {
       S.diveLog.push({ x: player.x, y: player.y, a: clone(a), c: Object.assign({}, skillCalc(a)) });
     }
-    if (is('colors')) { S.colorEmpower = false; S.colorFreecast = false; S.colorSpending = null; }
+    if (is('colors')) { S.colorFreecast = false; S.colorSpending = null; }
     if (a.characterBoost) { delete a.characterBoost; delete a.characterRad; }
   }
 
+  const baseCharacterHurtPlayer = hurtPlayer;
+  hurtPlayer = function(dmg, ...rest) {
+    // 独立计时，不写 hurtT：退潜与五段墨潮保护均显示黄圈，不延长普通受击保护。
+    if (is('colors') && ((player.colorDiveInvulnT || 0) > 0 || (player.colorSurgeInvulnT || 0) > 0)) return;
+    return baseCharacterHurtPlayer(dmg, ...rest);
+  };
+
   const baseHurtEnemy = hurtEnemy;
   hurtEnemy = function(e, dmg, ...rest) {
-    const skillId = rest[8], paperSource = rest[9], paperProxy = rest[10];
+    const skillId = rest[8], paperSource = rest[9], paperProxy = rest[10], colorCastId = rest[11];
     if (is('summon')) {
       e.characterPaperProxyKill = !!paperProxy;
       if (paperSource) rememberPaperHit(e, paperSource);
@@ -812,7 +889,7 @@
     if (is('surge') && lvl() >= 5 && S.fullPageT > 0 && skillId && getActive(skillId) && gameTime >= (e.characterFullPageT || 0)) {
       e.characterFullPageT = gameTime + 0.25; addInkStain(e.x, e.y, 0.7, 16, trailColorOf(skillId), false, true);
     }
-    if (is('colors') && skillId) onColorHit(skillId, e);
+    if (is('colors') && skillId) onColorHit(skillId, e, dmg, colorCastId);
     return result;
   };
   const baseKillEnemy = killEnemy;
@@ -840,6 +917,9 @@
       for (const wave of waves) castSurgeWave(wave);
     }
     if (is('colors')) {
+      player.colorDiveInvulnT = Math.max(0, (player.colorDiveInvulnT || 0) - dt);
+      player.colorSurgeInvulnT = Math.max(0, (player.colorSurgeInvulnT || 0) - dt);
+      updateColorSurge(dt);
       player.absorbT = 0; player.surgeCharging = false; player.surgeChargeT = 0;
       if (player.diving && S.colorDashT > 0) {
         const step = Math.min(dt, S.colorDashT), distance = COLOR_DIVE_DASH_DISTANCE * step / S.colorDashTotal;
@@ -857,16 +937,17 @@
       }
       if (S.colorComboUntil && gameTime > S.colorComboUntil) { S.colorNext = 1; S.colorComboUntil = 0; }
       if (S.colorBuffered && player.absorbCd <= 0) castColorSlash(true);
-      for (const e of enemies) {
-        e.colorSlowT = Math.max(0, (e.colorSlowT || 0) - dt);
-        if (e.colorTags) for (const key of COLOR_KEYS) if (e.colorTags[key] <= gameTime) delete e.colorTags[key];
-      }
+      for (const e of enemies) e.colorSlowT = Math.max(0, (e.colorSlowT || 0) - dt);
     }
-    for (const list of [S.colorSlashes, S.colorBursts, S.colorVisuals]) {
+    for (const list of [S.colorSlashes, S.colorBursts, S.colorVisuals, S.colorFx]) {
       for (const effect of list) {
         if (effect.kind === 'colorSurgeEllipse') { effect.x = player.x; effect.y = player.y; }
-        if (effect.delay > 0) { effect.delay = Math.max(0, effect.delay - dt); continue; }
-        effect.t -= dt;
+        if (effect.delay > 0) {
+          const delayed = Math.min(effect.delay, dt); effect.delay -= delayed;
+          effect.t -= Math.max(0, dt - delayed);
+          if (effect.delay > COLOR_TIME_EPS) continue;
+          effect.delay = 0;
+        } else effect.t -= dt;
       }
       for (let i = list.length - 1; i >= 0; i--) if (list[i].t <= 0) list.splice(i, 1);
     }
@@ -1041,16 +1122,39 @@
   }
   function drawColorCombat() {
     ctx.save();
-    if (is('colors')) {
-      for (const e of enemies) {
-        if (e.dead || !e.colorTags) continue;
-        const marked = COLOR_KEYS.filter(key => e.colorTags[key] > gameTime);
-        marked.forEach((key, i) => {
-          const a = -Math.PI / 2 + i * Math.PI / 2, r = e.r + 9;
-          arcStroke(e.x, e.y, r, a - 0.28, a + 0.28, ATTR_COLOR[key], 2.5);
-          jline(e.x + Math.cos(a) * (r - 2), e.y + Math.sin(a) * (r - 2),
-            e.x + Math.cos(a) * (r + 4), e.y + Math.sin(a) * (r + 4), ATTR_COLOR[key], 1.3);
+    for (const fx of S.colorFx) {
+      const progress = 1 - fx.t / fx.total;
+      ctx.globalAlpha = Math.max(0, Math.min(1, fx.t / Math.min(0.16, fx.total)));
+      if (fx.kind === 'absorb') {
+        const ease = 1 - Math.pow(1 - progress, 3), cx = fx.x + (player.x - fx.x) * ease, cy = fx.y + (player.y - fx.y) * ease;
+        fx.colors.forEach((key, i) => {
+          const ox = (i - (fx.colors.length - 1) / 2) * 4;
+          jline(fx.x + ox, fx.y, cx + ox, cy, ATTR_COLOR[key], 1.5);
+          jcircle(cx + ox, cy, 2.4, ATTR_COLOR[key], 1.4);
         });
+      } else if (fx.kind === 'swordSpend') {
+        fx.colors.forEach((key, i) => {
+          const a = -Math.PI * 0.85 + i * Math.PI * 0.7 / Math.max(1, fx.colors.length - 1);
+          const d = 10 + progress * 42, x = fx.x + Math.cos(a) * d, y = fx.y + Math.sin(a) * d;
+          jline(fx.x, fx.y, x, y, ATTR_COLOR[key], 2.2);
+          jline(x, y, x + Math.cos(a) * 9, y + Math.sin(a) * 9, ATTR_COLOR[key], 4.2);
+        });
+      } else if (fx.kind === 'fire') {
+        const r = 8 + fx.r * progress;
+        arcStroke(fx.x, fx.y, r, 0, Math.PI * 2, ATTR_COLOR.fire, 3.2);
+        for (let i = 0; i < 6; i++) {
+          const a = i * Math.PI / 3;
+          jline(fx.x + Math.cos(a) * r * 0.5, fx.y + Math.sin(a) * r * 0.5,
+            fx.x + Math.cos(a) * (r + 6), fx.y + Math.sin(a) * (r + 6), ATTR_COLOR.fire, 1.8);
+        }
+      } else if (fx.kind === 'ice') {
+        jcircle(fx.x, fx.y, 14 + progress * 8, ATTR_COLOR.ice, 2.2);
+        for (let i = 0; i < 4; i++) {
+          const a = i * Math.PI / 2 + Math.PI / 4;
+          jline(fx.x, fx.y, fx.x + Math.cos(a) * 22, fx.y + Math.sin(a) * 22, ICE_LIGHT, 1.5);
+        }
+      } else if (fx.kind === 'phys') {
+        arcStroke(fx.x, fx.y, 16 + progress * 18, -0.4, Math.PI + 0.4, ATTR_COLOR.phys, 3.4);
       }
     }
     for (const slash of S.colorSlashes) {
@@ -1163,13 +1267,19 @@
       jline(x, y - 2, x, y - 7, ALLY, 1.2);
       jline(x, y - 5, x - 3, y - 3, ALLY, 1); jline(x, y - 5, x + 3, y - 3, ALLY, 1);
     } else if (d.icon === 'colors') {
-      /* 四色发束与背后四支笔一一对应四种属性。 */
+      /* 发束固定四色；真正的背剑只显示本局已经注色、尚未收笔的属性。 */
       const cols = [ATTR_COLOR.phys, ATTR_COLOR.fire, ATTR_COLOR.ice, ATTR_COLOR.thunder];
       cols.forEach((col, i) => {
         const dx = (i - 1.5) * 3;
         jline(h.x + dx * 0.45, h.y + r * 0.8, h.x + dx, h.y + r + 4 + (i % 2) * 2, col, 2);
-        jline(p.x + dx - 1, p.y + 1, n.x + dx + 1, n.y + 5, col, 1.8);
-        jline(n.x + dx + 1, n.y + 5, n.x + dx + 1.8, n.y + 7, col, 1);
+      });
+      const keys = colorSwordKeys();
+      keys.forEach((key, i) => {
+        const spread = (i - (keys.length - 1) / 2) * 7, col = ATTR_COLOR[key];
+        const bx = p.x + spread * 0.3, by = p.y + 4, tx = n.x + spread, ty = n.y - 10 - Math.abs(spread) * 0.12;
+        jline(bx, by, tx, ty, col, 3.4);
+        jline(bx - 2.5, by - 4, bx + 3.5, by - 2.5, col, 1.4);
+        inkPoly([[tx, ty - 4], [tx - 2, ty + 1], [tx + 2, ty + 1]], col, 1.4, true);
       });
     } else if (d.icon === 'single') {
       /* 高笔尖冠 + 从掌心拖出的连续一笔，轮廓和其余角色明显不同。 */
@@ -1343,11 +1453,10 @@
     fastabsorb: { name: '快采', desc: '彩墨斩的段间后摇与收笔时间缩短 16.7%' },
     wideabsorb: { name: '宽采', desc: '彩墨斩攻击范围 +20%' },
     reflectdamage: { name: '重采', desc: '彩墨斩伤害 +30%' },
-    longabsorb: { name: '留色', desc: '主动施加的色签持续时间由 6 秒提升至 9 秒' },
     reflectsplit: { name: '分采', desc: '每段额外选择 1 个主采目标，造成 60% 伤害并以半效率回收本段资源' },
     gaincap: { name: '墨囊扩容', desc: '彩墨斩的墨水回收量 +50%' },
-    surgegrowth: { name: '混色重爆', desc: '彩墨斩的混色爆裂伤害 +50%、范围 +20%' },
-    reflecthoming: { name: '追猎红勾', desc: '同色签时优先精英／Boss；彩墨斩对其伤害 +25%' }
+    surgegrowth: { name: '混色重爆', desc: '火焰背剑的爆点伤害 +50%、范围 +20%' },
+    reflecthoming: { name: '追猎红勾', desc: '彩墨斩主采优先精英／Boss，并对其伤害 +25%' }
   };
   const COLOR_SURGE_AFFIXES = new Set(['surgewide', 'surgedamage', 'outerdamage', 'surgeprojectiles', 'clearbullets',
     'washink', 'surgeslow', 'surgeknock', 'surgeseed', 'silence']);
@@ -1383,7 +1492,7 @@
     activeCap, supportCap, levelCap, extraChoice, hasRerolls, allowDiveCasting, afterCast, triggerCooldown,
     canReforge, reforgeSupport, castPaper, paperAttackInterval, addPaperXp, paperLevelFromXp,
     triggerPaperProxy, paperProxyCooldown, operationAffix, supportName,
-    castColorSlash, castColorSurge, colorMovement,
+    castColorSlash, castColorSurge, colorMovement, colorSwordKeys,
     get defs() { return DEFS; }, get state() { return S; }, get viewId() { return viewId; }
   };
 })();

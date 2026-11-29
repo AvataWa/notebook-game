@@ -37,34 +37,34 @@ test('击杀在死亡位置爆开己方轨迹，不直接返墨', () => {
   fresh(); G.spawnEnemy('stick', 70, 30); G.player.ink = 50; G.killEnemy(G.enemies[0]);
   assert(G.inkCellAt(70, 30).owner === 1 && G.inkCellAt(70, 30).pulse === 0, '击杀爆墨位置或类型错误'); assert(G.player.ink === 50, '普通击杀错误返墨');
 });
-test('喷墨怪留灰墨，墨囊怪死亡墨渍立即转成己方', () => {
+test('喷墨怪留灰墨，墨囊怪死亡新增墨渍也保持敌方', () => {
   fresh(); G.spawnEnemy('sprayer', 100, 100); G.enemies[0].inkCd = 0; G.update(1 / 60); assert(G.inkStats().hostile > 0, '喷墨怪没有留灰墨');
   fresh(); G.spawnEnemy('inksac', 50, 50); G.killEnemy(G.enemies[0]);
-  assert(G.inkCellAt(50, 50).owner === 1 && G.inkCellAt(50, 50).amount === 1, '墨囊怪死亡墨渍没有转化');
+  assert(G.inkCellAt(50, 50).owner === 2 && G.inkCellAt(50, 50).amount === 1, '墨囊怪死亡墨渍被错误转成己方');
 });
-test('Boss 墨弹攻击同时铺设带来源的灰墨', () => {
+test('Boss 墨弹攻击同时铺设灰墨', () => {
   fresh(); G.spawnBoss(6); const boss = G.enemies.find(e => e.boss); boss.ringCd = 0; G.updateBoss(boss, 1 / 60);
-  assert(G.inkStats().hostile > 0 && G.ebullets.length > 0 && G.ebullets.every(b => b.sourceId === boss.id), 'Boss 墨迹或墨弹来源错误');
+  assert(G.inkStats().hostile > 0 && G.ebullets.length > 0, 'Boss 墨迹或墨弹生成错误');
 });
-test('击杀只转化该怪物留下的轨迹，其他怪物轨迹不变', () => {
+test('击杀不转化该怪物留下的轨迹，其他怪物轨迹也不变', () => {
   fresh(); G.spawnEnemy('stick', -200, -200); G.spawnEnemy('stick', 200, 200); const a = G.enemies[0], b = G.enemies[1];
   G.addLinkedTrail(a, -150, -200, '#70645e', true, 12, 1.5, 12, 'trailX', 'trailY', 'trailS');
   G.addLinkedTrail(b, 150, 200, '#70645e', true, 12, 1.5, 12, 'trailX', 'trailY', 'trailS'); G.killEnemy(a);
-  assert(G.inkCellAt(-175, -200).owner === 1 && G.inkCellAt(-175, -200).pulse === 0, '死亡怪物远处轨迹没有转化');
+  assert(G.inkCellAt(-175, -200).owner === 2 && G.inkCellAt(-175, -200).pulse === 0, '死亡怪物远处轨迹被转化');
   assert(G.inkCellAt(175, 200).owner === 2, '其他怪物轨迹被误转化');
 });
-test('交叉墨迹属于最后覆盖者，击杀前一只不会夺回', () => {
+test('交叉墨迹属于最后覆盖者，任意来源死亡都不会夺回', () => {
   fresh(); G.spawnEnemy('stick', 200, 200); G.spawnEnemy('stick', 200, 200); const a = G.enemies[0], b = G.enemies[1];
   G.addHostileInk(0, 0, 8, 25, a.id); G.addHostileInk(0, 0, 8, 25, b.id); G.killEnemy(a);
   assert(G.inkCellAt(0, 0).owner === 2, '前一只怪物死亡夺回后覆盖者的墨迹'); G.killEnemy(b);
-  assert(G.inkCellAt(0, 0).owner === 1, '最后覆盖者死亡后没有转化');
+  assert(G.inkCellAt(0, 0).owner === 2, '最后覆盖者死亡后发生转化');
 });
-test('怪物死亡后，其存活墨弹的新旧路径都会转成己方', () => {
+test('怪物死亡后，其存活墨弹的新旧路径都保持敌方', () => {
   fresh(); G.player.x = 300; G.player.y = 300; G.spawnEnemy('stick', 200, 200); const e = G.enemies[0];
   G.ebullets.push({ x: -100, y: 0, vx: 400, vy: 0, dmg: 1, life: 1, sourceId: e.id }); G.update(0.2);
   assert(G.inkCellAt(-50, 0).owner === 2, '墨弹没有形成灰墨路径'); G.killEnemy(e);
-  assert(G.inkCellAt(-50, 0).owner === 1 && G.inkCellAt(-50, 0).pulse === 0, '墨弹旧路径没有随来源怪物死亡转化');
-  G.update(0.2); assert(G.inkCellAt(40, 0).owner === 1 && G.inkCellAt(40, 0).pulse === 0, '来源死亡后的墨弹新路径仍变灰');
+  assert(G.inkCellAt(-50, 0).owner === 2 && G.inkCellAt(-50, 0).pulse === 0, '墨弹旧路径随来源怪物死亡转化');
+  G.update(0.2); assert(G.inkCellAt(40, 0).owner === 2 && G.inkCellAt(40, 0).pulse === 0, '来源死亡后的墨弹新路径变成己方');
 });
 test('远距离普通怪追踪最后可见位置，近身仍追踪真人', () => {
   fresh(); G.addInkStain(0, 0, 10, 50, '#1a2b8f'); G.spawnEnemy('stick', 250, 0);

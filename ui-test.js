@@ -340,13 +340,20 @@ test('吸墨按钮向下延伸后的底部区域仍可触发弹反', () => {
   pointer('pointerdown', 8, r.x + r.w / 2, r.y + r.h - 3);
   assert(G.player.absorbT > 0, '向下新增的触控区域没有响应');
 });
-test('选词与弹反无敌显示金色描边，真实受击不显示金光', () => {
+test('所有无敌状态显示黄色圈，普通状态不显示', () => {
+  const hasGuard = () => drawStrokes.some(s => s.color === '#d8a64b');
   fresh(); G.player.goldT = 1; drawStrokes.length = 0; G.render();
-  assert(drawStrokes.some(s => s.color === '#d8a64b' && s.shadowColor === '#d8a64b'), '选词保护没有金色描边');
+  assert(hasGuard(), '选词保护没有黄色圈');
   G.player.goldT = 0; G.hitStop = 0.3; drawStrokes.length = 0; G.render();
-  assert(drawStrokes.some(s => s.color === '#d8a64b'), '弹反保护没有金色描边');
-  G.hitStop = 0; G.player.hurtT = 0.5; drawStrokes.length = 0; G.render();
-  assert(!drawStrokes.some(s => s.color === '#d8a64b'), '真实受击仍被画成金色保护');
+  assert(hasGuard(), '弹反保护没有黄色圈');
+  G.hitStop = 0; G.player.colorDiveInvulnT = 1; drawStrokes.length = 0; G.render();
+  assert(hasGuard(), '四色退潜无敌没有黄色圈');
+  G.player.colorDiveInvulnT = 0; G.player.hurtT = 0.5; drawStrokes.length = 0; G.render();
+  assert(hasGuard(), '受击后的无敌时间没有黄色圈');
+  G.player.hurtT = 0; G.player.diving = true; drawStrokes.length = 0; G.render();
+  assert(hasGuard(), '潜墨无敌没有黄色圈');
+  G.player.diving = false; drawStrokes.length = 0; G.render();
+  assert(!hasGuard(), '普通状态错误显示黄色无敌圈');
 });
 test('跳字闪白延长一帧，结束后恢复原色并保留原色光晕', () => {
   fresh(); const f = { x: 0, y: 0, txt: '99', t: 0.7, color: '#1a2b8f' }; G.floats.push(f);

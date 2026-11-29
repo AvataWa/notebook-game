@@ -72,7 +72,7 @@
       const i = gy * INK_GW + gx;
       if (wx * wx + wy * wy > rr || inkOwner[i] !== 2) continue;
       inkOwner[i] = 0; inkAmount[i] = 0; inkPulse[i] = 0; inkPaintedCount--;
-      setInkSource(i, 0); syncInkPixel(i); erased++;
+      syncInkPixel(i); erased++;
     }
     if (erased) {
       putInkRegion(friendlyInkLayer, b.x0, b.y0, b.x1, b.y1);

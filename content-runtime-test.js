@@ -82,9 +82,9 @@ test('墨潮蓄力期间装备留在原地，结束后才拾取', () => {
   G.player.surgeCharging = false; G.update(0.016);
   assert(G.state === 'equipment' && G.pendingEquipment.drop === drop && G.drops.length === 0, '蓄力结束后没有正常拾取装备');
 });
-test('Boss 掉落通过统一入口生成并带有合法品质', () => {
+test('Boss 死亡不再生成局内装备掉落', () => {
   fresh(); G.killEnemy({ id: 999, boss: true, stage: 1, name: '测试 Boss', x: 100, y: 100, r: 20, dead: false });
-  assert(G.drops.length === 1 && Number.isInteger(G.drops[0].rarity) && G.drops[0].rarity >= 0 && G.drops[0].rarity < 4, 'Boss 掉落缺少品质');
+  assert(G.drops.length === 0, 'Boss 仍生成局内装备掉落');
 });
 test('不同装备弹窗有输入锁，替换后共用部位等级', () => {
   fresh(); equip('glove', 0); G.player.equipGrowth.hands.level = 2; G.drops = [{ x: 0, y: 0, item: 'compass', rarity: 2, bob: 0 }];

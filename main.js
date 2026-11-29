@@ -513,12 +513,6 @@ const INK_COUNT = INK_GW * INK_GH;
 const inkOwner = new Uint8Array(INK_COUNT);       // 0 空白 / 1 己方 / 2 敌方
 const inkAmount = new Uint8Array(INK_COUNT);      // 仅表示是否存在：0 无 / 1 有，不再积累浓度
 const inkPulse = new Uint8Array(INK_COUNT);       // 仅技能墨团产生伤害，移动与弹道路径不脉冲
-const inkSource = new Uint32Array(INK_COUNT);     // 敌方墨迹来源怪物 id；己方或无来源为 0
-const enemyInkCells = new Map();                  // 每只怪物当前仍拥有的网格，击杀时只扫描自己的墨迹
-const inkCutDeadline = new Float32Array(INK_COUNT); // 失源转化的截止时间；0 表示仍与来源相连
-const inkCutChecks = new Set(), inkOrphanCells = new Set(), inkOrphanCounts = new Map();
-const inkVisit = new Uint32Array(INK_COUNT), inkSearchQueue = new Int32Array(INK_COUNT);
-let inkVisitStamp = 0;
 let inkPaintedCount = 0, inkFriendlyColor = INK, inkFriendlyRgb = [26, 43, 143];
 const inkHostileRgb = [154, 136, 114];
 function makeInkLayer() {
@@ -567,115 +561,25 @@ function syncInkPixel(i) {
   if (hostileInkLayer.image) {
     const d = hostileInkLayer.image.data;
     if (owner === 2) {
-      const orphan = inkCutDeadline[i] > 0;
       // 固定稀疏噪点：明暗颗粒中混入纸白点，不闪动、不影响碰撞与覆盖判定
       const hash = (Math.imul(i, 1664525) + 1013904223) >>> 0;
       const paperFleck = hash % 29 === 0;
       const grain = paperFleck ? 0 : (hash % 11 === 0 ? -46 : (hash % 17 === 0 ? 32 : 0));
-      const r = paperFleck ? 245 : (orphan ? 154 : inkHostileRgb[0]) + grain;
-      const g = paperFleck ? 241 : (orphan ? 143 : inkHostileRgb[1]) + grain;
-      const b = paperFleck ? 230 : (orphan ? 133 : inkHostileRgb[2]) + grain;
+      const r = paperFleck ? 245 : inkHostileRgb[0] + grain;
+      const g = paperFleck ? 241 : inkHostileRgb[1] + grain;
+      const b = paperFleck ? 230 : inkHostileRgb[2] + grain;
       d[p] = Math.max(0, Math.min(255, r)); d[p + 1] = Math.max(0, Math.min(255, g));
       d[p + 2] = Math.max(0, Math.min(255, b)); d[p + 3] = 255;
     } else d[p + 3] = 0;
   }
 }
-function clearInkOrphan(i) {
-  if (!inkCutDeadline[i]) return;
-  const sourceId = inkSource[i], count = (inkOrphanCounts.get(sourceId) || 1) - 1;
-  inkCutDeadline[i] = 0; inkOrphanCells.delete(i);
-  if (count > 0) inkOrphanCounts.set(sourceId, count); else inkOrphanCounts.delete(sourceId);
-  syncInkPixel(i);
-}
-function markInkOrphan(i, deadline) {
-  if (inkCutDeadline[i]) return;   // 不反复延长失源倒计时
-  const sourceId = inkSource[i];
-  inkCutDeadline[i] = deadline; inkOrphanCells.add(i);
-  inkOrphanCounts.set(sourceId, (inkOrphanCounts.get(sourceId) || 0) + 1);
-  syncInkPixel(i);
-}
-function setInkSource(i, sourceId) {
-  const previous = inkSource[i];
-  if (previous === sourceId) {
-    if (sourceId && inkCutDeadline[i]) inkCutChecks.add(sourceId);
-    return;
-  }
-  clearInkOrphan(i);
-  if (previous) {
-    const cells = enemyInkCells.get(previous);
-    if (cells) { cells.delete(i); if (!cells.size) enemyInkCells.delete(previous); }
-    if (!sourceId) inkCutChecks.add(previous);   // 彩墨覆盖或吸墨可能切断供墨线
-  }
-  inkSource[i] = sourceId;
-  if (sourceId) {
-    let cells = enemyInkCells.get(sourceId);
-    if (!cells) { cells = new Set(); enemyInkCells.set(sourceId, cells); }
-    cells.add(i);
-    if (inkOrphanCounts.get(sourceId)) inkCutChecks.add(sourceId);
-  }
-}
-function convertEnemyInk(sourceId) {
-  const cells = enemyInkCells.get(sourceId);
-  inkCutChecks.delete(sourceId);
-  if (!cells || !cells.size) return 0;
-  let converted = 0;
-  for (const i of cells) {
-    if (inkOwner[i] !== 2 || inkSource[i] !== sourceId) continue;
-    clearInkOrphan(i);
-    inkOwner[i] = 1; inkAmount[i] = 1; inkPulse[i] = 0; inkSource[i] = 0;
-    syncInkPixel(i); converted++;
-  }
-  enemyInkCells.delete(sourceId); inkOrphanCounts.delete(sourceId);
-  if (converted) {
-    if (friendlyInkLayer.ctx) friendlyInkLayer.ctx.putImageData(friendlyInkLayer.image, 0, 0);
-    if (hostileInkLayer.ctx) hostileInkLayer.ctx.putImageData(hostileInkLayer.image, 0, 0);
-  }
-  return converted;
-}
 function resetInkField() {
-  inkOwner.fill(0); inkAmount.fill(0); inkPulse.fill(0); inkSource.fill(0); inkCutDeadline.fill(0); inkVisit.fill(0);
-  enemyInkCells.clear(); inkCutChecks.clear(); inkOrphanCells.clear(); inkOrphanCounts.clear(); inkPaintedCount = 0; inkVisitStamp = 0;
+  inkOwner.fill(0); inkAmount.fill(0); inkPulse.fill(0); inkPaintedCount = 0;
   updateInkStains.dotT = 0; updateInkStains.poolT = 0;
   if (friendlyInkLayer.image) friendlyInkLayer.image.data.fill(0);
   if (hostileInkLayer.image) hostileInkLayer.image.data.fill(0);
   if (friendlyInkLayer.ctx) friendlyInkLayer.ctx.putImageData(friendlyInkLayer.image, 0, 0);
   if (hostileInkLayer.ctx) hostileInkLayer.ctx.putImageData(hostileInkLayer.image, 0, 0);
-}
-// 从来源怪物及其存活墨弹出发做连通检查；断开的部分进入 1 秒失源倒计时
-function refreshInkConnectivity(sourceId) {
-  const cells = enemyInkCells.get(sourceId);
-  if (!cells || !cells.size) { inkOrphanCounts.delete(sourceId); return; }
-  const stamp = ++inkVisitStamp;
-  let head = 0, tail = 0;
-  function seed(x, y, r) {
-    const b = inkGridBounds(x, y, x, y, r), rr = r * r;
-    for (let gy = b.y0; gy <= b.y1; gy++) for (let gx = b.x0; gx <= b.x1; gx++) {
-      const wx = WORLD_L + (gx + 0.5) * INK_CELL - x, wy = WORLD_T + (gy + 0.5) * INK_CELL - y;
-      const i = gy * INK_GW + gx;
-      if (wx * wx + wy * wy > rr || inkSource[i] !== sourceId || inkVisit[i] === stamp) continue;
-      inkVisit[i] = stamp; inkSearchQueue[tail++] = i;
-    }
-  }
-  const source = enemies && enemies.find(e => e.id === sourceId && !e.dead);
-  if (source) seed(source.x, source.y, source.r + 14);
-  if (ebullets) for (const b of ebullets) {
-    if (b.sourceId === sourceId && !b.inkConverted && b.life > 0) seed(b.x, b.y, 18);
-  }
-  while (head < tail) {
-    const i = inkSearchQueue[head++], gx = i % INK_GW, gy = Math.floor(i / INK_GW);
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      if (!dx && !dy) continue;
-      const nx = gx + dx, ny = gy + dy;
-      if (nx < 0 || nx >= INK_GW || ny < 0 || ny >= INK_GH) continue;
-      const ni = ny * INK_GW + nx;
-      if (inkSource[ni] !== sourceId || inkVisit[ni] === stamp) continue;
-      inkVisit[ni] = stamp; inkSearchQueue[tail++] = ni;
-    }
-  }
-  for (const i of cells) {
-    if (inkVisit[i] === stamp) clearInkOrphan(i);
-    else markInkOrphan(i, gameTime + 1);
-  }
 }
 function refundInk(amount, x, y, label, crit) {
   const gained = Math.min(Math.max(0, player.maxInk - player.ink), Math.max(0, amount));
@@ -743,38 +647,6 @@ function regenInkResourceBudgets(dt) {
   player.captureInkBudget = Math.min(rule.captureInkPerSecond,
     (player.captureInkBudget || 0) + rule.captureInkPerSecond * dt);
 }
-function updateInkTactics() {
-  if (inkCutChecks.size) {
-    const checks = Array.from(inkCutChecks); inkCutChecks.clear();
-    for (const sourceId of checks) refreshInkConnectivity(sourceId);
-  }
-  if (!inkOrphanCells.size) return;
-  let changed = false;
-  const captured = new Map();
-  for (const i of inkOrphanCells) {
-    if (!inkCutDeadline[i] || inkCutDeadline[i] > gameTime) continue;
-    const sourceId = inkSource[i];
-    clearInkOrphan(i);
-    if (inkOwner[i] !== 2 || !sourceId || inkSource[i] !== sourceId) continue;
-    inkOwner[i] = 1; inkAmount[i] = 1; inkPulse[i] = 0; inkSource[i] = 0;
-    const cells = enemyInkCells.get(sourceId);
-    if (cells) { cells.delete(i); if (!cells.size) enemyInkCells.delete(sourceId); }
-    syncInkPixel(i); changed = true;
-    const gx = i % INK_GW, gy = Math.floor(i / INK_GW);
-    const info = captured.get(sourceId) || { n: 0, x: 0, y: 0 };
-    info.n++; info.x += WORLD_L + (gx + 0.5) * INK_CELL; info.y += WORLD_T + (gy + 0.5) * INK_CELL;
-    captured.set(sourceId, info);
-  }
-  if (changed) {
-    if (friendlyInkLayer.ctx) friendlyInkLayer.ctx.putImageData(friendlyInkLayer.image, 0, 0);
-    if (hostileInkLayer.ctx) hostileInkLayer.ctx.putImageData(hostileInkLayer.image, 0, 0);
-    for (const info of captured.values()) {
-      const x = info.x / info.n, y = info.y / info.n;
-      const gained = refundInk(Math.min(12, info.n / 80), x, y, '截墨', true);
-      if (!gained && gameTime !== player.lastParryAt) floats.push({ x, y, txt: '截墨！', t: 0.85, color: inkFriendlyColor, crit: true });
-    }
-  }
-}
 function inkGridBounds(x1, y1, x2, y2, r) {
   return {
     x0: Math.max(0, Math.floor((Math.min(x1, x2) - r - WORLD_L) / INK_CELL)),
@@ -787,7 +659,6 @@ function paintInkSegment(x1, y1, x2, y2, r, amount, col, hostile, trail, sourceI
   if (amount <= 0 || r <= 0) return 0;
   const b = inkGridBounds(x1, y1, x2, y2, r), dx = x2 - x1, dy = y2 - y1;
   const len2 = dx * dx + dy * dy, r2 = r * r, nextOwner = hostile ? 2 : 1;
-  const nextSource = hostile ? (sourceId || 0) : 0;
   let cells = 0, fresh = 0, covered = 0;
   const minX = Math.min(x1, x2) - r - 30, maxX = Math.max(x1, x2) + r + 30;
   const minY = Math.min(y1, y2) - r - 30, maxY = Math.max(y1, y2) + r + 30;
@@ -813,9 +684,8 @@ function paintInkSegment(x1, y1, x2, y2, r, amount, col, hostile, trail, sourceI
       const i = gy * INK_GW + gx, previous = inkOwner[i];
       if (previous === 0) { inkPaintedCount++; fresh++; }
       else if (previous !== nextOwner) covered++;
-      // 不累计浓度：后画的无条件覆盖先画的，并更新技能脉冲与怪物来源
+      // 不累计浓度：后画的无条件覆盖先画的；敌方墨迹不会因断线或来源死亡易主。
       inkOwner[i] = nextOwner; inkAmount[i] = 1; inkPulse[i] = trail ? 0 : 1;
-      setInkSource(i, nextSource);
       syncInkPixel(i);
     }
   }
@@ -867,7 +737,7 @@ function inkCellAt(x, y) {
   const gx = Math.max(0, Math.min(INK_GW - 1, Math.floor((x - WORLD_L) / INK_CELL)));
   const gy = Math.max(0, Math.min(INK_GH - 1, Math.floor((y - WORLD_T) / INK_CELL)));
   const i = gy * INK_GW + gx;
-  return { owner: inkOwner[i], amount: inkAmount[i], pulse: inkPulse[i], orphan: inkCutDeadline[i] > 0, cutIn: inkCutDeadline[i] > 0 ? Math.max(0, inkCutDeadline[i] - gameTime) : 0, gx, gy };
+  return { owner: inkOwner[i], amount: inkAmount[i], pulse: inkPulse[i], orphan: false, cutIn: 0, gx, gy };
 }
 function consumeInkDisk(x, y, r) {
   const b = inkGridBounds(x, y, x, y, r), r2 = r * r;
@@ -877,7 +747,7 @@ function consumeInkDisk(x, y, r) {
     const i = gy * INK_GW + gx;
     if (wx * wx + wy * wy > r2 || !inkOwner[i]) continue;
     cells++; inkOwner[i] = 0; inkAmount[i] = 0; inkPulse[i] = 0; inkPaintedCount--;
-    setInkSource(i, 0); syncInkPixel(i);
+    syncInkPixel(i);
   }
   putInkRegion(friendlyInkLayer, b.x0, b.y0, b.x1, b.y1);
   putInkRegion(hostileInkLayer, b.x0, b.y0, b.x1, b.y1);
@@ -1200,6 +1070,8 @@ function updateMeleeSwing(e, dt) {
         e.swingHit = true;
         addHostileInk(e.x, e.y, 3, Math.max(18, e.r * 0.8), e.id);
       }
+      // 四色精准潜墨与普通吸墨共用攻击接近判定；潜墨不弹反，也不取消敌方挥击。
+      if (typeof DiveCounterRuntime !== 'undefined') DiveCounterRuntime.proximity(e.x, e.y, range);
       // 命中圈持续期间逐帧检测，后按吸墨也能弹反；每次挥击仍只伤害一次
       const parried = reflectMeleeSwing(e);
       const hit = e.swingUnparryable ? crossSwingHit(e, player, player.r) : d < range + player.r;
@@ -1293,7 +1165,7 @@ function spawnBoss(st) {
   const a = Math.random() * Math.PI * 2;
   const e = {
     id: nextId++, type: 'boss', boss: true, arch: def.arch, stage: st, hexapod: def.hexapod || null,
-    name: def.name, r: def.r, hp: def.hp * 1.1, sp: def.sp, dmg: def.dmg, xp: 20 + st * 6,
+    name: def.name, r: def.r, hp: def.hp * 1.1 * (typeof BOSS_HP_MUL !== 'undefined' ? BOSS_HP_MUL : 1), sp: def.sp, dmg: def.dmg, xp: 20 + st * 6,
     x: clampW(player.x + Math.cos(a) * 400, def.r + 20), y: clampH(player.y + Math.sin(a) * 400, def.r + 20),
     walk: 0, hitCd: 0, flash: 0, squash: 0, dotT: 0, dotDps: 0,
     vx: 0, vy: 0, kbx: 0, kby: 0,
@@ -1448,10 +1320,7 @@ function killEnemy(e) {
   const deathCol = player.actives.length ? trailColorOf(player.actives[0].id) : INK;
   addInkStain(e.x, e.y, e.boss ? 12 : 3, e.boss ? 55 : 23, deathCol, false, true);
   if (e.type === 'inksac') addHostileInk(e.x, e.y, 35, 55, e.id);
-  // 这只怪物仍留在纸上的移动与攻击墨迹全部归玩家；被其他来源覆盖的不追回
-  convertEnemyInk(e.id);
-  // 来源怪物已死亡但墨弹仍存活时，后续路径也直接画成己方；子弹本身的伤害不变
-  for (const eb of ebullets) if (eb.sourceId === e.id) eb.inkConverted = true;
+  // 截墨已移除：既有墨迹和存活敌弹的后续轨迹仍归敌方；上面的死亡爆墨是独立的新笔触。
   if (e.ink > 0) {   // 养肥后击杀：返还大部分墨量，并产生一次墨爆
     const amount = e.ink; e.ink = 0;
     const gained = refundInk(amount * 0.7);
@@ -1462,10 +1331,8 @@ function killEnemy(e) {
   if (e.boss) {
     shakeT = 0.5;
     const bossTest = typeof window !== 'undefined' && window.__metaRuntime && window.__metaRuntime.run && window.__metaRuntime.run.mode === 'bossTest';
-    if (!bossTest) {
-      const special = typeof BossSetRuntime !== 'undefined' && BossSetRuntime.spawnBossRewards(e);
-      if (!special) drops.push({ ...makeEquipmentDrop(e.x, e.y), bob: 0 });
-    }
+    // 局内不再投放装备；Boss 仅由套装系统投放永久制作材料。
+    if (!bossTest && typeof BossSetRuntime !== 'undefined') BossSetRuntime.spawnBossRewards(e);
     if (bossTest) { crumpleT = 0.8; state = 'win'; }
     else if (e.stage >= 20) { finalRewardsPending = true; toast('终页完成 · 拾取地面战利品后完成本局'); }
     else toast(e.name + ' 被涂掉了！第 ' + e.stage + ' 页通过！');
@@ -1473,10 +1340,6 @@ function killEnemy(e) {
   }
   erases.push({ x: e.x, y: e.y, r: e.r, t: 0.28, seed: e.id });
   if (erases.length > 140) erases.shift();
-  const rate = e.elite ? 0.05 : (e.type === 'rage' ? 0.01 : 0.002);
-  if (Math.random() < rate && drops.length < 12) {
-    drops.push(makeEquipmentDrop(e.x, e.y));
-  }
 }
 let damageStats = Object.create(null);
 function recordSkillDamage(skillId, amount) {
@@ -1562,7 +1425,7 @@ function areaHit(e, dmg, c, sx, sy, zoneR, dist) {
   if (c.strike && c.followup) {
     followups.push({ e, t: 0.4, dmg: rawDmg * c.followup, c: Object.assign({}, c, { followup: 0 }), sx, sy });
   }
-  hurtEnemy(e, dmg, dmg * (c.dot || 0), sx, sy, c.vuln, c.strike ? c.scrit : 0, c.bossMul, c.col, false, c.hadesSkill, c.paperSource, c.paperProxy);
+  hurtEnemy(e, dmg, dmg * (c.dot || 0), sx, sy, c.vuln, c.strike ? c.scrit : 0, c.bossMul, c.col, false, c.hadesSkill, c.paperSource, c.paperProxy, c.colorCastId);
   if (c.strike && c.shock && !e.dead) {
     e.kbx *= 1 + c.shock; e.kby *= 1 + c.shock;
     if (!e.boss) e.stunT = Math.max(e.stunT || 0, c.shock * 0.4);   // 0.2 秒/级
@@ -1628,7 +1491,7 @@ function convertGrayDisk(x, y, radius) {
     const wx = WORLD_L + (gx + 0.5) * INK_CELL - x, wy = WORLD_T + (gy + 0.5) * INK_CELL - y;
     if (wx * wx + wy * wy > rr) continue;
     const i = gy * INK_GW + gx; if (inkOwner[i] !== 2) continue;
-    inkOwner[i] = 1; inkAmount[i] = 1; inkPulse[i] = 0; setInkSource(i, 0); syncInkPixel(i); converted++;
+    inkOwner[i] = 1; inkAmount[i] = 1; inkPulse[i] = 0; syncInkPixel(i); converted++;
   }
   if (converted) {
     putInkRegion(friendlyInkLayer, b.x0, b.y0, b.x1, b.y1);
@@ -1916,7 +1779,6 @@ function reflectEnemyBullet(eb) {
   if (player.absorbT <= 0 || eb.reflectable === false || eb.life <= 0) return false;
   hitStopT = Math.max(hitStopT, parryHitStop());
   eb.life = 0;
-  if (eb.sourceId && !eb.inkConverted) inkCutChecks.add(eb.sourceId);
   const source = enemies.find(e => e.id === eb.sourceId && !e.dead);
   const target = source || nearestEnemy(eb.x, eb.y, 480);
   const a = target ? Math.atan2(target.y - eb.y, target.x - eb.x) : Math.atan2(-eb.vy, -eb.vx);
@@ -2140,7 +2002,7 @@ function projOpts(c, life) {
     dot: c.dot, proj: c.proj, rad: c.rad * (1 + c.brad), vuln: c.vuln,
     life: life * (1 + c.lifeMul), critAdd: c.bcrit, homing: c.homing,
     blast: c.blast, chainN: c.chain, col: c.col, hadesSkill: c.hadesSkill,
-    paperSource: c.paperSource, paperProxy: c.paperProxy
+    paperSource: c.paperSource, paperProxy: c.paperProxy, colorCastId: c.colorCastId
   };
 }
 // 连笔蜡笔：短直线独立落在主目标身上；同线多怪只是碰撞收益，不追踪、不拐弯。
@@ -3103,7 +2965,7 @@ function update(dt) {
     }
     const inkFactor = enemyInkFactor(e);
     const spinFactor = e.spinSlowT > 0 ? 0.8 : 1;
-    const sf = (e.colorSlowT > 0 ? 0.4 : (e.slowT > 0 ? 0.5 : 1)) * spinFactor * inkFactor;   // 四色冰潮减速 60%，普通减速仍为 50%
+    const sf = (e.colorSlowT > 0 ? 0.4 : (e.slowT > 0 ? 0.5 : 1)) * spinFactor * inkFactor;   // 冰潮强减速 60%，普通冰霜减速 50%
     if (e.dotT > 0) {
       const dealt = Math.min(Math.max(0, e.hp), e.dotDps * dt);
       recordSkillDamage(e.dotSkill, dealt);
@@ -3195,13 +3057,13 @@ function update(dt) {
       if (Math.hypot(e.x - b.x, e.y - b.y) < e.r + 6 * (b.rad || 1) * (b.size || 1)) {
         if (b.kind === 'torn' && !b.split) {
           b.split = true; b.life = 0;
-          hurtEnemy(e, b.dmg, b.dmg * b.dot, b.x, b.y, b.vuln, b.critAdd, 0, b.col, false, b.hadesSkill, b.paperSource, b.paperProxy);
+          hurtEnemy(e, b.dmg, b.dmg * b.dot, b.x, b.y, b.vuln, b.critAdd, 0, b.col, false, b.hadesSkill, b.paperSource, b.paperProxy, b.colorCastId);
           const nextGen = b.gen || 0, n = (nextGen > 0 ? 3 : 4) + b.extra;
           for (let i = 0; i < n; i++) {
             const ang = (i / n) * Math.PI * 2 + Math.random() * 0.4;
             fireBullet(b.x, b.y, ang, 300 * b.proj, b.dmg * 0.6, nextGen > 0 ? 'torn' : 'nib',
               { hits: 1, dot: b.dot, rad: b.rad, vuln: b.vuln, life: 0.8, critAdd: b.critAdd, col: b.col,
-                hadesSkill: b.hadesSkill, paperSource: b.paperSource, paperProxy: b.paperProxy,
+                hadesSkill: b.hadesSkill, paperSource: b.paperSource, paperProxy: b.paperProxy, colorCastId: b.colorCastId,
                 gen: nextGen - 1, extra: Math.max(0, (b.extra || 0) - 1), arm: nextGen > 0 ? 0.12 : 0 });
           }
           break;
@@ -3209,7 +3071,7 @@ function update(dt) {
         if (b.kind === 'chain' && b.chainLeft > 0) {
           if (window.EvolutionRuntime) window.EvolutionRuntime.beforeChainHit(b, e);
           const rawDmg = b.dmg;
-          hurtEnemy(e, rawDmg, rawDmg * b.dot, b.x, b.y, b.vuln, b.critAdd, 0, b.col, false, b.hadesSkill, b.paperSource, b.paperProxy);
+          hurtEnemy(e, rawDmg, rawDmg * b.dot, b.x, b.y, b.vuln, b.critAdd, 0, b.col, false, b.hadesSkill, b.paperSource, b.paperProxy, b.colorCastId);
           b.chainLeft--;
           if (window.EvolutionRuntime) window.EvolutionRuntime.afterChainHit(b, e);
           const nxt = nearestEnemy(b.x, b.y, 170, e);
@@ -3221,7 +3083,7 @@ function update(dt) {
           } else {
             b.life = 0;
             const repeatC = Object.assign({}, b.c, { col: b.col, hadesSkill: 'chainclip', followup: 0, reburst: 0,
-              paperSource: b.paperSource, paperProxy: b.paperProxy });
+              paperSource: b.paperSource, paperProxy: b.paperProxy, colorCastId: b.colorCastId });
             for (let k = 0; k < b.chainLeft; k++) lightnings.push({
               x1: e.x, y1: e.y, x2: e.x, y2: e.y, t: 0.12, delay: 0.15 * (k + 1), prog: 0,
               tgt: e, dmg: rawDmg * 0.45, c: repeatC, col: b.col, chainRepeat: true
@@ -3232,24 +3094,24 @@ function update(dt) {
         if (b.kind === 'boom') {
           e.boomCd = 0.4;
           const damage = b.dmg * (b.returning ? 1.35 : 1);
-          hurtEnemy(e, damage, damage * b.dot, b.x, b.y, b.vuln, b.critAdd, 0, b.col, false, b.hadesSkill, b.paperSource, b.paperProxy);
+          hurtEnemy(e, damage, damage * b.dot, b.x, b.y, b.vuln, b.critAdd, 0, b.col, false, b.hadesSkill, b.paperSource, b.paperProxy, b.colorCastId);
           if (b.chainN > 0) b.chainN--;
           continue;
         }
         const damage = b.dmg * (e.slowT > 0 ? (b.slowBonus || 1) : 1) * (b.rebounded ? (b.reboundMul || 1) : 1);
-        hurtEnemy(e, damage, damage * b.dot, b.x, b.y, b.vuln, b.critAdd, 0, b.col, false, b.hadesSkill, b.paperSource, b.paperProxy);
+        hurtEnemy(e, damage, damage * b.dot, b.x, b.y, b.vuln, b.critAdd, 0, b.col, false, b.hadesSkill, b.paperSource, b.paperProxy, b.colorCastId);
         if (b.slow) e.slowT = Math.max(e.slowT || 0, b.slow);
         if (b.blast) {   // 爆裂笔尖：命中溅射墨花
           for (const e2 of enemies) {
             if (!e2.dead && e2 !== e && Math.hypot(e2.x - b.x, e2.y - b.y) < 60 + e2.r)
-              hurtEnemy(e2, b.dmg * b.blast, 0, b.x, b.y, undefined, 0, 0, b.col, false, b.hadesSkill, b.paperSource, b.paperProxy);
+              hurtEnemy(e2, b.dmg * b.blast, 0, b.x, b.y, undefined, 0, 0, b.col, false, b.hadesSkill, b.paperSource, b.paperProxy, b.colorCastId);
           }
           sparks.push({ x: b.x, y: b.y, t: 0.18, color: b.col });
         }
         if (b.kind === 'pin' && b.aoe) {   // 大头钉命中小爆裂
           for (const e2 of enemies) {
             if (!e2.dead && e2 !== e && Math.hypot(e2.x - b.x, e2.y - b.y) < b.aoeR + e2.r)
-              hurtEnemy(e2, b.aoe, 0, b.x, b.y, b.vuln, 0, 0, b.col, false, b.hadesSkill, b.paperSource, b.paperProxy);
+              hurtEnemy(e2, b.aoe, 0, b.x, b.y, b.vuln, 0, 0, b.col, false, b.hadesSkill, b.paperSource, b.paperProxy, b.colorCastId);
           }
           sparks.push({ x: b.x, y: b.y, t: 0.18, color: b.col });
           if (b.chainN > 0) {   // 爆裂后仍可弹射
@@ -3313,6 +3175,9 @@ function update(dt) {
     if (!hz.done) {
       hz.delay -= dt;
       if (hz.delay <= 0) {
+        if (typeof DiveCounterRuntime !== 'undefined' && hazardTouchesCircle(hz, player.x, player.y, DiveCounterRuntime.radius())) {
+          DiveCounterRuntime.trigger();
+        }
         if (player.absorbT > 0 && hazardTouchesCircle(hz, player.x, player.y, player.absorbRadius) && reflectHazard(hz)) continue;
         hz.done = true; shakeT = Math.max(shakeT, 0.12);
         let hit = false;
@@ -3338,10 +3203,10 @@ function update(dt) {
     const customBossProjectile = typeof BossStandardRuntime !== 'undefined' && BossStandardRuntime.updateProjectile(eb, dt);
     if (!customBossProjectile) { eb.x += eb.vx * dt; eb.y += eb.vy * dt; }
     eb.life -= dt;
-    const trailCol = eb.inkConverted ? (player.actives.length ? trailColorOf(player.actives[0].id) : INK) : (eb.reflectable === false ? DARK : HOSTILE_INK);
-    addLinkedTrail(eb, eb.x, eb.y, trailCol, !eb.inkConverted, 11, 0.8, 16, 'inkX', 'inkY', 'inkS');
-    if (eb.life <= 0 && eb.sourceId && !eb.inkConverted) inkCutChecks.add(eb.sourceId);
+    const trailCol = eb.reflectable === false ? DARK : HOSTILE_INK;
+    addLinkedTrail(eb, eb.x, eb.y, trailCol, true, 11, 0.8, 16, 'inkX', 'inkY', 'inkS');
     const playerDist = Math.hypot(player.x - eb.x, player.y - eb.y);
+    if (eb.life > 0 && typeof DiveCounterRuntime !== 'undefined') DiveCounterRuntime.proximity(eb.x, eb.y);
     if (eb.life > 0 && eb.reflectable === false && player.absorbT > 0 && playerDist < player.absorbRadius && !eb.unparryNoticed) {
       eb.unparryNoticed = true; unparryableFeedback(player.x, player.y);
     }
@@ -3592,7 +3457,6 @@ function update(dt) {
   for (const ts of toasts) ts.t -= dt;
   toasts = toasts.filter(ts => ts.t > 0);
 
-  updateInkTactics();   // 统一处理本帧产生的截断、续墨和失源转化
   // 镜头不钳制在纸张范围内：即使角色贴边，也始终位于屏幕正中央
   camX = player.x - VIEW_W / 2;
   camY = player.y - VIEW_H / 2;
@@ -4912,6 +4776,8 @@ function render() {
     ctx.globalAlpha = 1;
   }
   const goldenGuard = hitStopT > 0 || player.goldT > 0, guardGold = '#d8a64b';
+  // 所有真实无敌状态共用选词后的黄圈；角色本体仍保留潜墨形态与受击红闪。
+  const invulnGuard = goldenGuard || player.diving || player.hurtT > 0 || (player.colorDiveInvulnT || 0) > 0 || (player.colorSurgeInvulnT || 0) > 0;
   if (goldenGuard || player.hurtT <= 0 || Math.floor(player.hurtT * 20) % 2 === 0) {
     if (player.diving) {
       const col = player.actives.length ? trailColorOf(player.actives[0].id) : INK;
@@ -4945,7 +4811,7 @@ function render() {
     ctx.fillText('精准窗口', player.x, player.y - 59);
     ctx.restore();
   }
-  if (goldenGuard) {
+  if (invulnGuard) {
     ctx.save(); ctx.globalAlpha = 0.74 + Math.sin(boilT * 10) * 0.16;
     ctx.shadowColor = guardGold; ctx.shadowBlur = 9; setSeed(8922);
     jcircle(player.x, player.y - 3, 22, guardGold, 1.8);
@@ -5109,7 +4975,7 @@ function drawHUD() {
     ctx.fillStyle = absorbReady ? INK : GRAY; ctx.font = 'bold ' + (icons ? 11 : 13) + 'px ' + FONT;
     ctx.fillText(colors ? '彩墨斩' : (player.absorbT > 0 ? '吸墨中' : '吸墨'), absorbTextX, absorbRect.y + 23, icons ? absorbRect.w - 40 : absorbRect.w);
     ctx.font = '8px ' + FONT;
-    ctx.fillText(absorbReady ? (colors ? '采色 · 攻击' : '弹反') : player.absorbCd.toFixed(1) + ' 秒', absorbTextX, absorbRect.y + 40, icons ? absorbRect.w - 40 : absorbRect.w);
+    ctx.fillText(absorbReady ? (colors ? '收剑 · 攻击' : '弹反') : player.absorbCd.toFixed(1) + ' 秒', absorbTextX, absorbRect.y + 40, icons ? absorbRect.w - 40 : absorbRect.w);
     if (colors && window.CharacterRuntime) {
       const cs = CharacterRuntime.state, precise = cs.colorPreciseUntil > 0 && gameTime <= cs.colorPreciseUntil;
       const next = precise ? 4 : (cs.colorDiveUntil > 0 && gameTime <= cs.colorDiveUntil ? 2 : cs.colorNext);
