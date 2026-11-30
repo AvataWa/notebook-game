@@ -1,0 +1,374 @@
+pageType: cover
+background:
+  type: solid
+  color: '#F5F1E6'
+elements:
+- elementId: paper
+  elementType: shape
+  bounds:
+  - 0
+  - 0
+  - 256
+  - 256
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#F5F1E6'
+  opacity: 1
+- elementId: gh-0
+  elementType: shape
+  bounds:
+  - 0
+  - 32
+  - 256
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C418'
+  opacity: 1
+- elementId: gv-0
+  elementType: shape
+  bounds:
+  - 32
+  - 0
+  - 0.8
+  - 256
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C416'
+  opacity: 1
+- elementId: gh-1
+  elementType: shape
+  bounds:
+  - 0
+  - 64
+  - 256
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C418'
+  opacity: 1
+- elementId: gv-1
+  elementType: shape
+  bounds:
+  - 64
+  - 0
+  - 0.8
+  - 256
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C416'
+  opacity: 1
+- elementId: gh-2
+  elementType: shape
+  bounds:
+  - 0
+  - 96
+  - 256
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C418'
+  opacity: 1
+- elementId: gv-2
+  elementType: shape
+  bounds:
+  - 96
+  - 0
+  - 0.8
+  - 256
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C416'
+  opacity: 1
+- elementId: gh-3
+  elementType: shape
+  bounds:
+  - 0
+  - 128
+  - 256
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C418'
+  opacity: 1
+- elementId: gv-3
+  elementType: shape
+  bounds:
+  - 128
+  - 0
+  - 0.8
+  - 256
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C416'
+  opacity: 1
+- elementId: gh-4
+  elementType: shape
+  bounds:
+  - 0
+  - 160
+  - 256
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C418'
+  opacity: 1
+- elementId: gv-4
+  elementType: shape
+  bounds:
+  - 160
+  - 0
+  - 0.8
+  - 256
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C416'
+  opacity: 1
+- elementId: gh-5
+  elementType: shape
+  bounds:
+  - 0
+  - 192
+  - 256
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C418'
+  opacity: 1
+- elementId: gv-5
+  elementType: shape
+  bounds:
+  - 192
+  - 0
+  - 0.8
+  - 256
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C416'
+  opacity: 1
+- elementId: gh-6
+  elementType: shape
+  bounds:
+  - 0
+  - 224
+  - 256
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C418'
+  opacity: 1
+- elementId: gv-6
+  elementType: shape
+  bounds:
+  - 224
+  - 0
+  - 0.8
+  - 256
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C416'
+  opacity: 1
+- elementId: badge-shadow
+  elementType: shape
+  bounds:
+  - 30
+  - 34
+  - 202
+  - 202
+  shapeName: diamond
+  fill:
+    type: solid
+    color: '#1A2B8F22'
+  opacity: 1
+  rotation: 4
+- elementId: badge-outer
+  elementType: shape
+  bounds:
+  - 24
+  - 24
+  - 208
+  - 208
+  shapeName: diamond
+  fill:
+    type: solid
+    color: '#1A2B8F'
+  opacity: 1
+- elementId: badge-inner
+  elementType: shape
+  bounds:
+  - 41
+  - 41
+  - 174
+  - 174
+  shapeName: diamond
+  fill:
+    type: solid
+    color: '#F5F1E6'
+  opacity: 1
+- elementId: blade-0
+  elementType: shape
+  bounds:
+  - 111
+  - 37
+  - 34
+  - 88
+  shapeName: triangle
+  fill:
+    type: solid
+    color: '#D99A36'
+  opacity: 1
+  border:
+    style: solid
+    width: 3
+    color: '#1A2B8F'
+- elementId: blade-1
+  elementType: shape
+  bounds:
+  - 111
+  - 37
+  - 34
+  - 88
+  shapeName: triangle
+  fill:
+    type: solid
+    color: '#2E9BB6'
+  opacity: 1
+  border:
+    style: solid
+    width: 3
+    color: '#1A2B8F'
+  rotation: 90
+- elementId: blade-2
+  elementType: shape
+  bounds:
+  - 111
+  - 37
+  - 34
+  - 88
+  shapeName: triangle
+  fill:
+    type: solid
+    color: '#5B5BD6'
+  opacity: 1
+  border:
+    style: solid
+    width: 3
+    color: '#1A2B8F'
+  rotation: 180
+- elementId: blade-3
+  elementType: shape
+  bounds:
+  - 111
+  - 37
+  - 34
+  - 88
+  shapeName: triangle
+  fill:
+    type: solid
+    color: '#1A2B8F'
+  opacity: 1
+  border:
+    style: solid
+    width: 3
+    color: '#1A2B8F'
+  rotation: 270
+- elementId: center-shadow
+  elementType: shape
+  bounds:
+  - 82
+  - 87
+  - 100
+  - 100
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#1A2B8F25'
+  opacity: 1
+- elementId: d-head
+  elementType: shape
+  bounds:
+  - 76
+  - 75
+  - 104
+  - 104
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#F5F1E6'
+  opacity: 1
+  border:
+    style: solid
+    width: 8
+    color: '#1A2B8F'
+- elementId: d-eye-l
+  elementType: shape
+  bounds:
+  - 100.96000000000001
+  - 114.52000000000001
+  - 10.4
+  - 14.560000000000002
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#1A2B8F'
+  opacity: 1
+- elementId: d-eye-r
+  elementType: shape
+  bounds:
+  - 144.64
+  - 114.52000000000001
+  - 10.4
+  - 14.560000000000002
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#1A2B8F'
+  opacity: 1
+- elementId: d-smile
+  elementType: line
+  bounds:
+  - 108.24000000000001
+  - 137.4
+  - 39.52
+  - 20.8
+  viewBox:
+  - 100
+  - 100
+  points: 0,20 50,85 100,5
+  curve: round
+  border:
+    style: solid
+    width: 4.4
+    color: '#1A2B8F'
+- elementId: badge-spark
+  elementType: shape
+  bounds:
+  - 178
+  - 170
+  - 38
+  - 38
+  shapeName: star4
+  fill:
+    type: solid
+    color: '#D99A36'
+  opacity: 1
+  border:
+    style: solid
+    width: 3
+    color: '#1A2B8F'
+  rotation: 12

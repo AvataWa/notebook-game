@@ -1,0 +1,11 @@
+version: v2
+title: 坏了！我穿进作业本了！ · Steam 快捷方式图标
+size:
+- 256
+- 256
+theme:
+  colors:
+    paper: '#F5F1E6'
+    ink: '#1A2B8F'
+pages:
+- pages/icon.page

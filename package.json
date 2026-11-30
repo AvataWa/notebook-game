@@ -1,18 +1,21 @@
 {
   "name": "notebook-game",
   "private": true,
-  "version": "0.2.0",
-  "description": "纸上涂鸦幻想 - 圆珠笔涂鸦风动作肉鸽",
+  "version": "0.3.1",
+  "description": "坏了！我穿进作业本了！ - 圆珠笔涂鸦风动作肉鸽 Windows 桌面候选版",
   "main": "electron-main.js",
   "author": "AvataWa",
   "scripts": {
     "dev": "node server.js",
-    "desktop": "electron .",
+    "desktop": "node desktop-launcher.js .",
+    "test:desktop": "node desktop-launcher.js desktop-candidate-test.js",
     "dist:win": "node build-desktop.js"
   },
   "build": {
     "appId": "com.avatawa.notebookgame",
-    "productName": "纸上涂鸦幻想",
+    "productName": "坏了！我穿进作业本了！",
+    "asar": true,
+    "npmRebuild": false,
     "directories": {
       "output": "release"
     },
@@ -23,10 +26,15 @@
       "!*-test.js",
       "!server.js",
       "!build-desktop.js",
-      "!release/**/*"
+      "!desktop-launcher.js",
+      "!release/**/*",
+      "!release-*/**/*"
     ],
     "win": {
-      "target": "portable",
+      "target": [
+        "dir",
+        "portable"
+      ],
       "icon": "assets/icon.png"
     },
     "portable": {
@@ -36,5 +44,8 @@
   "devDependencies": {
     "electron": "^45.3.2",
     "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "write-file-atomic": "7.0.1"
   }
 }

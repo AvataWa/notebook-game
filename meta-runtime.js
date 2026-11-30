@@ -4,9 +4,18 @@
   const C = META_CONFIG;
   const memoryStore = {};
   const storage = {
-    get(key) { try { return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : (memoryStore[key] || null); } catch (_) { return memoryStore[key] || null; } },
-    set(key, value) { memoryStore[key] = value; try { if (typeof localStorage !== 'undefined') localStorage.setItem(key, value); } catch (_) {} },
-    remove(key) { delete memoryStore[key]; try { if (typeof localStorage !== 'undefined') localStorage.removeItem(key); } catch (_) {} }
+    get(key) {
+      try { return globalThis.NotebookStorage ? NotebookStorage.getItem(key) : (typeof localStorage !== 'undefined' ? localStorage.getItem(key) : (memoryStore[key] || null)); }
+      catch (_) { return memoryStore[key] || null; }
+    },
+    set(key, value) {
+      memoryStore[key] = value;
+      try { if (globalThis.NotebookStorage) NotebookStorage.setItem(key, value); else if (typeof localStorage !== 'undefined') localStorage.setItem(key, value); } catch (_) {}
+    },
+    remove(key) {
+      delete memoryStore[key];
+      try { if (globalThis.NotebookStorage) NotebookStorage.removeItem(key); else if (typeof localStorage !== 'undefined') localStorage.removeItem(key); } catch (_) {}
+    }
   };
   const clone = obj => JSON.parse(JSON.stringify(obj));
   const clampInt = (v, min, max, fallback = min) => Number.isFinite(+v) ? Math.max(min, Math.min(max, Math.floor(+v))) : fallback;
@@ -418,7 +427,7 @@
     }
   };
   function drawHome() {
-    panel('纸上涂鸦幻想', '局外手账');
+    panel('坏了！我穿进作业本了！', '局外手账');
     window.HomeDoodles.draw(false);
     text('每一页，都是一个没画完的梦。', W / 2, 73, 11, GRAY, 'center');
     text(rankInfo().name, W / 2, 108, 23, INK, 'center', true);

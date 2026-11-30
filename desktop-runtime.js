@@ -3,7 +3,8 @@
   'use strict';
   const active = () => typeof isDesktopLayout === 'function' && isDesktopLayout();
   const meta = () => window.__metaRuntime;
-  let hits = [], page = 0, lastState = '', resetArmed = false, reforgePending = null;
+  const desktop = globalThis.NotebookDesktop;
+  let hits = [], page = 0, lastState = '', resetArmed = false, exitArmed = false, reforgePending = null;
 
   function updateControls() {
     if (!active()) {
@@ -172,7 +173,7 @@
   };
 
   function drawHome() {
-    panel('纸上涂鸦幻想', '桌面试玩版 · v' + '0.2.0');
+    panel('坏了！我穿进作业本了！', 'Windows 桌面候选版 · v' + (desktop ? desktop.version : '0.3.1'));
     const m = meta();
     if (window.HomeDoodles) window.HomeDoodles.draw(true);
     txt(m ? m.rankInfo().name : '', 64, 142, 30, INK, 'left', true);
@@ -188,6 +189,12 @@
     button({ x: 756, y: 280, w: 250, h: 58 }, '墨点天赋', () => { state = 'metaTalents'; });
     button({ x: 486, y: 370, w: 250, h: 58 }, '角色', () => CharacterRuntime.openCharacters());
     button({ x: 756, y: 370, w: 250, h: 58 }, 'Boss 挑战', () => m.openBossChallenge());
+    button({ x: 486, y: 460, w: 250, h: 52 }, '游戏设置', () => SettingsRuntime.open());
+    if (desktop) {
+      button({ x: 756, y: 460, w: 250, h: 52 }, '全屏 / 窗口  F11', () => SettingsRuntime.toggleFullscreen());
+      button({ x: 756, y: 540, w: 250, h: 52 }, '退出游戏', () => { exitArmed = true; }, { color: RED });
+    }
+    txt('WASD / 方向键移动　·　鼠标施放技能　·　空格潜墨　·　Esc 暂停', 486, 630, 12, GRAY);
     ctx.save(); ctx.translate(1050, 180); ctx.rotate(-0.08); setSeed(744);
     jrect(-100, -70, 200, 170, INK, 3); jline(-70, -38, 68, -38, LINE, 2); jline(-70, 0, 68, 0, LINE, 2); jline(-70, 38, 68, 38, LINE, 2);
     drawStick(0, 30, 68, boilT * 0.05, INK); ctx.restore();
@@ -201,6 +208,7 @@
       button({ x: W / 2 - 220, y: 394, w: 190, h: 46 }, '取消', () => { resetArmed = false; });
       button({ x: W / 2 + 30, y: 394, w: 190, h: 46 }, '确认删除', () => { resetArmed = false; m.resetAll(); }, { color: RED });
     }
+    if (exitArmed) drawExitConfirm();
   }
 
   function drawRankDetails() {
@@ -503,14 +511,27 @@
     return r;
   }
 
+  function drawExitConfirm() {
+    hits = []; ctx.fillStyle = 'rgba(16,16,16,0.64)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = PAPER; ctx.fillRect(W / 2 - 280, 220, 560, 250); jrect(W / 2 - 280, 220, 560, 250, RED, 2.4);
+    txt('确认退出游戏？', W / 2, 278, 25, RED, 'center', true);
+    txt('局外进度与设置已保存；当前这一局不会保留。', W / 2, 326, 14, DARK, 'center');
+    button({ x: W / 2 - 220, y: 382, w: 190, h: 46 }, '继续游戏', () => { exitArmed = false; });
+    button({ x: W / 2 + 30, y: 382, w: 190, h: 46 }, '确认退出', () => { if (desktop) desktop.quit(); }, { color: RED });
+  }
+
   function drawPause() {
     hits = []; ctx.fillStyle = 'rgba(25,23,22,0.72)'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = PAPER; ctx.fillRect(W / 2 - 260, 130, 520, 470); jrect(W / 2 - 260, 130, 520, 470, INK, 2.5);
-    txt('暂停', W / 2, 200, 32, INK, 'center', true); txt('这一页先停在这里', W / 2, 234, 14, GRAY, 'center');
-    button({ x: W / 2 - 170, y: 284, w: 340, h: 54 }, '继续战斗  Esc', () => { state = 'play'; }, { size: 17 });
-    button({ x: W / 2 - 170, y: 358, w: 340, h: 50 }, '查看角色养成  Tab', () => { state = 'play'; window.__buildView.open(); });
-    button({ x: W / 2 - 170, y: 428, w: 340, h: 50 }, '游戏设置', () => SettingsRuntime.open());
-    button({ x: W / 2 - 170, y: 498, w: 340, h: 50 }, '返回主界面', () => meta().goHome(), { color: RED });
+    ctx.fillStyle = PAPER; ctx.fillRect(W / 2 - 260, 62, 520, 596); jrect(W / 2 - 260, 62, 520, 596, INK, 2.5);
+    txt('暂停', W / 2, 122, 32, INK, 'center', true); txt('这一页先停在这里', W / 2, 154, 14, GRAY, 'center');
+    button({ x: W / 2 - 170, y: 190, w: 340, h: 50 }, '继续战斗  Esc', () => { state = 'play'; }, { size: 17 });
+    button({ x: W / 2 - 170, y: 256, w: 340, h: 48 }, '查看角色养成  Tab', () => { state = 'play'; window.__buildView.open(); });
+    button({ x: W / 2 - 170, y: 320, w: 340, h: 48 }, '游戏设置', () => SettingsRuntime.open());
+    if (desktop) button({ x: W / 2 - 170, y: 384, w: 340, h: 48 }, '全屏 / 窗口  F11', () => SettingsRuntime.toggleFullscreen());
+    button({ x: W / 2 - 170, y: 448, w: 340, h: 48 }, '返回主界面', () => meta().goHome(), { color: RED });
+    if (desktop) button({ x: W / 2 - 170, y: 528, w: 340, h: 48 }, '退出游戏', () => { exitArmed = true; }, { color: RED });
+    txt('切换窗口会自动暂停', W / 2, 622, 12, GRAY, 'center');
+    if (exitArmed) drawExitConfirm();
   }
 
   function runHit(e) {
@@ -556,7 +577,8 @@
       e.preventDefault(); e.stopImmediatePropagation(); return;
     }
     if (e.key === 'Escape') {
-      if (state === 'desktopPause') state = 'play';
+      if (exitArmed) exitArmed = false;
+      else if (state === 'desktopPause') state = 'play';
       else if (state === 'play') {
         if (player.surgeCharging) cancelInkSurgeCharge(player.surgePointerId);
         joy.active = false; for (const key of Object.keys(keys)) keys[key] = false; state = 'desktopPause';
@@ -564,15 +586,19 @@
       e.preventDefault(); e.stopImmediatePropagation();
     }
   }, true);
-  window.addEventListener('blur', () => {
+  function pauseOnFocusLoss() {
     if (active() && state === 'play') {
       joy.active = false; for (const key of Object.keys(keys)) keys[key] = false; state = 'desktopPause';
     }
-  });
+  }
+  window.addEventListener('blur', pauseOnFocusLoss);
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', () => { if (document.hidden) pauseOnFocusLoss(); });
+  }
 
   window.DesktopRuntime = {
     drawMeta, handleMetaPointer, drawBuild, handleBuildPointer, drawEquipment, handleEquipmentPointer, drawDetail,
-    get active() { return active(); }
+    get active() { return active(); }, get exitArmed() { return exitArmed; }
   };
   updateControls();
 })();

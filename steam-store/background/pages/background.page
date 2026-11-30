@@ -1,0 +1,473 @@
+pageType: cover
+background:
+  type: solid
+  color: '#F5F1E6'
+elements:
+- elementId: paper
+  elementType: shape
+  bounds:
+  - 0
+  - 0
+  - 1438
+  - 810
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#F5F1E6'
+- elementId: left-ring
+  elementType: image
+  bounds:
+  - -155
+  - 102
+  - 550
+  - 550
+  src: media/ring-frame.png
+  fit:
+    mode: cover
+  opacity: 0.14
+  rotation: -13
+- elementId: right-battle
+  elementType: image
+  bounds:
+  - 1030
+  - 0
+  - 408
+  - 810
+  src: media/battle-crop.jpg
+  fit:
+    mode: cover
+  opacity: 0.2
+- elementId: reading-column
+  elementType: shape
+  bounds:
+  - 230
+  - 0
+  - 978
+  - 810
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#F5F1E6'
+- elementId: left-fade
+  elementType: shape
+  bounds:
+  - 100
+  - 0
+  - 160
+  - 810
+  shapeName: rect
+  fill:
+    type: gradient
+    gradientType: linear
+    angle: 0
+    stops:
+    - position: 0
+      color: '#F5F1E600'
+    - position: 1
+      color: '#F5F1E6FF'
+- elementId: right-fade
+  elementType: shape
+  bounds:
+  - 1178
+  - 0
+  - 160
+  - 810
+  shapeName: rect
+  fill:
+    type: gradient
+    gradientType: linear
+    angle: 0
+    stops:
+    - position: 0
+      color: '#F5F1E6FF'
+    - position: 1
+      color: '#F5F1E600'
+- elementId: rule-0
+  elementType: shape
+  bounds:
+  - 0
+  - 30
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-1
+  elementType: shape
+  bounds:
+  - 0
+  - 68
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-2
+  elementType: shape
+  bounds:
+  - 0
+  - 106
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-3
+  elementType: shape
+  bounds:
+  - 0
+  - 144
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-4
+  elementType: shape
+  bounds:
+  - 0
+  - 182
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-5
+  elementType: shape
+  bounds:
+  - 0
+  - 220
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-6
+  elementType: shape
+  bounds:
+  - 0
+  - 258
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-7
+  elementType: shape
+  bounds:
+  - 0
+  - 296
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-8
+  elementType: shape
+  bounds:
+  - 0
+  - 334
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-9
+  elementType: shape
+  bounds:
+  - 0
+  - 372
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-10
+  elementType: shape
+  bounds:
+  - 0
+  - 410
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-11
+  elementType: shape
+  bounds:
+  - 0
+  - 448
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-12
+  elementType: shape
+  bounds:
+  - 0
+  - 486
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-13
+  elementType: shape
+  bounds:
+  - 0
+  - 524
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-14
+  elementType: shape
+  bounds:
+  - 0
+  - 562
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-15
+  elementType: shape
+  bounds:
+  - 0
+  - 600
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-16
+  elementType: shape
+  bounds:
+  - 0
+  - 638
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-17
+  elementType: shape
+  bounds:
+  - 0
+  - 676
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-18
+  elementType: shape
+  bounds:
+  - 0
+  - 714
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-19
+  elementType: shape
+  bounds:
+  - 0
+  - 752
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: rule-20
+  elementType: shape
+  bounds:
+  - 0
+  - 790
+  - 1438
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C41C'
+- elementId: left-margin
+  elementType: shape
+  bounds:
+  - 202
+  - 0
+  - 1
+  - 810
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#C84A4A26'
+- elementId: right-margin
+  elementType: shape
+  bounds:
+  - 1236
+  - 0
+  - 1
+  - 810
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#C84A4A26'
+- elementId: left-color-0
+  elementType: line
+  bounds:
+  - 24
+  - 680
+  - 106
+  - 22
+  viewBox:
+  - 100
+  - 20
+  points: 0,13 28,8 66,14 100,5
+  curve: smooth
+  border:
+    style: solid
+    width: 3
+    color: '#1A2B8F55'
+  rotation: -9
+- elementId: right-color-0
+  elementType: line
+  bounds:
+  - 1250
+  - 94
+  - 96
+  - 20
+  viewBox:
+  - 100
+  - 20
+  points: 0,13 28,8 66,14 100,5
+  curve: smooth
+  border:
+    style: solid
+    width: 2.8
+    color: '#1A2B8F48'
+  rotation: 9
+- elementId: left-color-1
+  elementType: line
+  bounds:
+  - 51
+  - 692
+  - 106
+  - 22
+  viewBox:
+  - 100
+  - 20
+  points: 0,13 28,8 66,14 100,5
+  curve: smooth
+  border:
+    style: solid
+    width: 3
+    color: '#D99A3655'
+  rotation: 5
+- elementId: right-color-1
+  elementType: line
+  bounds:
+  - 1274
+  - 105
+  - 96
+  - 20
+  viewBox:
+  - 100
+  - 20
+  points: 0,13 28,8 66,14 100,5
+  curve: smooth
+  border:
+    style: solid
+    width: 2.8
+    color: '#D99A3648'
+  rotation: -5
+- elementId: left-color-2
+  elementType: line
+  bounds:
+  - 78
+  - 680
+  - 106
+  - 22
+  viewBox:
+  - 100
+  - 20
+  points: 0,13 28,8 66,14 100,5
+  curve: smooth
+  border:
+    style: solid
+    width: 3
+    color: '#2E9BB655'
+  rotation: -5
+- elementId: right-color-2
+  elementType: line
+  bounds:
+  - 1298
+  - 94
+  - 96
+  - 20
+  viewBox:
+  - 100
+  - 20
+  points: 0,13 28,8 66,14 100,5
+  curve: smooth
+  border:
+    style: solid
+    width: 2.8
+    color: '#2E9BB648'
+  rotation: 5
+- elementId: left-color-3
+  elementType: line
+  bounds:
+  - 105
+  - 692
+  - 106
+  - 22
+  viewBox:
+  - 100
+  - 20
+  points: 0,13 28,8 66,14 100,5
+  curve: smooth
+  border:
+    style: solid
+    width: 3
+    color: '#5B5BD655'
+  rotation: 8
+- elementId: right-color-3
+  elementType: line
+  bounds:
+  - 1322
+  - 105
+  - 96
+  - 20
+  viewBox:
+  - 100
+  - 20
+  points: 0,13 28,8 66,14 100,5
+  curve: smooth
+  border:
+    style: solid
+    width: 2.8
+    color: '#5B5BD648'
+  rotation: -8

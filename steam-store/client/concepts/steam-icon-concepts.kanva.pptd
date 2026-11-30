@@ -1,0 +1,17 @@
+version: v2
+title: 坏了！我穿进作业本了！ · 客户端图标选稿
+size:
+- 256
+- 256
+theme:
+  colors:
+    paper: '#F5F1E6'
+    ink: '#1A2B8F'
+    gold: '#D99A36'
+    cyan: '#2E9BB6'
+    violet: '#5B5BD6'
+pages:
+- pages/a-hunter.page
+- pages/b-portal.page
+- pages/c-slash.page
+- pages/d-badge.page

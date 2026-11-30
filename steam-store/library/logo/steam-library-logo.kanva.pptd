@@ -1,0 +1,14 @@
+version: v2
+title: 坏了！我穿进作业本了！ · Steam 库透明标题
+size:
+- 1280
+- 320
+theme:
+  colors:
+    paper: '#F5F1E6'
+    ink: '#1A2B8F'
+pages:
+- pages/logo.page
+customFonts:
+- family: ZCOOL KuaiLe
+  src: https://statics.kimi.ai/neo-design-static/p-font/ZCOOL%20KuaiLe.ttf

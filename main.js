@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   《纸上涂鸦幻想》 M2 原型 v12
+   《坏了！我穿进作业本了！》 M2 原型 v12
    关卡制：A-B（关卡-波数）· 10 种作业本底纹 · 每关一个 Boss
    升级=波数+1，每 10 波换一关，涂掉第 10 关 Boss 即胜利
    18 个主动技能 × 12 种辅助（辅助按技能过滤有效组合）· 技能/辅助 1-5 级 · 装备系统
@@ -2772,6 +2772,7 @@ function handleEndInput() {
 }
 window.addEventListener('keydown', e => {
   keys[e.key.toLowerCase()] = true;
+  if (isDesktopLayout() && ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'tab'].includes(e.key.toLowerCase())) e.preventDefault();
   if ((state === 'levelup' || state === 'start') && ['1', '2', '3', '4'].includes(e.key)) applyOption(+e.key - 1);
   if ((state === 'over' || state === 'win') && (e.key === ' ' || e.key === 'Enter')) {
     if (handleEndInput()) { e.preventDefault(); e.stopImmediatePropagation(); }

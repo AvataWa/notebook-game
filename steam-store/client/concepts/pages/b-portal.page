@@ -1,0 +1,467 @@
+pageType: cover
+background:
+  type: solid
+  color: '#F5F1E6'
+elements:
+- elementId: paper
+  elementType: shape
+  bounds:
+  - 0
+  - 0
+  - 256
+  - 256
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#EAF4F2'
+  opacity: 1
+- elementId: gh-0
+  elementType: shape
+  bounds:
+  - 0
+  - 32
+  - 256
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C422'
+  opacity: 1
+- elementId: gv-0
+  elementType: shape
+  bounds:
+  - 32
+  - 0
+  - 0.8
+  - 256
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C416'
+  opacity: 1
+- elementId: gh-1
+  elementType: shape
+  bounds:
+  - 0
+  - 64
+  - 256
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C422'
+  opacity: 1
+- elementId: gv-1
+  elementType: shape
+  bounds:
+  - 64
+  - 0
+  - 0.8
+  - 256
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C416'
+  opacity: 1
+- elementId: gh-2
+  elementType: shape
+  bounds:
+  - 0
+  - 96
+  - 256
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C422'
+  opacity: 1
+- elementId: gv-2
+  elementType: shape
+  bounds:
+  - 96
+  - 0
+  - 0.8
+  - 256
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C416'
+  opacity: 1
+- elementId: gh-3
+  elementType: shape
+  bounds:
+  - 0
+  - 128
+  - 256
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C422'
+  opacity: 1
+- elementId: gv-3
+  elementType: shape
+  bounds:
+  - 128
+  - 0
+  - 0.8
+  - 256
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C416'
+  opacity: 1
+- elementId: gh-4
+  elementType: shape
+  bounds:
+  - 0
+  - 160
+  - 256
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C422'
+  opacity: 1
+- elementId: gv-4
+  elementType: shape
+  bounds:
+  - 160
+  - 0
+  - 0.8
+  - 256
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C416'
+  opacity: 1
+- elementId: gh-5
+  elementType: shape
+  bounds:
+  - 0
+  - 192
+  - 256
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C422'
+  opacity: 1
+- elementId: gv-5
+  elementType: shape
+  bounds:
+  - 192
+  - 0
+  - 0.8
+  - 256
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C416'
+  opacity: 1
+- elementId: gh-6
+  elementType: shape
+  bounds:
+  - 0
+  - 224
+  - 256
+  - 0.8
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C422'
+  opacity: 1
+- elementId: gv-6
+  elementType: shape
+  bounds:
+  - 224
+  - 0
+  - 0.8
+  - 256
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C416'
+  opacity: 1
+- elementId: notebook-shadow
+  elementType: shape
+  bounds:
+  - 40
+  - 32
+  - 178
+  - 202
+  shapeName: roundRect
+  fill:
+    type: solid
+    color: '#1A2B8F20'
+  opacity: 1
+  rotation: -5
+- elementId: notebook
+  elementType: shape
+  bounds:
+  - 34
+  - 24
+  - 178
+  - 202
+  shapeName: roundRect
+  fill:
+    type: solid
+    color: '#F5F1E6'
+  opacity: 1
+  border:
+    style: solid
+    width: 6
+    color: '#1A2B8F'
+  rotation: -8
+- elementId: hole-0
+  elementType: shape
+  bounds:
+  - 42
+  - 50
+  - 14
+  - 14
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#D2CCBF'
+  opacity: 1
+  border:
+    style: solid
+    width: 2.5
+    color: '#1A2B8F'
+- elementId: hole-1
+  elementType: shape
+  bounds:
+  - 42
+  - 88
+  - 14
+  - 14
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#D2CCBF'
+  opacity: 1
+  border:
+    style: solid
+    width: 2.5
+    color: '#1A2B8F'
+- elementId: hole-2
+  elementType: shape
+  bounds:
+  - 42
+  - 126
+  - 14
+  - 14
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#D2CCBF'
+  opacity: 1
+  border:
+    style: solid
+    width: 2.5
+    color: '#1A2B8F'
+- elementId: hole-3
+  elementType: shape
+  bounds:
+  - 42
+  - 164
+  - 14
+  - 14
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#D2CCBF'
+  opacity: 1
+  border:
+    style: solid
+    width: 2.5
+    color: '#1A2B8F'
+- elementId: portal-outer
+  elementType: shape
+  bounds:
+  - 61
+  - 57
+  - 139
+  - 139
+  shapeName: blockArc
+  fill:
+    type: solid
+    color: '#5B5BD6'
+  opacity: 1
+  border:
+    style: solid
+    width: 4
+    color: '#1A2B8F'
+  rotation: -27
+- elementId: portal-inner
+  elementType: shape
+  bounds:
+  - 78
+  - 74
+  - 105
+  - 105
+  shapeName: blockArc
+  fill:
+    type: solid
+    color: '#2E9BB6'
+  opacity: 0.92
+  rotation: 38
+- elementId: b-head
+  elementType: shape
+  bounds:
+  - 106
+  - 91
+  - 43
+  - 43
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#F5F1E6'
+  opacity: 1
+  border:
+    style: solid
+    width: 5
+    color: '#1A2B8F'
+- elementId: b-eye-l
+  elementType: shape
+  bounds:
+  - 116.32
+  - 107.34
+  - 4.3
+  - 6.0200000000000005
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#1A2B8F'
+  opacity: 1
+- elementId: b-eye-r
+  elementType: shape
+  bounds:
+  - 134.38
+  - 107.34
+  - 4.3
+  - 6.0200000000000005
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#1A2B8F'
+  opacity: 1
+- elementId: b-smile
+  elementType: line
+  bounds:
+  - 119.33
+  - 116.8
+  - 16.34
+  - 8.6
+  viewBox:
+  - 100
+  - 100
+  points: 0,20 50,85 100,5
+  curve: round
+  border:
+    style: solid
+    width: 2.75
+    color: '#1A2B8F'
+- elementId: jump-body
+  elementType: line
+  bounds:
+  - 123
+  - 130
+  - 10
+  - 48
+  viewBox:
+  - 100
+  - 100
+  points: 50,0 50,100
+  curve: round
+  border:
+    style: solid
+    width: 6
+    color: '#1A2B8F'
+  rotation: -12
+- elementId: jump-arms
+  elementType: line
+  bounds:
+  - 91
+  - 128
+  - 72
+  - 34
+  viewBox:
+  - 100
+  - 100
+  points: 0,75 50,0 100,35
+  curve: round
+  border:
+    style: solid
+    width: 6
+    color: '#1A2B8F'
+  rotation: -8
+- elementId: jump-legs
+  elementType: line
+  bounds:
+  - 105
+  - 169
+  - 65
+  - 42
+  viewBox:
+  - 100
+  - 100
+  points: 0,20 50,70 100,0
+  curve: round
+  border:
+    style: solid
+    width: 6
+    color: '#1A2B8F'
+  rotation: 8
+- elementId: plane
+  elementType: shape
+  bounds:
+  - 169
+  - 34
+  - 52
+  - 42
+  shapeName: triangle
+  fill:
+    type: solid
+    color: '#2E9BB6'
+  opacity: 1
+  border:
+    style: solid
+    width: 3.5
+    color: '#1A2B8F'
+  rotation: 24
+- elementId: motion-1
+  elementType: line
+  bounds:
+  - 177
+  - 191
+  - 47
+  - 12
+  viewBox:
+  - 100
+  - 100
+  points: 0,50 100,35
+  curve: round
+  border:
+    style: solid
+    width: 5
+    color: '#D99A36'
+  rotation: -12
+- elementId: motion-2
+  elementType: line
+  bounds:
+  - 184
+  - 207
+  - 38
+  - 10
+  viewBox:
+  - 100
+  - 100
+  points: 0,50 100,35
+  curve: round
+  border:
+    style: solid
+    width: 4
+    color: '#5B5BD6'
+  rotation: -12

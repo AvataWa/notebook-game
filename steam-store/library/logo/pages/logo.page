@@ -1,0 +1,46 @@
+pageType: cover
+background:
+  type: solid
+  color: '#FFFFFF00'
+elements:
+- elementId: logo-title
+  elementType: text
+  bounds:
+  - 30
+  - 18
+  - 1220
+  - 214
+  content:
+    text: 坏了！我穿进作业本了！
+    fontSize: 96
+    fontFamily: ZCOOL KuaiLe
+    color: '#1A2B8F'
+    bold: true
+    wrap: false
+    align:
+    - center
+    - middle
+    letterSpacing: 2
+    shadow:
+      blur: 0
+      color: '#13206518'
+      offset:
+      - 3
+      - 4
+- elementId: logo-underline
+  elementType: line
+  bounds:
+  - 140
+  - 230
+  - 1000
+  - 40
+  viewBox:
+  - 100
+  - 20
+  points: 0,13 28,8 66,14 100,5
+  curve: smooth
+  border:
+    style: solid
+    width: 6
+    color: '#1A2B8F'
+  rotation: -1.2

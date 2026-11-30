@@ -76,8 +76,12 @@
     intro: null, endState: '', endText: '', currentRun: null,
     progress: { openingSeen: false, winSeen: false, totalDeaths: 0, bossDeaths: {}, lastRun: null, lastEndText: '', recent: {} }
   };
+  function storageGet(key) {
+    if (globalThis.NotebookStorage) return NotebookStorage.getItem(key);
+    return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+  }
   try {
-    const saved = globalThis.localStorage && JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null');
+    const saved = JSON.parse(storageGet(PROGRESS_KEY) || 'null');
     if (saved && typeof saved === 'object') {
       S.progress.openingSeen = saved.openingSeen === true;
       S.progress.winSeen = saved.winSeen === true;
@@ -90,7 +94,11 @@
   } catch (_) { /* 存档不可用时仅本次记录 */ }
 
   function saveProgress() {
-    try { if (globalThis.localStorage) localStorage.setItem(PROGRESS_KEY, JSON.stringify(S.progress)); } catch (_) { /* 隐私模式下本次有效 */ }
+    try {
+      const value = JSON.stringify(S.progress);
+      if (globalThis.NotebookStorage) NotebookStorage.setItem(PROGRESS_KEY, value);
+      else if (typeof localStorage !== 'undefined') localStorage.setItem(PROGRESS_KEY, value);
+    } catch (_) { /* 隐私模式下本次有效 */ }
   }
   function enabled() { return !globalThis.SettingsRuntime || SettingsRuntime.narrativeEnabled; }
   function pick(list, key = 'generic') {
@@ -223,7 +231,7 @@
     jline(28, 92, W - 28, 92, '#8d96bd', 1); jline(28, H - 100, W - 28, H - 100, '#8d96bd', 1);
     ctx.globalAlpha = 1;
     ctx.textAlign = 'left'; ctx.fillStyle = '#8d96bd'; ctx.font = '11px ' + FONT;
-    ctx.fillText('纸上涂鸦幻想', 28, 48);
+    ctx.fillText('坏了！我穿进作业本了！', 28, 48);
     const skip = skipRect(); ctx.fillStyle = '#171922'; ctx.fillRect(skip.x, skip.y, skip.w, skip.h);
     jrect(skip.x, skip.y, skip.w, skip.h, '#8d96bd', 1.1);
     ctx.textAlign = 'center'; ctx.fillStyle = '#c8cde0'; ctx.font = '11px ' + FONT;

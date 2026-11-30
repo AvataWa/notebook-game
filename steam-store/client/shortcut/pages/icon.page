@@ -1,0 +1,16 @@
+pageType: cover
+background:
+  type: solid
+  color: '#F5F1E6'
+elements:
+- elementId: handdrawn-scared-stickman
+  elementType: image
+  bounds:
+  - 0
+  - 0
+  - 256
+  - 256
+  src: media/scared-stickman-icon.png
+  fit:
+    mode: cover
+  opacity: 1

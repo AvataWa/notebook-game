@@ -1,0 +1,11 @@
+version: v2
+title: 坏了！我穿进作业本了！ · Steam 库主页横幅
+size:
+- 3840
+- 1240
+theme:
+  colors:
+    paper: '#F5F1E6'
+    ink: '#1A2B8F'
+pages:
+- pages/hero.page

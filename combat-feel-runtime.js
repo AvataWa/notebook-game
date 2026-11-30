@@ -10,9 +10,21 @@
   const CFG = Object.assign({}, DEFAULTS, BATTLE.feel || {});
   const SOUND_RECT = { x: W - 42, y: 58, w: 30, h: 30 };
   const impacts = [], deaths = [], cameraKicks = [];
-  let preciseObserved = false, muted = false;
+  let preciseObserved = false, muted = false, volume = 100;
+  function storageGet(key) {
+    if (globalThis.NotebookStorage) return NotebookStorage.getItem(key);
+    return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+  }
+  function storageSet(key, value) {
+    if (globalThis.NotebookStorage) NotebookStorage.setItem(key, value);
+    else if (typeof localStorage !== 'undefined') localStorage.setItem(key, value);
+  }
 
-  try { muted = globalThis.localStorage && localStorage.getItem('notebook-muted') === '1'; } catch (_) { /* 无存储时仅本次有效 */ }
+  try {
+    muted = storageGet('notebook-muted') === '1';
+    const savedVolume = storageGet('notebook-volume');
+    if (savedVolume !== null && Number.isFinite(+savedVolume)) volume = Math.max(0, Math.min(100, Math.round(+savedVolume / 25) * 25));
+  } catch (_) { /* 无存储时仅本次有效 */ }
 
   const SLASH = new Set(['cyclone', 'vortex', 'pageslash', 'ruler']);
   const PIERCE = new Set(['tornado', 'chainclip', 'boomerang', 'icespear', 'pinburst', 'bloodcore', 'piercerush', 'spinlance', 'ricoshield', 'perfectarrow', 'arrowfocus', 'heatrail']);
@@ -63,7 +75,7 @@
     const AudioCtor = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtor) return null;
     try {
-      audio = new AudioCtor(); master = audio.createGain(); master.gain.value = 0.72; master.connect(audio.destination);
+      audio = new AudioCtor(); master = audio.createGain(); master.gain.value = 0.72 * volume / 100; master.connect(audio.destination);
     } catch (_) { audio = null; master = null; }
     return audio;
   }
@@ -116,12 +128,24 @@
       paperNoise(0.055, 0.018, 1800); tone(180, 0.08, 0.012, 'sine', 250);
     }
   }
+  function applyVolume() { if (master) master.gain.value = muted ? 0 : 0.72 * volume / 100; }
   function toggleMute() {
     muted = !muted;
-    try { if (globalThis.localStorage) localStorage.setItem('notebook-muted', muted ? '1' : '0'); } catch (_) { /* 忽略隐私模式 */ }
-    if (master) master.gain.value = muted ? 0 : 0.72;
+    try { storageSet('notebook-muted', muted ? '1' : '0'); } catch (_) { /* 忽略隐私模式 */ }
+    applyVolume();
     if (!muted) unlockAudio();
     return muted;
+  }
+  function setVolume(value) {
+    volume = Math.max(0, Math.min(100, Math.round(+value / 25) * 25 || 0));
+    try { storageSet('notebook-volume', String(volume)); } catch (_) {}
+    applyVolume();
+    if (volume > 0 && !muted) unlockAudio();
+    return volume;
+  }
+  function cycleVolume() {
+    const levels = [25, 50, 75, 100];
+    return setVolume(levels[(levels.indexOf(volume) + 1) % levels.length]);
   }
 
   /* ---------- 命中：普通只画笔尖爆点，暴击/重击才局部停顿与轻推镜头 ---------- */
@@ -342,8 +366,9 @@
   });
 
   globalThis.CombatFeelRuntime = {
-    cameraOffset, familyOf, sound, toggleMute, ensureAudio,
+    cameraOffset, familyOf, sound, toggleMute, setVolume, cycleVolume, ensureAudio,
     get impacts() { return impacts; }, get deaths() { return deaths; }, get cameraKicks() { return cameraKicks; },
-    get muted() { return muted; }, get soundRect() { return SOUND_RECT; }, get config() { return CFG; }
+    get muted() { return muted; }, get volume() { return volume; },
+    get soundRect() { return SOUND_RECT; }, get config() { return CFG; }
   };
 })();

@@ -1,0 +1,656 @@
+pageType: cover
+background:
+  type: solid
+  color: '#F5F1E6'
+elements:
+- elementId: paper
+  elementType: shape
+  bounds:
+  - 0
+  - 0
+  - 748
+  - 896
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#F5F1E6'
+- elementId: rule-0
+  elementType: shape
+  bounds:
+  - 0
+  - 24
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-1
+  elementType: shape
+  bounds:
+  - 0
+  - 58
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-2
+  elementType: shape
+  bounds:
+  - 0
+  - 92
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-3
+  elementType: shape
+  bounds:
+  - 0
+  - 126
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-4
+  elementType: shape
+  bounds:
+  - 0
+  - 160
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-5
+  elementType: shape
+  bounds:
+  - 0
+  - 194
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-6
+  elementType: shape
+  bounds:
+  - 0
+  - 228
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-7
+  elementType: shape
+  bounds:
+  - 0
+  - 262
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-8
+  elementType: shape
+  bounds:
+  - 0
+  - 296
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-9
+  elementType: shape
+  bounds:
+  - 0
+  - 330
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-10
+  elementType: shape
+  bounds:
+  - 0
+  - 364
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-11
+  elementType: shape
+  bounds:
+  - 0
+  - 398
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-12
+  elementType: shape
+  bounds:
+  - 0
+  - 432
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-13
+  elementType: shape
+  bounds:
+  - 0
+  - 466
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-14
+  elementType: shape
+  bounds:
+  - 0
+  - 500
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-15
+  elementType: shape
+  bounds:
+  - 0
+  - 534
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-16
+  elementType: shape
+  bounds:
+  - 0
+  - 568
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-17
+  elementType: shape
+  bounds:
+  - 0
+  - 602
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-18
+  elementType: shape
+  bounds:
+  - 0
+  - 636
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-19
+  elementType: shape
+  bounds:
+  - 0
+  - 670
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-20
+  elementType: shape
+  bounds:
+  - 0
+  - 704
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-21
+  elementType: shape
+  bounds:
+  - 0
+  - 738
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-22
+  elementType: shape
+  bounds:
+  - 0
+  - 772
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-23
+  elementType: shape
+  bounds:
+  - 0
+  - 806
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-24
+  elementType: shape
+  bounds:
+  - 0
+  - 840
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: rule-25
+  elementType: shape
+  bounds:
+  - 0
+  - 874
+  - 748
+  - 1
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#75A6C42E'
+- elementId: red-margin
+  elementType: shape
+  bounds:
+  - 42
+  - 0
+  - 1.5
+  - 896
+  shapeName: rect
+  fill:
+    type: solid
+    color: '#C84A4A60'
+- elementId: hole-0
+  elementType: shape
+  bounds:
+  - 14
+  - 38
+  - 18
+  - 18
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#D2CCBF'
+  border:
+    width: 1.4
+    color: '#56534D70'
+- elementId: hole-1
+  elementType: shape
+  bounds:
+  - 14
+  - 114
+  - 18
+  - 18
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#D2CCBF'
+  border:
+    width: 1.4
+    color: '#56534D70'
+- elementId: hole-2
+  elementType: shape
+  bounds:
+  - 14
+  - 190
+  - 18
+  - 18
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#D2CCBF'
+  border:
+    width: 1.4
+    color: '#56534D70'
+- elementId: hole-3
+  elementType: shape
+  bounds:
+  - 14
+  - 266
+  - 18
+  - 18
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#D2CCBF'
+  border:
+    width: 1.4
+    color: '#56534D70'
+- elementId: hole-4
+  elementType: shape
+  bounds:
+  - 14
+  - 342
+  - 18
+  - 18
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#D2CCBF'
+  border:
+    width: 1.4
+    color: '#56534D70'
+- elementId: hole-5
+  elementType: shape
+  bounds:
+  - 14
+  - 418
+  - 18
+  - 18
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#D2CCBF'
+  border:
+    width: 1.4
+    color: '#56534D70'
+- elementId: hole-6
+  elementType: shape
+  bounds:
+  - 14
+  - 494
+  - 18
+  - 18
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#D2CCBF'
+  border:
+    width: 1.4
+    color: '#56534D70'
+- elementId: hole-7
+  elementType: shape
+  bounds:
+  - 14
+  - 570
+  - 18
+  - 18
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#D2CCBF'
+  border:
+    width: 1.4
+    color: '#56534D70'
+- elementId: hole-8
+  elementType: shape
+  bounds:
+  - 14
+  - 646
+  - 18
+  - 18
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#D2CCBF'
+  border:
+    width: 1.4
+    color: '#56534D70'
+- elementId: hole-9
+  elementType: shape
+  bounds:
+  - 14
+  - 722
+  - 18
+  - 18
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#D2CCBF'
+  border:
+    width: 1.4
+    color: '#56534D70'
+- elementId: hole-10
+  elementType: shape
+  bounds:
+  - 14
+  - 798
+  - 18
+  - 18
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#D2CCBF'
+  border:
+    width: 1.4
+    color: '#56534D70'
+- elementId: hole-11
+  elementType: shape
+  bounds:
+  - 14
+  - 874
+  - 18
+  - 18
+  shapeName: ellipse
+  fill:
+    type: solid
+    color: '#D2CCBF'
+  border:
+    width: 1.4
+    color: '#56534D70'
+- elementId: battle
+  elementType: image
+  bounds:
+  - 0
+  - 298
+  - 748
+  - 598
+  src: media/battle-crop.jpg
+  fit:
+    mode: cover
+  opacity: 1
+- elementId: paper-blend
+  elementType: shape
+  bounds:
+  - 0
+  - 232
+  - 748
+  - 230
+  shapeName: rect
+  fill:
+    type: gradient
+    gradientType: linear
+    angle: 90
+    stops:
+    - position: 0
+      color: '#F5F1E6FF'
+    - position: 1
+      color: '#F5F1E600'
+- elementId: title-ring
+  elementType: image
+  bounds:
+  - 350
+  - -105
+  - 454
+  - 454
+  src: media/ring-frame.png
+  fit:
+    mode: cover
+  opacity: 0.12
+  rotation: -11
+- elementId: color-stroke-0
+  elementType: line
+  bounds:
+  - 62.0
+  - 280.0
+  - 61.2
+  - 16.2
+  viewBox:
+  - 100
+  - 20
+  points: 0,13 28,8 66,14 100,5
+  curve: smooth
+  border:
+    style: solid
+    width: 2.8800000000000003
+    color: '#1A2B8F'
+  rotation: -8
+- elementId: color-stroke-1
+  elementType: line
+  bounds:
+  - 103.4
+  - 286.3
+  - 61.2
+  - 16.2
+  viewBox:
+  - 100
+  - 20
+  points: 0,13 28,8 66,14 100,5
+  curve: smooth
+  border:
+    style: solid
+    width: 2.8800000000000003
+    color: '#D99A36'
+  rotation: 5
+- elementId: color-stroke-2
+  elementType: line
+  bounds:
+  - 144.8
+  - 280.0
+  - 61.2
+  - 16.2
+  viewBox:
+  - 100
+  - 20
+  points: 0,13 28,8 66,14 100,5
+  curve: smooth
+  border:
+    style: solid
+    width: 2.8800000000000003
+    color: '#2E9BB6'
+  rotation: -4
+- elementId: color-stroke-3
+  elementType: line
+  bounds:
+  - 186.2
+  - 286.3
+  - 61.2
+  - 16.2
+  viewBox:
+  - 100
+  - 20
+  points: 0,13 28,8 66,14 100,5
+  curve: smooth
+  border:
+    style: solid
+    width: 2.8800000000000003
+    color: '#5B5BD6'
+  rotation: 9
+- elementId: title-main
+  elementType: text
+  bounds:
+  - 56
+  - 48
+  - 620
+  - 96
+  content:
+    text: 坏了！我穿进
+    fontSize: 76
+    fontFamily: ZCOOL KuaiLe
+    color: '#1A2B8F'
+    bold: true
+    wrap: false
+    align:
+    - left
+    - middle
+    letterSpacing: 2
+    shadow:
+      blur: 0
+      color: '#13206518'
+      offset:
+      - 2
+      - 3
+  rotation: -1.5
+- elementId: title-sub
+  elementType: text
+  bounds:
+  - 56
+  - 136
+  - 620
+  - 108
+  content:
+    text: 作业本了！
+    fontSize: 88
+    fontFamily: ZCOOL KuaiLe
+    color: '#1A2B8F'
+    bold: true
+    wrap: false
+    align:
+    - left
+    - middle
+    letterSpacing: 2
+    shadow:
+      blur: 0
+      color: '#13206518'
+      offset:
+      - 2
+      - 3
+  rotation: 2
+- elementId: title-underline
+  elementType: line
+  bounds:
+  - 64
+  - 246
+  - 360
+  - 24
+  viewBox:
+  - 100
+  - 20
+  points: 0,13 28,8 66,14 100,5
+  curve: smooth
+  border:
+    style: solid
+    width: 4
+    color: '#1A2B8F'
+  rotation: -2
