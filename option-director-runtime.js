@@ -22,7 +22,9 @@
     slash_crack: 'groundZone', fist_field: 'groundZone', grenade_burn: 'groundZone',
     slash_echo: 'delayedBurst', spin_blast: 'delayedBurst', grenade_bounce: 'delayedBurst', fist_aftershock: 'delayedBurst'
   };
-  const S = { relatedMiss: false, rerolling: false, lastCards: [], recentCards: [] };
+  const ACTIVE_PLUS_BASE_CHANCE = 0.2;
+  const ACTIVE_PLUS_MAX_MISS = 3;
+  const S = { relatedMiss: false, activePlusMiss: 0, rerolling: false, lastCards: [], recentCards: [] };
 
   function key(c) {
     return [c.kind, c.id || '', c.sup || '', c.skill || ''].join(':');
@@ -86,10 +88,15 @@
 
   function pick(pool, nPick) {
     const remaining = pool.slice(), picks = [], slots = [];
-    const initialRelated = remaining.filter(isRelated);
+    const initialActivePlus = remaining.filter(c => c.kind === 'active+');
+    const evolutions = initialActivePlus.filter(isEvolution);
+    // 主动升级占用原相关槽，不增加卡牌数；20% 基础概率 + 四轮保底，长期出现率约 34%。
+    const offerActivePlus = initialActivePlus.length > 0 && (evolutions.length > 0
+      || S.activePlusMiss >= ACTIVE_PLUS_MAX_MISS || Math.random() < ACTIVE_PLUS_BASE_CHANCE);
+    const initialRelated = remaining.filter(c => isRelated(c) && (offerActivePlus || c.kind !== 'active+'));
 
-    function take(preferred) {
-      let candidates = preferred && preferred.length ? preferred : remaining;
+    function take(preferred, fallback = remaining) {
+      let candidates = preferred && preferred.length ? preferred : fallback;
       if (player.characterId !== 'single') {
         const filtered = candidates.filter(c => {
           const skill = skillOf(c);
@@ -111,15 +118,21 @@
       return true;
     }
 
-    const relatedChance = S.relatedMiss ? 1 : 0.8;
-    const useRelated = initialRelated.length > 0 && Math.random() < relatedChance;
-    if (take(useRelated ? initialRelated : remaining)) slots.push(0);
+    if (offerActivePlus && take(evolutions.length ? evolutions : initialActivePlus, [])) slots.push(0);
+    if (!picks.length && nPick > 0) {
+      const ordinary = remaining.filter(c => offerActivePlus || c.kind !== 'active+');
+      const relatedChance = S.relatedMiss ? 1 : 0.8;
+      const useRelated = initialRelated.length > 0 && Math.random() < relatedChance;
+      if (take(useRelated ? initialRelated : ordinary, ordinary)) slots.push(0);
+    }
 
-    const mechanisms = remaining.filter(isMechanism);
-    if (picks.length < nPick && take(mechanisms.length ? mechanisms : remaining)) slots.push(1);
+    const available = remaining.filter(c => offerActivePlus || c.kind !== 'active+');
+    const mechanisms = available.filter(isMechanism);
+    if (picks.length < nPick && take(mechanisms, available)) slots.push(1);
 
-    while (picks.length < nPick && remaining.length) {
-      if (!take(remaining)) break;
+    while (picks.length < nPick) {
+      const freePool = remaining.filter(c => offerActivePlus || c.kind !== 'active+');
+      if (!take(freePool, [])) break;
       slots.push(2);
     }
 
@@ -132,8 +145,10 @@
         picks[index] = { kind: 'heal', tag: '[恢复]', tagColor: '#2f9e68', name: '恢复生命', desc: '立即恢复 30% 最大生命值' };
       }
     }
-    // 回血可能替换自由槽中的相关卡，补偿必须以最终展示结果为准。
+    // 回血只替换自由槽，不会吃掉本轮保底的主动升级。
     S.relatedMiss = initialRelated.length > 0 && !picks.some(isRelated);
+    S.activePlusMiss = !initialActivePlus.length ? 0
+      : (picks.some(c => c.kind === 'active+') ? 0 : S.activePlusMiss + 1);
     S.recentCards.push(picks.map(key));
     if (S.recentCards.length > 2) S.recentCards.shift();
     return picks;
@@ -149,7 +164,7 @@
   const baseResetGame = resetGame;
   resetGame = function() {
     baseResetGame();
-    S.relatedMiss = false; S.rerolling = false; S.lastCards = []; S.recentCards = [];
+    S.relatedMiss = false; S.activePlusMiss = 0; S.rerolling = false; S.lastCards = []; S.recentCards = [];
   };
 
   window.OptionDirectorRuntime = {

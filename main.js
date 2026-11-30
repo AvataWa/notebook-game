@@ -1992,6 +1992,8 @@ function fireBullet(x, y, ang, spd, dmg, kind, extra) {
   bullets.push(Object.assign({
     x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
     dmg, dot: 0, kind: kind || 'nib', hits: 1, chainLeft: 0, life: 1.4, split: false, extra: 0, proj: 1,
+    // 普通穿透子弹记录本颗子弹已命中的目标；回力标与回形针使用各自的重复命中规则。
+    hitTargetIds: [],
     hadesSkill: kind === 'surge' ? 'surge' : (kind === 'reflect' ? 'absorb' : undefined),
     size: BATTLE.skills.projectileSize, inkX: x, inkY: y
   }, extra || {}));
@@ -3055,7 +3057,13 @@ function update(dt) {
     for (const e of enemies) {
       if (e.dead) continue;
       if (b.kind === 'boom' && e.boomCd > 0) continue;   // 往返多次命中：0.4s 免疫
+      const trackHit = b.kind !== 'boom' && b.kind !== 'chain';
+      if (trackHit && b.hitTargetIds && b.hitTargetIds.includes(e.id)) continue;
       if (Math.hypot(e.x - b.x, e.y - b.y) < e.r + 6 * (b.rad || 1) * (b.size || 1)) {
+        if (trackHit) {
+          if (!b.hitTargetIds) b.hitTargetIds = [];
+          b.hitTargetIds.push(e.id);
+        }
         if (b.kind === 'torn' && !b.split) {
           b.split = true; b.life = 0;
           hurtEnemy(e, b.dmg, b.dmg * b.dot, b.x, b.y, b.vuln, b.critAdd, 0, b.col, false, b.hadesSkill, b.paperSource, b.paperProxy, b.colorCastId);
@@ -3065,6 +3073,7 @@ function update(dt) {
             fireBullet(b.x, b.y, ang, 300 * b.proj, b.dmg * 0.6, nextGen > 0 ? 'torn' : 'nib',
               { hits: 1, dot: b.dot, rad: b.rad, vuln: b.vuln, life: 0.8, critAdd: b.critAdd, col: b.col,
                 hadesSkill: b.hadesSkill, paperSource: b.paperSource, paperProxy: b.paperProxy, colorCastId: b.colorCastId,
+                hitTargetIds: b.hitTargetIds.slice(),
                 gen: nextGen - 1, extra: Math.max(0, (b.extra || 0) - 1), arm: nextGen > 0 ? 0.12 : 0 });
           }
           break;
