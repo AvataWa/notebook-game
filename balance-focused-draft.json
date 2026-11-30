@@ -1,0 +1,307 @@
+{
+  "meta": {
+    "started": "2026-11-30T09:11:53.848Z",
+    "baseSeed": 20261130,
+    "dt": 0.033,
+    "mode": "runs",
+    "assumptions": "角色局外 Lv1；无天赋、无局外装备；正式战斗公式；固定随机种子。机器人数值不代表真人胜率。",
+    "note": "木桩为隔离生存的 45 秒单体测试；完整局不使用锁血或增伤。"
+  },
+  "smoke": [],
+  "dps": [],
+  "buildDps": [],
+  "groupDps": [],
+  "bossCurve": [],
+  "runs": [
+    {
+      "character": "draft",
+      "seed": 20266130,
+      "tier": "high",
+      "outcome": "stalled",
+      "time": 880.867,
+      "level": 30,
+      "page": 3,
+      "kills": 643,
+      "hp": 100,
+      "maxhp": 100,
+      "damage": {
+        "other": 114525.09,
+        "surge": 104257.231,
+        "absorb": 99346.893,
+        "cyclone": 85434.775,
+        "shieldrush": 53936.908,
+        "ruler": 37219.4,
+        "inkrain": 31618.681,
+        "dive": 3171.573
+      },
+      "bosses": [
+        {
+          "id": 350,
+          "stage": 1,
+          "name": "乱线魔王",
+          "hp": 13860,
+          "start": 119.233,
+          "startLevel": 10,
+          "startDamage": 30270.399,
+          "ttk": 97.467,
+          "dps": 142.202,
+          "endLevel": 10
+        },
+        {
+          "id": 1052,
+          "stage": 2,
+          "name": "涂改巨灵",
+          "hp": 21120,
+          "start": 338.533,
+          "startLevel": 20,
+          "startDamage": 169550.431,
+          "ttk": 115.067,
+          "dps": 183.546,
+          "endLevel": 20
+        }
+      ],
+      "hitsTaken": 0,
+      "hpLost": 0,
+      "damageByKind": {},
+      "lastHit": null,
+      "death": null,
+      "noInkTime": 0.1,
+      "maxEnemies": 40,
+      "stalled": true,
+      "currentBoss": {
+        "id": 2185,
+        "stage": 3,
+        "name": "红笔判官",
+        "hp": 33660,
+        "start": 640.867,
+        "startLevel": 30,
+        "startDamage": 498118.35,
+        "elapsed": 240,
+        "remainingHp": 2267.799,
+        "remainingRatio": 0.067
+      },
+      "actives": [
+        {
+          "id": "cyclone",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "strikeexecute",
+              "lvl": 2
+            },
+            {
+              "id": "areastorm",
+              "lvl": 1
+            },
+            {
+              "id": "onkill",
+              "lvl": 1
+            },
+            {
+              "id": "strikecross",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "shieldrush",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "focus",
+              "lvl": 2
+            },
+            {
+              "id": "heavyweight",
+              "lvl": 1
+            },
+            {
+              "id": "strikeaftershock",
+              "lvl": 1
+            },
+            {
+              "id": "swift",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "ruler",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "physcrit",
+              "lvl": 2
+            },
+            {
+              "id": "stain",
+              "lvl": 1
+            },
+            {
+              "id": "brutal",
+              "lvl": 1
+            },
+            {
+              "id": "areagravity",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "inkrain",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "linger",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {
+        "inkpower": true,
+        "fastabsorb": true,
+        "exitshield": true,
+        "lowhpdive": true,
+        "chargeshield": true,
+        "inkburst": true,
+        "inkmaster": true,
+        "grayboat": true,
+        "fulldamage": true
+      },
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 1,
+      "state": "play",
+      "pickSummary": {
+        "count": 29
+      }
+    }
+  ],
+  "summary": {
+    "runs": [
+      {
+        "character": "draft",
+        "seed": 20266130,
+        "tier": "high",
+        "outcome": "stalled",
+        "page": 3,
+        "level": 30,
+        "minutes": 14.681,
+        "kills": 643,
+        "hp": 100,
+        "bosses": 2,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "other",
+            114525.09
+          ],
+          [
+            "surge",
+            104257.231
+          ],
+          [
+            "absorb",
+            99346.893
+          ],
+          [
+            "cyclone",
+            85434.775
+          ]
+        ],
+        "actives": [
+          {
+            "id": "cyclone",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "strikeexecute",
+                "lvl": 2
+              },
+              {
+                "id": "areastorm",
+                "lvl": 1
+              },
+              {
+                "id": "onkill",
+                "lvl": 1
+              },
+              {
+                "id": "strikecross",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "shieldrush",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "focus",
+                "lvl": 2
+              },
+              {
+                "id": "heavyweight",
+                "lvl": 1
+              },
+              {
+                "id": "strikeaftershock",
+                "lvl": 1
+              },
+              {
+                "id": "swift",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "ruler",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "physcrit",
+                "lvl": 2
+              },
+              {
+                "id": "stain",
+                "lvl": 1
+              },
+              {
+                "id": "brutal",
+                "lvl": 1
+              },
+              {
+                "id": "areagravity",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "inkrain",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "linger",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "medianDps": {
+      "1": null,
+      "5": null
+    }
+  }
+}

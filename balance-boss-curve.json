@@ -1,0 +1,1461 @@
+{
+  "meta": {
+    "started": "2026-11-30T09:19:14.748Z",
+    "baseSeed": 20261130,
+    "dt": 0.033,
+    "mode": "bosscurve",
+    "assumptions": "角色局外 Lv1；无天赋、无局外装备；正式战斗公式；固定随机种子。机器人数值不代表真人胜率。",
+    "note": "木桩为隔离生存的 45 秒单体测试；完整局不使用锁血或增伤。"
+  },
+  "smoke": [],
+  "dps": [],
+  "buildDps": [],
+  "groupDps": [],
+  "bossCurve": [
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 30,
+      "damage": 12420.6,
+      "dps": 414.02,
+      "skillDamage": {
+        "cyclone": 12303.6,
+        "other": 117
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 72.405,
+      "estimatedTtk": 33.477
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 2,
+      "seconds": 30,
+      "damage": 17528.6,
+      "dps": 584.287,
+      "skillDamage": {
+        "cyclone": 17497.6,
+        "other": 31
+      },
+      "bossBaseHp": 21120,
+      "noInkRatio": 0,
+      "ink": 73.507,
+      "estimatedTtk": 36.147
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 3,
+      "seconds": 30,
+      "damage": 9556.2,
+      "dps": 318.54,
+      "skillDamage": {
+        "cyclone": 9537.2,
+        "other": 19
+      },
+      "bossBaseHp": 33660,
+      "noInkRatio": 0,
+      "ink": 72.405,
+      "estimatedTtk": 105.67
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 4,
+      "seconds": 30,
+      "damage": 15537,
+      "dps": 517.9,
+      "skillDamage": {
+        "cyclone": 15440,
+        "other": 97
+      },
+      "bossBaseHp": 46200,
+      "noInkRatio": 0,
+      "ink": 72.405,
+      "estimatedTtk": 89.206
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 5,
+      "seconds": 30,
+      "damage": 9716.205,
+      "dps": 323.873,
+      "skillDamage": {
+        "cyclone": 9673.205,
+        "other": 43
+      },
+      "bossBaseHp": 62040,
+      "noInkRatio": 0,
+      "ink": 72.919,
+      "estimatedTtk": 191.556
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 6,
+      "seconds": 30,
+      "damage": 9537.2,
+      "dps": 317.907,
+      "skillDamage": {
+        "cyclone": 9537.2
+      },
+      "bossBaseHp": 80850,
+      "noInkRatio": 0,
+      "ink": 79.91,
+      "estimatedTtk": 254.32
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 7,
+      "seconds": 30,
+      "damage": 12310.2,
+      "dps": 410.34,
+      "skillDamage": {
+        "cyclone": 12233.2,
+        "other": 77
+      },
+      "bossBaseHp": 100650,
+      "noInkRatio": 0,
+      "ink": 72.405,
+      "estimatedTtk": 245.284
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 8,
+      "seconds": 30,
+      "damage": 11083.2,
+      "dps": 369.44,
+      "skillDamage": {
+        "cyclone": 10979.2,
+        "other": 104
+      },
+      "bossBaseHp": 120450,
+      "noInkRatio": 0,
+      "ink": 72.483,
+      "estimatedTtk": 326.034
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 9,
+      "seconds": 30,
+      "damage": 9537.2,
+      "dps": 317.907,
+      "skillDamage": {
+        "cyclone": 9537.2
+      },
+      "bossBaseHp": 140250,
+      "noInkRatio": 0,
+      "ink": 79.158,
+      "estimatedTtk": 441.167
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 10,
+      "seconds": 30,
+      "damage": 9772.4,
+      "dps": 325.747,
+      "skillDamage": {
+        "cyclone": 9724.4,
+        "other": 48
+      },
+      "bossBaseHp": 178200,
+      "noInkRatio": 0,
+      "ink": 75.551,
+      "estimatedTtk": 547.051
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 11,
+      "seconds": 30,
+      "damage": 10476.4,
+      "dps": 349.213,
+      "skillDamage": {
+        "cyclone": 10456.4,
+        "other": 20
+      },
+      "bossBaseHp": 262416,
+      "noInkRatio": 0,
+      "ink": 72.405,
+      "estimatedTtk": 751.449
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 12,
+      "seconds": 30,
+      "damage": 9607.2,
+      "dps": 320.24,
+      "skillDamage": {
+        "cyclone": 9537.2,
+        "other": 70
+      },
+      "bossBaseHp": 316140,
+      "noInkRatio": 0,
+      "ink": 72.405,
+      "estimatedTtk": 987.197
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 13,
+      "seconds": 30,
+      "damage": 9537.2,
+      "dps": 317.907,
+      "skillDamage": {
+        "cyclone": 9537.2
+      },
+      "bossBaseHp": 330660,
+      "noInkRatio": 0,
+      "ink": 72.405,
+      "estimatedTtk": 1040.117
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 14,
+      "seconds": 30,
+      "damage": 11416.8,
+      "dps": 380.56,
+      "skillDamage": {
+        "cyclone": 11344.8,
+        "other": 72
+      },
+      "bossBaseHp": 388410,
+      "noInkRatio": 0,
+      "ink": 72.405,
+      "estimatedTtk": 1020.627
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 15,
+      "seconds": 30,
+      "damage": 10445.2,
+      "dps": 348.173,
+      "skillDamage": {
+        "cyclone": 10313.2,
+        "other": 132
+      },
+      "bossBaseHp": 427350,
+      "noInkRatio": 0,
+      "ink": 72.405,
+      "estimatedTtk": 1227.406
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 16,
+      "seconds": 30,
+      "damage": 11138.8,
+      "dps": 371.293,
+      "skillDamage": {
+        "cyclone": 11054.8,
+        "other": 84
+      },
+      "bossBaseHp": 437910,
+      "noInkRatio": 0,
+      "ink": 72.615,
+      "estimatedTtk": 1179.418
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 17,
+      "seconds": 30,
+      "damage": 9537.2,
+      "dps": 317.907,
+      "skillDamage": {
+        "cyclone": 9537.2
+      },
+      "bossBaseHp": 486750,
+      "noInkRatio": 0,
+      "ink": 72.405,
+      "estimatedTtk": 1531.11
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 18,
+      "seconds": 30,
+      "damage": 17024.4,
+      "dps": 567.48,
+      "skillDamage": {
+        "cyclone": 16886.4,
+        "other": 138
+      },
+      "bossBaseHp": 541530,
+      "noInkRatio": 0,
+      "ink": 72.405,
+      "estimatedTtk": 954.272
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 19,
+      "seconds": 30,
+      "damage": 10788.8,
+      "dps": 359.627,
+      "skillDamage": {
+        "cyclone": 10786.8,
+        "other": 2
+      },
+      "bossBaseHp": 602910,
+      "noInkRatio": 0,
+      "ink": 72.405,
+      "estimatedTtk": 1676.489
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 20,
+      "seconds": 30,
+      "damage": 13911.4,
+      "dps": 463.713,
+      "skillDamage": {
+        "cyclone": 13812.4,
+        "other": 99
+      },
+      "bossBaseHp": 704550,
+      "noInkRatio": 0,
+      "ink": 72.405,
+      "estimatedTtk": 1519.365
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 30,
+      "damage": 3531.6,
+      "dps": 117.72,
+      "skillDamage": {
+        "other": 306,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 69.905,
+      "estimatedTtk": 117.737
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 2,
+      "seconds": 30,
+      "damage": 3530.6,
+      "dps": 117.687,
+      "skillDamage": {
+        "other": 305,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 21120,
+      "noInkRatio": 0,
+      "ink": 73.483,
+      "estimatedTtk": 179.46
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 3,
+      "seconds": 30,
+      "damage": 3473.6,
+      "dps": 115.787,
+      "skillDamage": {
+        "other": 248,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 33660,
+      "noInkRatio": 0,
+      "ink": 80.608,
+      "estimatedTtk": 290.707
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 4,
+      "seconds": 30,
+      "damage": 3553.6,
+      "dps": 118.453,
+      "skillDamage": {
+        "other": 328,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 46200,
+      "noInkRatio": 0,
+      "ink": 71.128,
+      "estimatedTtk": 390.027
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 5,
+      "seconds": 30,
+      "damage": 3397.6,
+      "dps": 113.253,
+      "skillDamage": {
+        "other": 172,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 62040,
+      "noInkRatio": 0,
+      "ink": 58.488,
+      "estimatedTtk": 547.798
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 6,
+      "seconds": 30,
+      "damage": 3397.6,
+      "dps": 113.253,
+      "skillDamage": {
+        "other": 172,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 80850,
+      "noInkRatio": 0,
+      "ink": 50.789,
+      "estimatedTtk": 713.886
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 7,
+      "seconds": 30,
+      "damage": 3498.6,
+      "dps": 116.62,
+      "skillDamage": {
+        "other": 273,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 100650,
+      "noInkRatio": 0,
+      "ink": 77.581,
+      "estimatedTtk": 863.06
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 8,
+      "seconds": 30,
+      "damage": 3525.6,
+      "dps": 117.52,
+      "skillDamage": {
+        "other": 300,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 120450,
+      "noInkRatio": 0,
+      "ink": 71.682,
+      "estimatedTtk": 1024.932
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 9,
+      "seconds": 30,
+      "damage": 3381.6,
+      "dps": 112.72,
+      "skillDamage": {
+        "other": 156,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 140250,
+      "noInkRatio": 0,
+      "ink": 59.344,
+      "estimatedTtk": 1244.233
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 10,
+      "seconds": 30,
+      "damage": 5408.2,
+      "dps": 180.273,
+      "skillDamage": {
+        "other": 301,
+        "doommark": 5107.2
+      },
+      "bossBaseHp": 178200,
+      "noInkRatio": 0,
+      "ink": 69.08,
+      "estimatedTtk": 988.499
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 11,
+      "seconds": 30,
+      "damage": 3553.6,
+      "dps": 118.453,
+      "skillDamage": {
+        "other": 328,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 262416,
+      "noInkRatio": 0,
+      "ink": 58.488,
+      "estimatedTtk": 2215.353
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 12,
+      "seconds": 30,
+      "damage": 3397.6,
+      "dps": 113.253,
+      "skillDamage": {
+        "other": 172,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 316140,
+      "noInkRatio": 0,
+      "ink": 58.488,
+      "estimatedTtk": 2791.441
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 13,
+      "seconds": 30,
+      "damage": 3397.6,
+      "dps": 113.253,
+      "skillDamage": {
+        "other": 172,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 330660,
+      "noInkRatio": 0,
+      "ink": 58.488,
+      "estimatedTtk": 2919.649
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 14,
+      "seconds": 30,
+      "damage": 3399.6,
+      "dps": 113.32,
+      "skillDamage": {
+        "other": 174,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 388410,
+      "noInkRatio": 0,
+      "ink": 58.488,
+      "estimatedTtk": 3427.55
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 15,
+      "seconds": 30,
+      "damage": 6147.6,
+      "dps": 204.92,
+      "skillDamage": {
+        "other": 234,
+        "doommark": 5913.6
+      },
+      "bossBaseHp": 427350,
+      "noInkRatio": 0,
+      "ink": 58.488,
+      "estimatedTtk": 2085.448
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 16,
+      "seconds": 30,
+      "damage": 3527.6,
+      "dps": 117.587,
+      "skillDamage": {
+        "other": 302,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 437910,
+      "noInkRatio": 0,
+      "ink": 54.187,
+      "estimatedTtk": 3724.147
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 17,
+      "seconds": 30,
+      "damage": 3397.6,
+      "dps": 113.253,
+      "skillDamage": {
+        "other": 172,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 486750,
+      "noInkRatio": 0,
+      "ink": 61.983,
+      "estimatedTtk": 4297.887
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 18,
+      "seconds": 30,
+      "damage": 3491.6,
+      "dps": 116.387,
+      "skillDamage": {
+        "other": 266,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 541530,
+      "noInkRatio": 0,
+      "ink": 85.488,
+      "estimatedTtk": 4652.853
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 19,
+      "seconds": 30,
+      "damage": 3401.6,
+      "dps": 113.387,
+      "skillDamage": {
+        "other": 176,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 602910,
+      "noInkRatio": 0,
+      "ink": 74.155,
+      "estimatedTtk": 5317.292
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 20,
+      "seconds": 30,
+      "damage": 3525.6,
+      "dps": 117.52,
+      "skillDamage": {
+        "other": 300,
+        "doommark": 3225.6
+      },
+      "bossBaseHp": 704550,
+      "noInkRatio": 0,
+      "ink": 58.488,
+      "estimatedTtk": 5995.15
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 30,
+      "damage": 1886.76,
+      "dps": 62.892,
+      "skillDamage": {
+        "other": 321,
+        "shieldrush": 1565.76
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100,
+      "estimatedTtk": 220.378
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 2,
+      "seconds": 30,
+      "damage": 1693.968,
+      "dps": 56.466,
+      "skillDamage": {
+        "other": 298,
+        "shieldrush": 1395.968
+      },
+      "bossBaseHp": 21120,
+      "noInkRatio": 0,
+      "ink": 100,
+      "estimatedTtk": 374.033
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 3,
+      "seconds": 30,
+      "damage": 1668.88,
+      "dps": 55.629,
+      "skillDamage": {
+        "other": 298,
+        "shieldrush": 1370.88
+      },
+      "bossBaseHp": 33660,
+      "noInkRatio": 0,
+      "ink": 100,
+      "estimatedTtk": 605.076
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 4,
+      "seconds": 30,
+      "damage": 1719.28,
+      "dps": 57.309,
+      "skillDamage": {
+        "other": 298,
+        "shieldrush": 1421.28
+      },
+      "bossBaseHp": 46200,
+      "noInkRatio": 0,
+      "ink": 100,
+      "estimatedTtk": 806.151
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 5,
+      "seconds": 30,
+      "damage": 1007.28,
+      "dps": 33.576,
+      "skillDamage": {
+        "other": 174,
+        "shieldrush": 833.28
+      },
+      "bossBaseHp": 62040,
+      "noInkRatio": 0,
+      "ink": 70.488,
+      "estimatedTtk": 1847.748
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 6,
+      "seconds": 30,
+      "damage": 1057.248,
+      "dps": 35.242,
+      "skillDamage": {
+        "other": 172,
+        "shieldrush": 885.248
+      },
+      "bossBaseHp": 80850,
+      "noInkRatio": 0,
+      "ink": 65.89,
+      "estimatedTtk": 2294.164
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 7,
+      "seconds": 30,
+      "damage": 1162.888,
+      "dps": 38.763,
+      "skillDamage": {
+        "other": 197,
+        "shieldrush": 965.888
+      },
+      "bossBaseHp": 100650,
+      "noInkRatio": 0,
+      "ink": 78.905,
+      "estimatedTtk": 2596.553
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 8,
+      "seconds": 30,
+      "damage": 1948.904,
+      "dps": 64.963,
+      "skillDamage": {
+        "other": 281,
+        "shieldrush": 1667.904
+      },
+      "bossBaseHp": 120450,
+      "noInkRatio": 0,
+      "ink": 70.488,
+      "estimatedTtk": 1854.119
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 9,
+      "seconds": 30,
+      "damage": 1070.016,
+      "dps": 35.667,
+      "skillDamage": {
+        "other": 172,
+        "shieldrush": 898.016
+      },
+      "bossBaseHp": 140250,
+      "noInkRatio": 0,
+      "ink": 68.263,
+      "estimatedTtk": 3932.184
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 10,
+      "seconds": 30,
+      "damage": 3066.104,
+      "dps": 102.203,
+      "skillDamage": {
+        "other": 351,
+        "shieldrush": 2715.104
+      },
+      "bossBaseHp": 178200,
+      "noInkRatio": 0,
+      "ink": 77.018,
+      "estimatedTtk": 1743.581
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 11,
+      "seconds": 30,
+      "damage": 1737.76,
+      "dps": 57.925,
+      "skillDamage": {
+        "other": 172,
+        "shieldrush": 1565.76
+      },
+      "bossBaseHp": 262416,
+      "noInkRatio": 0,
+      "ink": 70.488,
+      "estimatedTtk": 4530.246
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 12,
+      "seconds": 30,
+      "damage": 916.8,
+      "dps": 30.56,
+      "skillDamage": {
+        "other": 172,
+        "shieldrush": 744.8
+      },
+      "bossBaseHp": 316140,
+      "noInkRatio": 0,
+      "ink": 70.488,
+      "estimatedTtk": 10344.895
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 13,
+      "seconds": 30,
+      "damage": 916.8,
+      "dps": 30.56,
+      "skillDamage": {
+        "other": 172,
+        "shieldrush": 744.8
+      },
+      "bossBaseHp": 330660,
+      "noInkRatio": 0,
+      "ink": 70.488,
+      "estimatedTtk": 10820.026
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 14,
+      "seconds": 30,
+      "damage": 1230.08,
+      "dps": 41.003,
+      "skillDamage": {
+        "other": 184,
+        "shieldrush": 1046.08
+      },
+      "bossBaseHp": 388410,
+      "noInkRatio": 0,
+      "ink": 70.488,
+      "estimatedTtk": 9472.799
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 15,
+      "seconds": 30,
+      "damage": 2518.8,
+      "dps": 83.96,
+      "skillDamage": {
+        "other": 178,
+        "shieldrush": 2340.8
+      },
+      "bossBaseHp": 427350,
+      "noInkRatio": 0,
+      "ink": 70.488,
+      "estimatedTtk": 5089.924
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 16,
+      "seconds": 30,
+      "damage": 1731.28,
+      "dps": 57.709,
+      "skillDamage": {
+        "other": 310,
+        "shieldrush": 1421.28
+      },
+      "bossBaseHp": 437910,
+      "noInkRatio": 0,
+      "ink": 62.122,
+      "estimatedTtk": 7588.201
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 17,
+      "seconds": 30,
+      "damage": 916.8,
+      "dps": 30.56,
+      "skillDamage": {
+        "other": 172,
+        "shieldrush": 744.8
+      },
+      "bossBaseHp": 486750,
+      "noInkRatio": 0,
+      "ink": 70.633,
+      "estimatedTtk": 15927.683
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 18,
+      "seconds": 30,
+      "damage": 1600.88,
+      "dps": 53.363,
+      "skillDamage": {
+        "other": 286,
+        "shieldrush": 1314.88
+      },
+      "bossBaseHp": 541530,
+      "noInkRatio": 0,
+      "ink": 100,
+      "estimatedTtk": 10148.106
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 19,
+      "seconds": 30,
+      "damage": 916.8,
+      "dps": 30.56,
+      "skillDamage": {
+        "other": 172,
+        "shieldrush": 744.8
+      },
+      "bossBaseHp": 602910,
+      "noInkRatio": 0,
+      "ink": 70.488,
+      "estimatedTtk": 19728.73
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 20,
+      "seconds": 30,
+      "damage": 1874.76,
+      "dps": 62.492,
+      "skillDamage": {
+        "other": 309,
+        "shieldrush": 1565.76
+      },
+      "bossBaseHp": 704550,
+      "noInkRatio": 0,
+      "ink": 70.488,
+      "estimatedTtk": 11274.243
+    }
+  ],
+  "optionSim": [],
+  "runs": [],
+  "summary": {
+    "runs": [],
+    "medianDps": {
+      "1": null,
+      "5": null
+    }
+  }
+}

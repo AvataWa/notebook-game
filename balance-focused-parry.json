@@ -1,0 +1,265 @@
+{
+  "meta": {
+    "started": "2026-11-30T09:11:53.838Z",
+    "baseSeed": 20261130,
+    "dt": 0.033,
+    "mode": "runs",
+    "assumptions": "角色局外 Lv1；无天赋、无局外装备；正式战斗公式；固定随机种子。机器人数值不代表真人胜率。",
+    "note": "木桩为隔离生存的 45 秒单体测试；完整局不使用锁血或增伤。"
+  },
+  "smoke": [],
+  "dps": [],
+  "buildDps": [],
+  "groupDps": [],
+  "bossCurve": [],
+  "runs": [
+    {
+      "character": "parry",
+      "seed": 20266130,
+      "tier": "high",
+      "outcome": "stalled",
+      "time": 535.367,
+      "level": 20,
+      "page": 2,
+      "kills": 426,
+      "hp": 100,
+      "maxhp": 100,
+      "damage": {
+        "ruler": 37135.246,
+        "chalk": 34824.706,
+        "other": 33823.241,
+        "absorb": 24646.12,
+        "surge": 23860.635,
+        "cola": 7947.901,
+        "ballista": 7756.207,
+        "dive": 1278.167
+      },
+      "bosses": [
+        {
+          "id": 343,
+          "stage": 1,
+          "name": "乱线魔王",
+          "hp": 13860,
+          "start": 114.2,
+          "startLevel": 10,
+          "startDamage": 31515.753,
+          "ttk": 87.1,
+          "dps": 159.127,
+          "endLevel": 10
+        }
+      ],
+      "hitsTaken": 0,
+      "hpLost": 0,
+      "damageByKind": {},
+      "lastHit": null,
+      "death": null,
+      "noInkTime": 0,
+      "maxEnemies": 30,
+      "stalled": true,
+      "currentBoss": {
+        "id": 1049,
+        "stage": 2,
+        "name": "涂改巨灵",
+        "hp": 21120,
+        "start": 295.4,
+        "startLevel": 20,
+        "startDamage": 155202.603,
+        "elapsed": 239.967,
+        "remainingHp": 5050.379,
+        "remainingRatio": 0.239
+      },
+      "actives": [
+        {
+          "id": "ruler",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "strikecrowd",
+              "lvl": 1
+            },
+            {
+              "id": "focus",
+              "lvl": 1
+            },
+            {
+              "id": "physburst",
+              "lvl": 1
+            },
+            {
+              "id": "areadeath",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "chalk",
+          "lvl": 2,
+          "supports": [
+            {
+              "id": "unleash",
+              "lvl": 1
+            },
+            {
+              "id": "areastorm",
+              "lvl": 1
+            },
+            {
+              "id": "areaouter",
+              "lvl": 2
+            }
+          ]
+        },
+        {
+          "id": "ballista",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "inkpool",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "cola",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "sheath",
+              "lvl": 1
+            },
+            {
+              "id": "core",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {
+        "longabsorb": true,
+        "fulldamage": true,
+        "freeentry": true
+      },
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0.1,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 1,
+      "state": "play",
+      "pickSummary": {
+        "count": 19
+      }
+    }
+  ],
+  "summary": {
+    "runs": [
+      {
+        "character": "parry",
+        "seed": 20266130,
+        "tier": "high",
+        "outcome": "stalled",
+        "page": 2,
+        "level": 20,
+        "minutes": 8.923,
+        "kills": 426,
+        "hp": 100,
+        "bosses": 1,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "ruler",
+            37135.246
+          ],
+          [
+            "chalk",
+            34824.706
+          ],
+          [
+            "other",
+            33823.241
+          ],
+          [
+            "absorb",
+            24646.12
+          ]
+        ],
+        "actives": [
+          {
+            "id": "ruler",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "strikecrowd",
+                "lvl": 1
+              },
+              {
+                "id": "focus",
+                "lvl": 1
+              },
+              {
+                "id": "physburst",
+                "lvl": 1
+              },
+              {
+                "id": "areadeath",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "chalk",
+            "lvl": 2,
+            "supports": [
+              {
+                "id": "unleash",
+                "lvl": 1
+              },
+              {
+                "id": "areastorm",
+                "lvl": 1
+              },
+              {
+                "id": "areaouter",
+                "lvl": 2
+              }
+            ]
+          },
+          {
+            "id": "ballista",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "inkpool",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "cola",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "sheath",
+                "lvl": 1
+              },
+              {
+                "id": "core",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "medianDps": {
+      "1": null,
+      "5": null
+    }
+  }
+}

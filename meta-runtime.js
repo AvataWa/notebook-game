@@ -590,7 +590,7 @@
     }
     return SLOTS.filter(slot => build.equip[slot]).map(slot => ({ slot, eq: build.equip[slot] }));
   }
-  function summaryPerPage() { return summaryTab === 'skills' || summaryTab === 'equipment' ? 3 : 4; }
+  function summaryPerPage() { return summaryTab === 'skills' || summaryTab === 'equipment' ? 3 : (summaryTab === 'damage' ? 7 : 4); }
   function summaryRect(i) {
     if (summaryTab === 'skills') return { x: 24, y: 202 + i * 91, w: 327, h: 84 };
     if (summaryTab === 'affixes') return { x: 24, y: 202 + i * 74, w: 327, h: 68 };
@@ -636,22 +636,21 @@
       text('详情 ›', 339, r.y + 76, 9, GRAY, 'right');
     });
     if (summaryTab === 'damage') {
-      if (shown.length) text('伤害统计 ' + Math.round(shown[0].total).toLocaleString() + ' · 按来源排序', W / 2, 207, 11, DARK, 'center');
-      const names = { surge: '墨潮', absorb: '吸墨／弹反', dive: '潜墨', other: '其他／墨迹' };
+      if (shown.length) text('伤害统计 ' + Math.round(shown[0].total).toLocaleString() + ' · 按来源排序', W / 2, 205, 11, DARK, 'center');
       shown.forEach((entry, i) => {
-        const y = 222 + i * 68, name = (SKILL_DEFS[entry.id] && SKILL_DEFS[entry.id].name) || names[entry.id] || entry.id;
-        const share = entry.total > 0 ? entry.value / entry.total : 0, color = entry.id === 'other' ? GRAY : attrOf(entry.id);
-        ctx.fillStyle = 'rgba(255,250,238,0.94)'; ctx.fillRect(24, y, 327, 61); jrect(24, y, 327, 61, color, 1.4);
-        text((metaPage * per + i + 1) + '. ' + name, 36, y + 20, 12, color, 'left', true);
-        text(Math.round(entry.value).toLocaleString() + ' 伤害', 339, y + 20, 11, DARK, 'right');
-        ctx.fillStyle = '#e4dfd3'; ctx.fillRect(36, y + 35, 238, 10);
-        ctx.fillStyle = color; ctx.fillRect(36, y + 35, Math.max(1, 238 * share), 10);
-        text((share * 100).toFixed(1) + '%', 339, y + 45, 11, color, 'right', true);
+        const y = 216 + i * 51, name = damageSourceName(entry.id);
+        const share = entry.total > 0 ? entry.value / entry.total : 0, color = damageSourceColor(entry.id);
+        ctx.fillStyle = 'rgba(255,250,238,0.94)'; ctx.fillRect(24, y, 327, 46); jrect(24, y, 327, 46, color, 1.4);
+        text((metaPage * per + i + 1) + '. ' + name, 36, y + 16, 12, color, 'left', true);
+        text(Math.round(entry.value).toLocaleString() + ' 伤害', 339, y + 16, 11, DARK, 'right');
+        ctx.fillStyle = '#e4dfd3'; ctx.fillRect(36, y + 28, 238, 8);
+        ctx.fillStyle = color; ctx.fillRect(36, y + 28, Math.max(1, 238 * share), 8);
+        text((share * 100).toFixed(1) + '%', 339, y + 37, 11, color, 'right', true);
       });
     }
     if (!shown.length) text(summaryTab === 'skills' ? '本局没有主动技能' : (summaryTab === 'affixes' ? '本局没有选择词条' : (summaryTab === 'damage' ? '本局尚未造成伤害' : '本局没有装备')), W / 2, 330, 12, GRAY, 'center');
-    const pg = pager(entries.length, per, 520); drawSummary.pg = pg;
-    button({ x: 62, y: 602, w: 251, h: 40 }, '下一步');
+    const pg = pager(entries.length, per, summaryTab === 'damage' ? 576 : 520); drawSummary.pg = pg;
+    button({ x: 62, y: summaryTab === 'damage' ? 615 : 602, w: 251, h: summaryTab === 'damage' ? 38 : 40 }, '下一步');
   }
   function drawSettlement() {
     if (!settlement) return;

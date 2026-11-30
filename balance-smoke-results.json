@@ -1,0 +1,298 @@
+{
+  "meta": {
+    "started": "2026-11-30T09:19:25.802Z",
+    "baseSeed": 20261130,
+    "dt": 0.033,
+    "mode": "smoke",
+    "assumptions": "角色局外 Lv1；无天赋、无局外装备；正式战斗公式；固定随机种子。机器人数值不代表真人胜率。",
+    "note": "木桩为隔离生存的 45 秒单体测试；完整局不使用锁血或增伤。"
+  },
+  "smoke": [
+    {
+      "character": "draft",
+      "seed": 20261130,
+      "tier": "high",
+      "outcome": "smoke-ok",
+      "time": 60.033,
+      "level": 5,
+      "page": 1,
+      "kills": 116,
+      "hp": 100,
+      "maxhp": 100,
+      "damage": {
+        "other": 4027.334,
+        "cyclone": 2072.634,
+        "vortex": 2050.444,
+        "surge": 781.139,
+        "absorb": 596.823,
+        "tornado": 571.961
+      },
+      "bosses": [],
+      "hitsTaken": 0,
+      "hpLost": 0,
+      "damageByKind": {},
+      "lastHit": null,
+      "death": null,
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "offers": {
+        "support": 5,
+        "active": 2,
+        "opaffix": 2,
+        "heal": 1,
+        "passive": 1,
+        "active+": 1
+      },
+      "actives": [
+        {
+          "id": "cyclone",
+          "lvl": 2,
+          "supports": []
+        },
+        {
+          "id": "vortex",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "sweep",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "tornado",
+          "lvl": 1,
+          "supports": []
+        }
+      ],
+      "taken": {},
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 15,
+      "state": "play",
+      "pickSummary": {
+        "count": 4
+      }
+    },
+    {
+      "character": "colors",
+      "seed": 20261131,
+      "tier": "high",
+      "outcome": "smoke-ok",
+      "time": 60.033,
+      "level": 7,
+      "page": 1,
+      "kills": 152,
+      "hp": 64,
+      "maxhp": 100,
+      "damage": {
+        "other": 10118.344,
+        "arc": 3410.212,
+        "volcanic": 916.532,
+        "surge": 713.506
+      },
+      "bosses": [],
+      "hitsTaken": 3,
+      "hpLost": 36,
+      "damageByKind": {
+        "bullet": 36
+      },
+      "lastHit": {
+        "kind": "bullet",
+        "source": "铅笔投手",
+        "damage": 12,
+        "hpLost": 12,
+        "time": 57.567,
+        "page": 1
+      },
+      "death": null,
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "offers": {
+        "support": 12,
+        "passive": 3,
+        "active": 1,
+        "opaffix": 1,
+        "heal": 1
+      },
+      "actives": [
+        {
+          "id": "arc",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "onabsorb",
+              "lvl": 1
+            },
+            {
+              "id": "stain",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "volcanic",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "areastack",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {},
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 178.08,
+        "xpMul": 1.15
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 16,
+      "state": "play",
+      "pickSummary": {
+        "count": 6
+      }
+    }
+  ],
+  "dps": [],
+  "buildDps": [],
+  "groupDps": [],
+  "bossCurve": [],
+  "optionSim": [],
+  "runs": [],
+  "summary": {
+    "runs": [
+      {
+        "character": "draft",
+        "seed": 20261130,
+        "tier": "high",
+        "outcome": "smoke-ok",
+        "page": 1,
+        "level": 5,
+        "minutes": 1.001,
+        "kills": 116,
+        "hp": 100,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "other",
+            4027.334
+          ],
+          [
+            "cyclone",
+            2072.634
+          ],
+          [
+            "vortex",
+            2050.444
+          ],
+          [
+            "surge",
+            781.139
+          ]
+        ],
+        "actives": [
+          {
+            "id": "cyclone",
+            "lvl": 2,
+            "supports": []
+          },
+          {
+            "id": "vortex",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "sweep",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "tornado",
+            "lvl": 1,
+            "supports": []
+          }
+        ]
+      },
+      {
+        "character": "colors",
+        "seed": 20261131,
+        "tier": "high",
+        "outcome": "smoke-ok",
+        "page": 1,
+        "level": 7,
+        "minutes": 1.001,
+        "kills": 152,
+        "hp": 64,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "other",
+            10118.344
+          ],
+          [
+            "arc",
+            3410.212
+          ],
+          [
+            "volcanic",
+            916.532
+          ],
+          [
+            "surge",
+            713.506
+          ]
+        ],
+        "actives": [
+          {
+            "id": "arc",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "onabsorb",
+                "lvl": 1
+              },
+              {
+                "id": "stain",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "volcanic",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "areastack",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "medianDps": {
+      "1": null,
+      "5": null
+    }
+  }
+}

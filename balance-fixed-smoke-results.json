@@ -1,0 +1,281 @@
+{
+  "meta": {
+    "started": "2026-11-30T10:07:50.017Z",
+    "baseSeed": 20261130,
+    "dt": 0.033,
+    "mode": "smoke",
+    "assumptions": "角色局外 Lv1；无天赋、无局外装备；正式战斗公式；固定随机种子。机器人数值不代表真人胜率。",
+    "note": "木桩为隔离生存的 45 秒单体测试；完整局不使用锁血或增伤。"
+  },
+  "smoke": [
+    {
+      "character": "draft",
+      "seed": 20261130,
+      "tier": "high",
+      "outcome": "smoke-ok",
+      "time": 60.033,
+      "level": 6,
+      "page": 1,
+      "kills": 127,
+      "hp": 100,
+      "maxhp": 100,
+      "damage": {
+        "other": 5383.897,
+        "cyclone": 3129.388,
+        "absorb": 1093.338,
+        "dive": 1065.999,
+        "ricoshield": 772.656,
+        "surge": 757.763
+      },
+      "bosses": [],
+      "hitsTaken": 0,
+      "hpLost": 0,
+      "damageByKind": {},
+      "lastHit": null,
+      "death": null,
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "offers": {
+        "support": 5,
+        "opaffix": 2,
+        "passive": 2,
+        "active": 3,
+        "heal": 1,
+        "active+": 2
+      },
+      "actives": [
+        {
+          "id": "cyclone",
+          "lvl": 3,
+          "supports": [
+            {
+              "id": "unleash",
+              "lvl": 1
+            },
+            {
+              "id": "sheath",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "ricoshield",
+          "lvl": 1,
+          "supports": []
+        }
+      ],
+      "taken": {},
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 13,
+      "state": "play",
+      "pickSummary": {
+        "count": 5
+      }
+    },
+    {
+      "character": "colors",
+      "seed": 20261131,
+      "tier": "high",
+      "outcome": "smoke-ok",
+      "time": 60.033,
+      "level": 7,
+      "page": 1,
+      "kills": 146,
+      "hp": 76,
+      "maxhp": 100,
+      "damage": {
+        "other": 7669.419,
+        "arc": 4613.306,
+        "surge": 671.246
+      },
+      "bosses": [],
+      "hitsTaken": 2,
+      "hpLost": 24,
+      "damageByKind": {
+        "bullet": 24
+      },
+      "lastHit": {
+        "kind": "bullet",
+        "source": "铅笔投手",
+        "damage": 12,
+        "hpLost": 12,
+        "time": 54.733,
+        "page": 1
+      },
+      "death": null,
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "offers": {
+        "passive": 2,
+        "support": 4,
+        "opaffix": 7,
+        "support+": 1,
+        "active+": 2,
+        "heal": 1,
+        "active": 1
+      },
+      "actives": [
+        {
+          "id": "arc",
+          "lvl": 3,
+          "supports": [
+            {
+              "id": "onabsorb",
+              "lvl": 2
+            },
+            {
+              "id": "stain",
+              "lvl": 1
+            },
+            {
+              "id": "sheath",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {},
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 20,
+      "state": "play",
+      "pickSummary": {
+        "count": 6
+      }
+    }
+  ],
+  "dps": [],
+  "buildDps": [],
+  "groupDps": [],
+  "bossCurve": [],
+  "optionSim": [],
+  "runs": [],
+  "summary": {
+    "runs": [
+      {
+        "character": "draft",
+        "seed": 20261130,
+        "tier": "high",
+        "outcome": "smoke-ok",
+        "page": 1,
+        "level": 6,
+        "minutes": 1.001,
+        "kills": 127,
+        "hp": 100,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "other",
+            5383.897
+          ],
+          [
+            "cyclone",
+            3129.388
+          ],
+          [
+            "absorb",
+            1093.338
+          ],
+          [
+            "dive",
+            1065.999
+          ]
+        ],
+        "actives": [
+          {
+            "id": "cyclone",
+            "lvl": 3,
+            "supports": [
+              {
+                "id": "unleash",
+                "lvl": 1
+              },
+              {
+                "id": "sheath",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "ricoshield",
+            "lvl": 1,
+            "supports": []
+          }
+        ]
+      },
+      {
+        "character": "colors",
+        "seed": 20261131,
+        "tier": "high",
+        "outcome": "smoke-ok",
+        "page": 1,
+        "level": 7,
+        "minutes": 1.001,
+        "kills": 146,
+        "hp": 76,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "other",
+            7669.419
+          ],
+          [
+            "arc",
+            4613.306
+          ],
+          [
+            "surge",
+            671.246
+          ]
+        ],
+        "actives": [
+          {
+            "id": "arc",
+            "lvl": 3,
+            "supports": [
+              {
+                "id": "onabsorb",
+                "lvl": 2
+              },
+              {
+                "id": "stain",
+                "lvl": 1
+              },
+              {
+                "id": "sheath",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "medianDps": {
+      "1": null,
+      "5": null
+    }
+  }
+}

@@ -92,6 +92,19 @@ test('子弹技能 Lv2、Lv4 各加一弹，冰锥图钉真实扇形多发', () 
   }
 });
 
+test('冰锥图钉及三叉形态都锁定射程内最近敌人，不被远处精英抢目标', () => {
+  for (const form of [false, true]) {
+    fresh('icespear'); G.player.taken.form_icespear = form;
+    const nearTarget = target(100, 0), farElite = target(0, 300); farElite.elite = true;
+    G.fireSkill(G.player.actives[0], G.skillCalc(G.player.actives[0]));
+    const shot = G.bullets[Math.floor(G.bullets.length / 2)];
+    assert(G.bullets.length === (form ? 3 : 1), (form ? '三叉' : '普通') + '冰锥弹数错误');
+    assert(near(Math.atan2(shot.vy, shot.vx), Math.atan2(nearTarget.y - G.player.y, nearTarget.x - G.player.x)),
+      (form ? '三叉' : '普通') + '冰锥没有锁定最近敌人');
+    assert(farElite.hp === farElite.maxhp, '施放时不应直接伤害远处精英');
+  }
+});
+
 test('炮台使用统一配置弹速，升级弹数会传给每座炮台', () => {
   fresh('ballista', 4); const a = G.player.actives[0];
   G.fireSkill(a, G.skillCalc(a)); target(110, 0);

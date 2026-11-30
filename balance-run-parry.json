@@ -1,0 +1,777 @@
+{
+  "meta": {
+    "started": "2026-11-30T09:05:55.804Z",
+    "baseSeed": 20261130,
+    "dt": 0.033,
+    "mode": "runs",
+    "assumptions": "角色局外 Lv1；无天赋、无局外装备；正式战斗公式；固定随机种子。机器人数值不代表真人胜率。",
+    "note": "木桩为隔离生存的 45 秒单体测试；完整局不使用锁血或增伤。"
+  },
+  "smoke": [],
+  "dps": [],
+  "buildDps": [],
+  "groupDps": [],
+  "runs": [
+    {
+      "character": "parry",
+      "seed": 20261130,
+      "tier": "basic",
+      "outcome": "dead",
+      "time": 29.033,
+      "level": 2,
+      "page": 1,
+      "kills": 24,
+      "hp": 0,
+      "maxhp": 100,
+      "damage": {
+        "ruler": 1036.121,
+        "other": 318.047,
+        "surge": 107.938
+      },
+      "bosses": [],
+      "hitsTaken": 7,
+      "hpLost": 100,
+      "damageByKind": {
+        "enemy": 100
+      },
+      "lastHit": {
+        "kind": "enemy",
+        "source": "吸墨软泥",
+        "damage": 20.2,
+        "hpLost": 20,
+        "time": 29.033,
+        "page": 1
+      },
+      "death": {
+        "kind": "enemy",
+        "source": "吸墨软泥",
+        "damage": 20.2,
+        "hpLost": 20,
+        "time": 29.033,
+        "page": 1
+      },
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "actives": [
+        {
+          "id": "ruler",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "heavyweight",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {},
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 20,
+      "state": "over",
+      "pickSummary": {
+        "count": 1
+      }
+    },
+    {
+      "character": "parry",
+      "seed": 20262127,
+      "tier": "basic",
+      "outcome": "dead",
+      "time": 56.467,
+      "level": 3,
+      "page": 1,
+      "kills": 39,
+      "hp": 0,
+      "maxhp": 100,
+      "damage": {
+        "ruler": 1880.175,
+        "other": 752.315,
+        "surge": 51.02
+      },
+      "bosses": [],
+      "hitsTaken": 12,
+      "hpLost": 160,
+      "damageByKind": {
+        "enemy": 160
+      },
+      "lastHit": {
+        "kind": "enemy",
+        "source": "火柴人",
+        "damage": 14,
+        "hpLost": 10,
+        "time": 56.467,
+        "page": 1
+      },
+      "death": {
+        "kind": "enemy",
+        "source": "火柴人",
+        "damage": 14,
+        "hpLost": 10,
+        "time": 56.467,
+        "page": 1
+      },
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "actives": [
+        {
+          "id": "ruler",
+          "lvl": 1,
+          "supports": []
+        }
+      ],
+      "taken": {},
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 20,
+      "state": "over",
+      "pickSummary": {
+        "count": 2
+      }
+    },
+    {
+      "character": "parry",
+      "seed": 20266130,
+      "tier": "high",
+      "outcome": "stalled",
+      "time": 868.4,
+      "level": 30,
+      "page": 3,
+      "kills": 650,
+      "hp": 100,
+      "maxhp": 100,
+      "damage": {
+        "ruler": 99718.934,
+        "chalk": 96989.515,
+        "absorb": 90991.723,
+        "surge": 80162.362,
+        "other": 71092.593,
+        "cola": 35200.666,
+        "ballista": 15089.517,
+        "dive": 1744.797
+      },
+      "bosses": [
+        {
+          "id": 343,
+          "stage": 1,
+          "name": "乱线魔王",
+          "hp": 13860,
+          "start": 114.2,
+          "startLevel": 10,
+          "startDamage": 31515.753,
+          "ttk": 87.1,
+          "dps": 159.127,
+          "endLevel": 10
+        },
+        {
+          "id": 1076,
+          "stage": 2,
+          "name": "涂改巨灵",
+          "hp": 21120,
+          "start": 298.4,
+          "startLevel": 20,
+          "startDamage": 154267.12,
+          "ttk": 192.133,
+          "dps": 109.924,
+          "endLevel": 20
+        }
+      ],
+      "hitsTaken": 0,
+      "hpLost": 0,
+      "damageByKind": {},
+      "lastHit": null,
+      "death": null,
+      "noInkTime": 0.033,
+      "maxEnemies": 40,
+      "stalled": true,
+      "currentBoss": {
+        "id": 2403,
+        "stage": 3,
+        "name": "红笔判官",
+        "hp": 33660,
+        "start": 628.4,
+        "startLevel": 30,
+        "startDamage": 467473.276,
+        "elapsed": 240,
+        "remainingHp": 10143.17,
+        "remainingRatio": 0.301
+      },
+      "actives": [
+        {
+          "id": "ruler",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "strikecrowd",
+              "lvl": 1
+            },
+            {
+              "id": "focus",
+              "lvl": 1
+            },
+            {
+              "id": "physburst",
+              "lvl": 1
+            },
+            {
+              "id": "areadeath",
+              "lvl": 2
+            }
+          ]
+        },
+        {
+          "id": "chalk",
+          "lvl": 3,
+          "supports": [
+            {
+              "id": "unleash",
+              "lvl": 1
+            },
+            {
+              "id": "areastorm",
+              "lvl": 1
+            },
+            {
+              "id": "dot",
+              "lvl": 1
+            },
+            {
+              "id": "areagravity",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "ballista",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "inkpool",
+              "lvl": 1
+            },
+            {
+              "id": "brutal",
+              "lvl": 1
+            },
+            {
+              "id": "onsurge",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "cola",
+          "lvl": 2,
+          "supports": [
+            {
+              "id": "sheath",
+              "lvl": 1
+            },
+            {
+              "id": "icedmg",
+              "lvl": 1
+            },
+            {
+              "id": "saturate",
+              "lvl": 1
+            },
+            {
+              "id": "oncrit",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {
+        "longabsorb": true,
+        "fulldamage": true,
+        "freeentry": true,
+        "form_chalk": true,
+        "form_ruler": true,
+        "surgedamage": true
+      },
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0.1,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 1,
+      "state": "play",
+      "pickSummary": {
+        "count": 29
+      }
+    },
+    {
+      "character": "parry",
+      "seed": 20267127,
+      "tier": "high",
+      "outcome": "stalled",
+      "time": 850.633,
+      "level": 20,
+      "page": 2,
+      "kills": 438,
+      "hp": 100,
+      "maxhp": 100,
+      "damage": {
+        "ruler": 57539.033,
+        "other": 42548.139,
+        "absorb": 31606.813,
+        "surge": 29698.582,
+        "chainclip": 15183.026,
+        "shieldrush": 13687.079,
+        "candle": 11065.507,
+        "dive": 2868.45
+      },
+      "bosses": [
+        {
+          "id": 372,
+          "stage": 1,
+          "name": "乱线魔王",
+          "hp": 13860,
+          "start": 110.9,
+          "startLevel": 10,
+          "startDamage": 29675.168,
+          "ttk": 156.633,
+          "dps": 88.487,
+          "endLevel": 10
+        }
+      ],
+      "hitsTaken": 0,
+      "hpLost": 0,
+      "damageByKind": {},
+      "lastHit": null,
+      "death": null,
+      "noInkTime": 0.133,
+      "maxEnemies": 30,
+      "stalled": true,
+      "currentBoss": {
+        "id": 1088,
+        "stage": 2,
+        "name": "涂改巨灵",
+        "hp": 21120,
+        "start": 392.467,
+        "startLevel": 20,
+        "startDamage": 182490.735,
+        "elapsed": 458.167,
+        "remainingHp": 2200.748,
+        "remainingRatio": 0.104
+      },
+      "actives": [
+        {
+          "id": "ruler",
+          "lvl": 2,
+          "supports": [
+            {
+              "id": "physburst",
+              "lvl": 1
+            },
+            {
+              "id": "sweep",
+              "lvl": 1
+            },
+            {
+              "id": "heavyweight",
+              "lvl": 1
+            },
+            {
+              "id": "firstblood",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "candle",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "swift",
+              "lvl": 2
+            },
+            {
+              "id": "core",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "chainclip",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "thundercrit",
+              "lvl": 1
+            },
+            {
+              "id": "sharpen",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "shieldrush",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "physvuln",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {
+        "inkarmor": true,
+        "form_ruler": true,
+        "form_candle": true,
+        "form_shieldrush": true,
+        "shield_charge": true
+      },
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 1,
+      "state": "play",
+      "pickSummary": {
+        "count": 19
+      }
+    }
+  ],
+  "summary": {
+    "runs": [
+      {
+        "character": "parry",
+        "seed": 20261130,
+        "tier": "basic",
+        "outcome": "dead",
+        "page": 1,
+        "level": 2,
+        "minutes": 0.484,
+        "kills": 24,
+        "hp": 0,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": {
+          "kind": "enemy",
+          "source": "吸墨软泥",
+          "damage": 20.2,
+          "hpLost": 20,
+          "time": 29.033,
+          "page": 1
+        },
+        "topDamage": [
+          [
+            "ruler",
+            1036.121
+          ],
+          [
+            "other",
+            318.047
+          ],
+          [
+            "surge",
+            107.938
+          ]
+        ],
+        "actives": [
+          {
+            "id": "ruler",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "heavyweight",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "character": "parry",
+        "seed": 20262127,
+        "tier": "basic",
+        "outcome": "dead",
+        "page": 1,
+        "level": 3,
+        "minutes": 0.941,
+        "kills": 39,
+        "hp": 0,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": {
+          "kind": "enemy",
+          "source": "火柴人",
+          "damage": 14,
+          "hpLost": 10,
+          "time": 56.467,
+          "page": 1
+        },
+        "topDamage": [
+          [
+            "ruler",
+            1880.175
+          ],
+          [
+            "other",
+            752.315
+          ],
+          [
+            "surge",
+            51.02
+          ]
+        ],
+        "actives": [
+          {
+            "id": "ruler",
+            "lvl": 1,
+            "supports": []
+          }
+        ]
+      },
+      {
+        "character": "parry",
+        "seed": 20266130,
+        "tier": "high",
+        "outcome": "stalled",
+        "page": 3,
+        "level": 30,
+        "minutes": 14.473,
+        "kills": 650,
+        "hp": 100,
+        "bosses": 2,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "ruler",
+            99718.934
+          ],
+          [
+            "chalk",
+            96989.515
+          ],
+          [
+            "absorb",
+            90991.723
+          ],
+          [
+            "surge",
+            80162.362
+          ]
+        ],
+        "actives": [
+          {
+            "id": "ruler",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "strikecrowd",
+                "lvl": 1
+              },
+              {
+                "id": "focus",
+                "lvl": 1
+              },
+              {
+                "id": "physburst",
+                "lvl": 1
+              },
+              {
+                "id": "areadeath",
+                "lvl": 2
+              }
+            ]
+          },
+          {
+            "id": "chalk",
+            "lvl": 3,
+            "supports": [
+              {
+                "id": "unleash",
+                "lvl": 1
+              },
+              {
+                "id": "areastorm",
+                "lvl": 1
+              },
+              {
+                "id": "dot",
+                "lvl": 1
+              },
+              {
+                "id": "areagravity",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "ballista",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "inkpool",
+                "lvl": 1
+              },
+              {
+                "id": "brutal",
+                "lvl": 1
+              },
+              {
+                "id": "onsurge",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "cola",
+            "lvl": 2,
+            "supports": [
+              {
+                "id": "sheath",
+                "lvl": 1
+              },
+              {
+                "id": "icedmg",
+                "lvl": 1
+              },
+              {
+                "id": "saturate",
+                "lvl": 1
+              },
+              {
+                "id": "oncrit",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "character": "parry",
+        "seed": 20267127,
+        "tier": "high",
+        "outcome": "stalled",
+        "page": 2,
+        "level": 20,
+        "minutes": 14.177,
+        "kills": 438,
+        "hp": 100,
+        "bosses": 1,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "ruler",
+            57539.033
+          ],
+          [
+            "other",
+            42548.139
+          ],
+          [
+            "absorb",
+            31606.813
+          ],
+          [
+            "surge",
+            29698.582
+          ]
+        ],
+        "actives": [
+          {
+            "id": "ruler",
+            "lvl": 2,
+            "supports": [
+              {
+                "id": "physburst",
+                "lvl": 1
+              },
+              {
+                "id": "sweep",
+                "lvl": 1
+              },
+              {
+                "id": "heavyweight",
+                "lvl": 1
+              },
+              {
+                "id": "firstblood",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "candle",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "swift",
+                "lvl": 2
+              },
+              {
+                "id": "core",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "chainclip",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "thundercrit",
+                "lvl": 1
+              },
+              {
+                "id": "sharpen",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "shieldrush",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "physvuln",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "medianDps": {
+      "1": null,
+      "5": null
+    }
+  }
+}

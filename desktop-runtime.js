@@ -363,7 +363,7 @@
       if (m.summaryTab === 'skills') { name = SKILL_DEFS[entry.id].name + ' Lv.' + entry.lvl; color = attrOf(entry.id); desc = window.UICopy ? window.UICopy.skillShort(entry.id) : SKILL_DEFS[entry.id].desc; right = '辅 ' + entry.supports.length + '/' + supportCap(); }
       else if (m.summaryTab === 'affixes') { name = entry.def.name + (entry.count > 1 ? ' ×' + entry.count : ''); desc = window.UICopy ? window.UICopy.affixShort(entry.def) : entry.def.desc; }
       else if (m.summaryTab === 'equipment') { const eq = entry.eq; name = ITEM_DEFS[eq.key].name; color = RARITY_LIST[rarityIndex(eq)].color; desc = window.UICopy ? window.UICopy.itemShort(eq.key, rarityIndex(eq), eq.roll) : itemDescription(eq.key, rarityIndex(eq), eq.roll); right = equipmentLevelText(eq, s.growth); }
-      else { const names = { surge: '墨潮', absorb: '吸墨／弹反', dive: '潜墨', other: '其他／墨迹' }; name = (SKILL_DEFS[entry.id] && SKILL_DEFS[entry.id].name) || names[entry.id] || entry.id; color = entry.id === 'other' ? GRAY : attrOf(entry.id); right = Math.round(entry.value).toLocaleString() + ' 伤害'; desc = '伤害占比 ' + (entry.total ? (entry.value / entry.total * 100).toFixed(1) : '0.0') + '%'; }
+      else { name = damageSourceName(entry.id); color = damageSourceColor(entry.id); right = Math.round(entry.value).toLocaleString() + ' 伤害'; desc = '伤害占比 ' + (entry.total ? (entry.value / entry.total * 100).toFixed(1) : '0.0') + '%'; }
       ctx.fillStyle = 'rgba(255,250,238,0.94)'; ctx.fillRect(r.x, r.y, r.w, r.h); jrect(r.x, r.y, r.w, r.h, color, 1.6);
       txt(name, r.x + 16, r.y + 30, 16, color, 'left', true); txt(right, r.x + r.w - 16, r.y + 29, 12, DARK, 'right');
       ctx.font = '12px ' + FONT; ctx.fillStyle = DARK; lines(desc, r.x + 16, r.y + 60, r.w - 32, 18, 2);

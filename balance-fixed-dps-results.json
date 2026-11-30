@@ -1,0 +1,2318 @@
+{
+  "meta": {
+    "started": "2026-11-30T09:59:00.703Z",
+    "baseSeed": 20261130,
+    "dt": 0.033,
+    "mode": "dps",
+    "assumptions": "角色局外 Lv1；无天赋、无局外装备；正式战斗公式；固定随机种子。机器人数值不代表真人胜率。",
+    "note": "木桩为隔离生存的 45 秒单体测试；完整局不使用锁血或增伤。"
+  },
+  "smoke": [],
+  "dps": [
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 2273,
+      "dps": 50.511,
+      "skillDamage": {
+        "cyclone": 2064,
+        "other": 209
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 99.475
+    },
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 17213.24,
+      "dps": 382.516,
+      "skillDamage": {
+        "cyclone": 17050.24,
+        "other": 163
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 78.155
+    },
+    {
+      "skill": "volcanic",
+      "name": "火山压痕",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 2590,
+      "dps": 57.556,
+      "skillDamage": {
+        "other": 484,
+        "volcanic": 2106
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 52.072
+    },
+    {
+      "skill": "volcanic",
+      "name": "火山压痕",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 6986.2,
+      "dps": 155.249,
+      "skillDamage": {
+        "other": 455,
+        "volcanic": 6531.2
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 22.281
+    },
+    {
+      "skill": "tornado",
+      "name": "分叉纸飞机",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1620,
+      "dps": 36,
+      "skillDamage": {
+        "other": 495,
+        "tornado": 1125
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "tornado",
+      "name": "分叉纸飞机",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 15037.36,
+      "dps": 334.164,
+      "skillDamage": {
+        "other": 286,
+        "tornado": 14751.36
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 98.072
+    },
+    {
+      "skill": "chainclip",
+      "name": "链条回形针",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1757.12,
+      "dps": 39.047,
+      "skillDamage": {
+        "other": 493,
+        "chainclip": 1264.12
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 98.475
+    },
+    {
+      "skill": "chainclip",
+      "name": "链条回形针",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 9009.296,
+      "dps": 200.207,
+      "skillDamage": {
+        "other": 497,
+        "chainclip": 8512.296
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 99.425
+    },
+    {
+      "skill": "arc",
+      "name": "电弧荧光笔",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1437.9,
+      "dps": 31.953,
+      "skillDamage": {
+        "other": 482,
+        "arc": 955.9
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 89.205
+    },
+    {
+      "skill": "arc",
+      "name": "电弧荧光笔",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 12782.32,
+      "dps": 284.052,
+      "skillDamage": {
+        "other": 436,
+        "arc": 12346.32
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 93.155
+    },
+    {
+      "skill": "spark",
+      "name": "慢速墨滴",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1834,
+      "dps": 40.756,
+      "skillDamage": {
+        "other": 478,
+        "spark": 1356
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "spark",
+      "name": "慢速墨滴",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 3747,
+      "dps": 83.267,
+      "skillDamage": {
+        "other": 483,
+        "spark": 3264
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 98.425
+    },
+    {
+      "skill": "ballista",
+      "name": "图钉炮台",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1329,
+      "dps": 29.533,
+      "skillDamage": {
+        "ballista": 1116,
+        "other": 213
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "ballista",
+      "name": "图钉炮台",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 7078.2,
+      "dps": 157.293,
+      "skillDamage": {
+        "ballista": 6643.2,
+        "other": 435
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "boomerang",
+      "name": "回力橡皮擦",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1987.2,
+      "dps": 44.16,
+      "skillDamage": {
+        "other": 495,
+        "boomerang": 1492.2
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 99.645
+    },
+    {
+      "skill": "boomerang",
+      "name": "回力橡皮擦",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 3427.96,
+      "dps": 76.177,
+      "skillDamage": {
+        "other": 499,
+        "boomerang": 2928.96
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 94.047
+    },
+    {
+      "skill": "vortex",
+      "name": "涂改带撕页",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1962,
+      "dps": 43.6,
+      "skillDamage": {
+        "vortex": 1785,
+        "other": 177
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "vortex",
+      "name": "涂改带撕页",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 4150.8,
+      "dps": 92.24,
+      "skillDamage": {
+        "vortex": 3896.8,
+        "other": 254
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 99.805
+    },
+    {
+      "skill": "candle",
+      "name": "蜡烛头",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1856,
+      "dps": 41.244,
+      "skillDamage": {
+        "candle": 1421,
+        "other": 435
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 99.95
+    },
+    {
+      "skill": "candle",
+      "name": "蜡烛头",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 3135.2,
+      "dps": 69.671,
+      "skillDamage": {
+        "candle": 2699.2,
+        "other": 436
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 99.665
+    },
+    {
+      "skill": "icespear",
+      "name": "冰锥图钉",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 3197.5,
+      "dps": 71.056,
+      "skillDamage": {
+        "other": 490,
+        "icespear": 2707.5
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "icespear",
+      "name": "冰锥图钉",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 15806,
+      "dps": 351.244,
+      "skillDamage": {
+        "other": 482,
+        "icespear": 15324
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 98.475
+    },
+    {
+      "skill": "inkrain",
+      "name": "毒墨雨",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 4099,
+      "dps": 91.089,
+      "skillDamage": {
+        "other": 419,
+        "inkrain": 3680
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 46.738
+    },
+    {
+      "skill": "inkrain",
+      "name": "毒墨雨",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 11764.76,
+      "dps": 261.439,
+      "skillDamage": {
+        "other": 495,
+        "inkrain": 11269.76
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 22.238
+    },
+    {
+      "skill": "ruler",
+      "name": "裂地直尺",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 3036.4,
+      "dps": 67.476,
+      "skillDamage": {
+        "other": 458,
+        "ruler": 2578.4
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 60.971
+    },
+    {
+      "skill": "ruler",
+      "name": "裂地直尺",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 6884.32,
+      "dps": 152.985,
+      "skillDamage": {
+        "other": 492,
+        "ruler": 6392.32
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 32.405
+    },
+    {
+      "skill": "chalk",
+      "name": "流星粉笔头",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1421,
+      "dps": 31.578,
+      "skillDamage": {
+        "other": 431,
+        "chalk": 990
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 39.738
+    },
+    {
+      "skill": "chalk",
+      "name": "流星粉笔头",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 3011,
+      "dps": 66.911,
+      "skillDamage": {
+        "other": 491,
+        "chalk": 2520
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 74.155
+    },
+    {
+      "skill": "pinburst",
+      "name": "蜂群大头钉",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1895,
+      "dps": 42.111,
+      "skillDamage": {
+        "other": 467,
+        "pinburst": 1428
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 75.132
+    },
+    {
+      "skill": "pinburst",
+      "name": "蜂群大头钉",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 4395.6,
+      "dps": 97.68,
+      "skillDamage": {
+        "other": 498,
+        "pinburst": 3897.6
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 69.27
+    },
+    {
+      "skill": "brand",
+      "name": "橡皮筋烙印",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 2205.992,
+      "dps": 49.022,
+      "skillDamage": {
+        "other": 488,
+        "brand": 1717.992
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 49.988
+    },
+    {
+      "skill": "brand",
+      "name": "橡皮筋烙印",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 3798.291,
+      "dps": 84.406,
+      "skillDamage": {
+        "other": 500,
+        "brand": 3298.291
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 53.858
+    },
+    {
+      "skill": "cola",
+      "name": "冰可乐新星",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1258,
+      "dps": 27.956,
+      "skillDamage": {
+        "cola": 960,
+        "other": 298
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "cola",
+      "name": "冰可乐新星",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 7977.4,
+      "dps": 177.276,
+      "skillDamage": {
+        "cola": 7750.4,
+        "other": 227
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 97.425
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1889,
+      "dps": 41.978,
+      "skillDamage": {
+        "other": 449,
+        "doommark": 1440
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 60.822
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 3258.8,
+      "dps": 72.418,
+      "skillDamage": {
+        "other": 494,
+        "doommark": 2764.8
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 74.872
+    },
+    {
+      "skill": "pageslash",
+      "name": "断页斩",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1667,
+      "dps": 37.044,
+      "skillDamage": {
+        "other": 471,
+        "pageslash": 1196
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 53.655
+    },
+    {
+      "skill": "pageslash",
+      "name": "断页斩",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 2554.8,
+      "dps": 56.773,
+      "skillDamage": {
+        "other": 494,
+        "pageslash": 2060.8
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 36.905
+    },
+    {
+      "skill": "piercerush",
+      "name": "交叉贯枪",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1634.5,
+      "dps": 36.322,
+      "skillDamage": {
+        "other": 474,
+        "piercerush": 1160.5
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "piercerush",
+      "name": "交叉贯枪",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 3404.68,
+      "dps": 75.66,
+      "skillDamage": {
+        "other": 493,
+        "piercerush": 2911.68
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 35.738
+    },
+    {
+      "skill": "spinlance",
+      "name": "钉页旋枪",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 4621.4,
+      "dps": 102.698,
+      "skillDamage": {
+        "other": 471,
+        "spinlance": 4150.4
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 81.832
+    },
+    {
+      "skill": "spinlance",
+      "name": "钉页旋枪",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 7492.52,
+      "dps": 166.5,
+      "skillDamage": {
+        "other": 473,
+        "spinlance": 7019.52
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 69.405
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1367.6,
+      "dps": 30.391,
+      "skillDamage": {
+        "other": 462,
+        "shieldrush": 905.6
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 50.738
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1970.92,
+      "dps": 43.798,
+      "skillDamage": {
+        "other": 497,
+        "shieldrush": 1473.92
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 96.615
+    },
+    {
+      "skill": "ricoshield",
+      "name": "折跃飞盾",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 2735,
+      "dps": 60.778,
+      "skillDamage": {
+        "other": 473,
+        "ricoshield": 2262
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 65.792
+    },
+    {
+      "skill": "ricoshield",
+      "name": "折跃飞盾",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 4701.8,
+      "dps": 104.484,
+      "skillDamage": {
+        "other": 433,
+        "ricoshield": 4268.8
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 72.31
+    },
+    {
+      "skill": "perfectarrow",
+      "name": "完美一箭",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1868,
+      "dps": 41.511,
+      "skillDamage": {
+        "other": 500,
+        "perfectarrow": 1368
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 53.863
+    },
+    {
+      "skill": "perfectarrow",
+      "name": "完美一箭",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 3302,
+      "dps": 73.378,
+      "skillDamage": {
+        "other": 422,
+        "perfectarrow": 2880
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 27.738
+    },
+    {
+      "skill": "arrowfocus",
+      "name": "群箭批注",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1455,
+      "dps": 32.333,
+      "skillDamage": {
+        "other": 465,
+        "arrowfocus": 990
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 43.738
+    },
+    {
+      "skill": "arrowfocus",
+      "name": "群箭批注",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 2955,
+      "dps": 65.667,
+      "skillDamage": {
+        "other": 491,
+        "arrowfocus": 2464
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 31.738
+    },
+    {
+      "skill": "magfist",
+      "name": "磁墨升拳",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 2392,
+      "dps": 53.156,
+      "skillDamage": {
+        "other": 497,
+        "magfist": 1895
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "magfist",
+      "name": "磁墨升拳",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 4150.16,
+      "dps": 92.226,
+      "skillDamage": {
+        "other": 498,
+        "magfist": 3652.16
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "inkgrenade",
+      "name": "墨榴弹",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 1639,
+      "dps": 36.422,
+      "skillDamage": {
+        "other": 495,
+        "inkgrenade": 1144
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "inkgrenade",
+      "name": "墨榴弹",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 2561,
+      "dps": 56.911,
+      "skillDamage": {
+        "other": 481,
+        "inkgrenade": 2080
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 95.33
+    },
+    {
+      "skill": "heatrail",
+      "name": "过热扫射",
+      "lvl": 1,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 2372,
+      "dps": 52.711,
+      "skillDamage": {
+        "other": 472,
+        "heatrail": 1900
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 73.392
+    },
+    {
+      "skill": "heatrail",
+      "name": "过热扫射",
+      "lvl": 5,
+      "supports": [],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 4994.8,
+      "dps": 110.996,
+      "skillDamage": {
+        "other": 502,
+        "heatrail": 4492.8
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 85.768
+    }
+  ],
+  "buildDps": [
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 19778.4,
+      "dps": 439.52,
+      "skillDamage": {
+        "cyclone": 19440.4,
+        "other": 338
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 59.155
+    },
+    {
+      "skill": "volcanic",
+      "name": "火山压痕",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 11548.12,
+      "dps": 256.625,
+      "skillDamage": {
+        "other": 495,
+        "volcanic": 11053.12
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 45.672
+    },
+    {
+      "skill": "tornado",
+      "name": "分叉纸飞机",
+      "lvl": 5,
+      "supports": [
+        "multi",
+        "swift",
+        "brutal",
+        "sharpen"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 25222.629,
+      "dps": 560.503,
+      "skillDamage": {
+        "other": 325,
+        "tornado": 24897.629
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 98.665
+    },
+    {
+      "skill": "chainclip",
+      "name": "链条回形针",
+      "lvl": 5,
+      "supports": [
+        "multi",
+        "swift",
+        "brutal",
+        "sharpen"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 14468.605,
+      "dps": 321.525,
+      "skillDamage": {
+        "other": 480,
+        "chainclip": 13988.605
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 94.863
+    },
+    {
+      "skill": "arc",
+      "name": "电弧荧光笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "sheath",
+        "brutal",
+        "saturate"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 16187.8,
+      "dps": 359.729,
+      "skillDamage": {
+        "other": 474,
+        "arc": 15713.8
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 97.14
+    },
+    {
+      "skill": "spark",
+      "name": "慢速墨滴",
+      "lvl": 5,
+      "supports": [
+        "multi",
+        "swift",
+        "brutal",
+        "sharpen"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 5614.56,
+      "dps": 124.768,
+      "skillDamage": {
+        "other": 492,
+        "spark": 5122.56
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "ballista",
+      "name": "图钉炮台",
+      "lvl": 5,
+      "supports": [
+        "multi",
+        "swift",
+        "brutal",
+        "sharpen"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 13446.256,
+      "dps": 298.806,
+      "skillDamage": {
+        "ballista": 13208.256,
+        "other": 238
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "boomerang",
+      "name": "回力橡皮擦",
+      "lvl": 5,
+      "supports": [
+        "multi",
+        "swift",
+        "brutal",
+        "sharpen"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 3430.05,
+      "dps": 76.223,
+      "skillDamage": {
+        "other": 488,
+        "boomerang": 2942.05
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 98.425
+    },
+    {
+      "skill": "vortex",
+      "name": "涂改带撕页",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 5380,
+      "dps": 119.556,
+      "skillDamage": {
+        "vortex": 5158,
+        "other": 222
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 99.615
+    },
+    {
+      "skill": "candle",
+      "name": "蜡烛头",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "sheath",
+        "retick",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 3820,
+      "dps": 84.889,
+      "skillDamage": {
+        "candle": 3626,
+        "other": 194
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 93.155
+    },
+    {
+      "skill": "icespear",
+      "name": "冰锥图钉",
+      "lvl": 5,
+      "supports": [
+        "multi",
+        "swift",
+        "brutal",
+        "sharpen"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 20126.45,
+      "dps": 447.254,
+      "skillDamage": {
+        "other": 458,
+        "icespear": 19668.45
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 99.52
+    },
+    {
+      "skill": "inkrain",
+      "name": "毒墨雨",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "sheath",
+        "retick",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 13356.6,
+      "dps": 296.813,
+      "skillDamage": {
+        "other": 491,
+        "inkrain": 12865.6
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 35.072
+    },
+    {
+      "skill": "ruler",
+      "name": "裂地直尺",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 6760.4,
+      "dps": 150.231,
+      "skillDamage": {
+        "other": 486,
+        "ruler": 6274.4
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 72.738
+    },
+    {
+      "skill": "chalk",
+      "name": "流星粉笔头",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "sheath",
+        "brutal",
+        "saturate"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 2744,
+      "dps": 60.978,
+      "skillDamage": {
+        "other": 494,
+        "chalk": 2250
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 60.375
+    },
+    {
+      "skill": "pinburst",
+      "name": "蜂群大头钉",
+      "lvl": 5,
+      "supports": [
+        "multi",
+        "swift",
+        "brutal",
+        "sharpen"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 7189.8,
+      "dps": 159.773,
+      "skillDamage": {
+        "other": 483,
+        "pinburst": 6706.8
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 88.392
+    },
+    {
+      "skill": "brand",
+      "name": "橡皮筋烙印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "sheath",
+        "retick",
+        "brutal"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 5325.832,
+      "dps": 118.352,
+      "skillDamage": {
+        "other": 415,
+        "brand": 4910.832
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 43.738
+    },
+    {
+      "skill": "cola",
+      "name": "冰可乐新星",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "sheath",
+        "brutal",
+        "saturate"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 9201,
+      "dps": 204.467,
+      "skillDamage": {
+        "cola": 8928,
+        "other": 273
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 98.47
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 5587.2,
+      "dps": 124.16,
+      "skillDamage": {
+        "other": 480,
+        "doommark": 5107.2
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 83.358
+    },
+    {
+      "skill": "pageslash",
+      "name": "断页斩",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 4859.2,
+      "dps": 107.982,
+      "skillDamage": {
+        "other": 480,
+        "pageslash": 4379.2
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 31.738
+    },
+    {
+      "skill": "piercerush",
+      "name": "交叉贯枪",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 5377.52,
+      "dps": 119.5,
+      "skillDamage": {
+        "other": 496,
+        "piercerush": 4881.52
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 95.475
+    },
+    {
+      "skill": "spinlance",
+      "name": "钉页旋枪",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "sheath",
+        "brutal",
+        "saturate"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 8041.4,
+      "dps": 178.698,
+      "skillDamage": {
+        "other": 483,
+        "spinlance": 7558.4
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 91.667
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 2800.88,
+      "dps": 62.242,
+      "skillDamage": {
+        "other": 478,
+        "shieldrush": 2322.88
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 55.738
+    },
+    {
+      "skill": "ricoshield",
+      "name": "折跃飞盾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "brutal",
+        "sharpen",
+        "projspd"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 7963.59,
+      "dps": 176.969,
+      "skillDamage": {
+        "other": 432,
+        "ricoshield": 7531.59
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 73.435
+    },
+    {
+      "skill": "perfectarrow",
+      "name": "完美一箭",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "brutal",
+        "sharpen",
+        "projspd"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 5141.04,
+      "dps": 114.245,
+      "skillDamage": {
+        "other": 492,
+        "perfectarrow": 4649.04
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 85.405
+    },
+    {
+      "skill": "arrowfocus",
+      "name": "群箭批注",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "brutal",
+        "sharpen",
+        "projspd"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 4704.43,
+      "dps": 104.543,
+      "skillDamage": {
+        "other": 490,
+        "arrowfocus": 4214.43
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 84.905
+    },
+    {
+      "skill": "magfist",
+      "name": "磁墨升拳",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 7255.04,
+      "dps": 161.223,
+      "skillDamage": {
+        "other": 502,
+        "magfist": 6753.04
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "inkgrenade",
+      "name": "墨榴弹",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "sheath",
+        "brutal",
+        "saturate"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 2880,
+      "dps": 64,
+      "skillDamage": {
+        "other": 488,
+        "inkgrenade": 2392
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 25.738
+    },
+    {
+      "skill": "heatrail",
+      "name": "过热扫射",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "brutal",
+        "sharpen",
+        "projspd"
+      ],
+      "targetCount": 1,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 7967.1,
+      "dps": 177.047,
+      "skillDamage": {
+        "other": 453,
+        "heatrail": 7514.1
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 49.738
+    }
+  ],
+  "groupDps": [
+    {
+      "skill": "cyclone",
+      "name": "连笔蜡笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 14263.6,
+      "dps": 316.969,
+      "skillDamage": {
+        "cyclone": 14263.6
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 59.155
+    },
+    {
+      "skill": "volcanic",
+      "name": "火山压痕",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 11154.04,
+      "dps": 247.868,
+      "skillDamage": {
+        "other": 259,
+        "volcanic": 10895.04
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 7.738
+    },
+    {
+      "skill": "tornado",
+      "name": "分叉纸飞机",
+      "lvl": 5,
+      "supports": [
+        "multi",
+        "swift",
+        "brutal",
+        "sharpen"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 21519.097,
+      "dps": 478.202,
+      "skillDamage": {
+        "other": 209,
+        "tornado": 21310.097
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 98.665
+    },
+    {
+      "skill": "chainclip",
+      "name": "链条回形针",
+      "lvl": 5,
+      "supports": [
+        "multi",
+        "swift",
+        "brutal",
+        "sharpen"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 8233.251,
+      "dps": 182.961,
+      "skillDamage": {
+        "other": 259,
+        "chainclip": 7974.251
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "arc",
+      "name": "电弧荧光笔",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "sheath",
+        "brutal",
+        "saturate"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 28609.46,
+      "dps": 635.766,
+      "skillDamage": {
+        "other": 259,
+        "arc": 28350.46
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 95.905
+    },
+    {
+      "skill": "spark",
+      "name": "慢速墨滴",
+      "lvl": 5,
+      "supports": [
+        "multi",
+        "swift",
+        "brutal",
+        "sharpen"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 5590.632,
+      "dps": 124.236,
+      "skillDamage": {
+        "other": 255,
+        "spark": 5335.632
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "ballista",
+      "name": "图钉炮台",
+      "lvl": 5,
+      "supports": [
+        "multi",
+        "swift",
+        "brutal",
+        "sharpen"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 6796.224,
+      "dps": 151.027,
+      "skillDamage": {
+        "ballista": 6796.224
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 100
+    },
+    {
+      "skill": "boomerang",
+      "name": "回力橡皮擦",
+      "lvl": 5,
+      "supports": [
+        "multi",
+        "swift",
+        "brutal",
+        "sharpen"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 3140.688,
+      "dps": 69.793,
+      "skillDamage": {
+        "other": 259,
+        "boomerang": 2881.688
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 99.47
+    },
+    {
+      "skill": "vortex",
+      "name": "涂改带撕页",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 3564,
+      "dps": 79.2,
+      "skillDamage": {
+        "vortex": 3564
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 99.615
+    },
+    {
+      "skill": "candle",
+      "name": "蜡烛头",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "sheath",
+        "retick",
+        "brutal"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 16800,
+      "dps": 373.333,
+      "skillDamage": {
+        "candle": 16800
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 78.155
+    },
+    {
+      "skill": "icespear",
+      "name": "冰锥图钉",
+      "lvl": 5,
+      "supports": [
+        "multi",
+        "swift",
+        "brutal",
+        "sharpen"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 12536.17,
+      "dps": 278.582,
+      "skillDamage": {
+        "other": 259,
+        "icespear": 12277.17
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 99.52
+    },
+    {
+      "skill": "inkrain",
+      "name": "毒墨雨",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "sheath",
+        "retick",
+        "brutal"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 9723.8,
+      "dps": 216.084,
+      "skillDamage": {
+        "other": 259,
+        "inkrain": 9464.8
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 25.738
+    },
+    {
+      "skill": "ruler",
+      "name": "裂地直尺",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "sheath",
+        "brutal"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 4201.4,
+      "dps": 93.364,
+      "skillDamage": {
+        "other": 259,
+        "ruler": 3942.4
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 3.738
+    },
+    {
+      "skill": "chalk",
+      "name": "流星粉笔头",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "sheath",
+        "brutal",
+        "saturate"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 7346.5,
+      "dps": 163.256,
+      "skillDamage": {
+        "other": 259,
+        "chalk": 7087.5
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 27.738
+    },
+    {
+      "skill": "pinburst",
+      "name": "蜂群大头钉",
+      "lvl": 5,
+      "supports": [
+        "multi",
+        "swift",
+        "brutal",
+        "sharpen"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 2524.408,
+      "dps": 56.098,
+      "skillDamage": {
+        "other": 259,
+        "pinburst": 2265.408
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 98.615
+    },
+    {
+      "skill": "brand",
+      "name": "橡皮筋烙印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "sheath",
+        "retick",
+        "brutal"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 5396.128,
+      "dps": 119.914,
+      "skillDamage": {
+        "other": 259,
+        "brand": 5137.128
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 35.738
+    },
+    {
+      "skill": "cola",
+      "name": "冰可乐新星",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "sheath",
+        "brutal",
+        "saturate"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 39584,
+      "dps": 879.644,
+      "skillDamage": {
+        "cola": 39584
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 97.425
+    },
+    {
+      "skill": "doommark",
+      "name": "死线红勾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 10473.4,
+      "dps": 232.742,
+      "skillDamage": {
+        "other": 259,
+        "doommark": 10214.4
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 39.738
+    },
+    {
+      "skill": "pageslash",
+      "name": "断页斩",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 11851,
+      "dps": 263.356,
+      "skillDamage": {
+        "other": 259,
+        "pageslash": 11592
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 25.738
+    },
+    {
+      "skill": "piercerush",
+      "name": "交叉贯枪",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 4479.16,
+      "dps": 99.537,
+      "skillDamage": {
+        "other": 259,
+        "piercerush": 4220.16
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 30.738
+    },
+    {
+      "skill": "spinlance",
+      "name": "钉页旋枪",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "sheath",
+        "brutal",
+        "saturate"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 17347,
+      "dps": 385.489,
+      "skillDamage": {
+        "other": 259,
+        "spinlance": 17088
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 37.738
+    },
+    {
+      "skill": "shieldrush",
+      "name": "三层盾印",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 9622.2,
+      "dps": 213.827,
+      "skillDamage": {
+        "other": 259,
+        "shieldrush": 9363.2
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 55.738
+    },
+    {
+      "skill": "ricoshield",
+      "name": "折跃飞盾",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "brutal",
+        "sharpen",
+        "projspd"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 7580.05,
+      "dps": 168.446,
+      "skillDamage": {
+        "other": 259,
+        "ricoshield": 7321.05
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 40.738
+    },
+    {
+      "skill": "perfectarrow",
+      "name": "完美一箭",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "brutal",
+        "sharpen",
+        "projspd"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 4535.8,
+      "dps": 100.796,
+      "skillDamage": {
+        "other": 259,
+        "perfectarrow": 4276.8
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 35.738
+    },
+    {
+      "skill": "arrowfocus",
+      "name": "群箭批注",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "brutal",
+        "sharpen",
+        "projspd"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 4408.09,
+      "dps": 97.958,
+      "skillDamage": {
+        "other": 259,
+        "arrowfocus": 4149.09
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 37.738
+    },
+    {
+      "skill": "magfist",
+      "name": "磁墨升拳",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "rapid",
+        "brutal",
+        "heavyweight"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 8824.2,
+      "dps": 196.093,
+      "skillDamage": {
+        "other": 259,
+        "magfist": 8565.2
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 20.738
+    },
+    {
+      "skill": "inkgrenade",
+      "name": "墨榴弹",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "sheath",
+        "brutal",
+        "saturate"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 6109,
+      "dps": 135.756,
+      "skillDamage": {
+        "other": 259,
+        "inkgrenade": 5850
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 25.738
+    },
+    {
+      "skill": "heatrail",
+      "name": "过热扫射",
+      "lvl": 5,
+      "supports": [
+        "swift",
+        "brutal",
+        "sharpen",
+        "projspd"
+      ],
+      "targetCount": 8,
+      "bossStage": 1,
+      "seconds": 45,
+      "damage": 6466.3,
+      "dps": 143.696,
+      "skillDamage": {
+        "other": 259,
+        "heatrail": 6207.3
+      },
+      "bossBaseHp": 13860,
+      "noInkRatio": 0,
+      "ink": 49.738
+    }
+  ],
+  "bossCurve": [],
+  "optionSim": [],
+  "runs": [],
+  "summary": {
+    "runs": [],
+    "medianDps": {
+      "1": 41.978,
+      "5": 97.68
+    }
+  }
+}

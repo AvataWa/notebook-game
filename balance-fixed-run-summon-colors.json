@@ -1,0 +1,1900 @@
+{
+  "meta": {
+    "started": "2026-11-30T09:59:47.363Z",
+    "baseSeed": 20261130,
+    "dt": 0.033,
+    "mode": "runs",
+    "assumptions": "角色局外 Lv1；无天赋、无局外装备；正式战斗公式；固定随机种子。机器人数值不代表真人胜率。",
+    "note": "木桩为隔离生存的 45 秒单体测试；完整局不使用锁血或增伤。"
+  },
+  "smoke": [],
+  "dps": [],
+  "buildDps": [],
+  "groupDps": [],
+  "bossCurve": [],
+  "optionSim": [],
+  "runs": [
+    {
+      "character": "summon",
+      "seed": 20261130,
+      "tier": "basic",
+      "outcome": "dead",
+      "time": 28.567,
+      "level": 2,
+      "page": 1,
+      "kills": 31,
+      "hp": 0,
+      "maxhp": 100,
+      "damage": {
+        "icespear": 795.825,
+        "other": 618.636,
+        "surge": 438.671
+      },
+      "bosses": [],
+      "hitsTaken": 11,
+      "hpLost": 130,
+      "damageByKind": {
+        "enemy": 130
+      },
+      "lastHit": {
+        "kind": "enemy",
+        "source": "小人潮",
+        "damage": 11,
+        "hpLost": 9,
+        "time": 28.567,
+        "page": 1
+      },
+      "death": {
+        "kind": "enemy",
+        "source": "小人潮",
+        "damage": 11,
+        "hpLost": 9,
+        "time": 28.567,
+        "page": 1
+      },
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "offers": {
+        "support": 1,
+        "passive": 1,
+        "heal": 1
+      },
+      "actives": [
+        {
+          "id": "icespear",
+          "lvl": 1,
+          "supports": []
+        }
+      ],
+      "taken": {},
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 20,
+      "state": "over",
+      "pickSummary": {
+        "count": 1
+      }
+    },
+    {
+      "character": "summon",
+      "seed": 20262127,
+      "tier": "basic",
+      "outcome": "dead",
+      "time": 30.167,
+      "level": 2,
+      "page": 1,
+      "kills": 32,
+      "hp": 0,
+      "maxhp": 100,
+      "damage": {
+        "icespear": 1097.194,
+        "other": 682.487,
+        "surge": 241.504
+      },
+      "bosses": [],
+      "hitsTaken": 9,
+      "hpLost": 100,
+      "damageByKind": {
+        "enemy": 100
+      },
+      "lastHit": {
+        "kind": "enemy",
+        "source": "火柴人",
+        "damage": 15,
+        "hpLost": 7,
+        "time": 30.167,
+        "page": 1
+      },
+      "death": {
+        "kind": "enemy",
+        "source": "火柴人",
+        "damage": 15,
+        "hpLost": 7,
+        "time": 30.167,
+        "page": 1
+      },
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "offers": {
+        "active+": 1,
+        "opaffix": 1,
+        "passive": 1
+      },
+      "actives": [
+        {
+          "id": "icespear",
+          "lvl": 2,
+          "supports": []
+        }
+      ],
+      "taken": {},
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 19,
+      "state": "over",
+      "pickSummary": {
+        "count": 1
+      }
+    },
+    {
+      "character": "colors",
+      "seed": 20261167,
+      "tier": "basic",
+      "outcome": "dead",
+      "time": 68.333,
+      "level": 8,
+      "page": 1,
+      "kills": 176,
+      "hp": 0,
+      "maxhp": 100,
+      "damage": {
+        "other": 14268.171,
+        "arc": 3462.277,
+        "surge": 1833.554,
+        "boomerang": 744.614
+      },
+      "bosses": [],
+      "hitsTaken": 9,
+      "hpLost": 100,
+      "damageByKind": {
+        "enemy": 10,
+        "bullet": 90
+      },
+      "lastHit": {
+        "kind": "bullet",
+        "source": "铅笔投手",
+        "damage": 12,
+        "hpLost": 6,
+        "time": 68.333,
+        "page": 1
+      },
+      "death": {
+        "kind": "bullet",
+        "source": "铅笔投手",
+        "damage": 12,
+        "hpLost": 6,
+        "time": 68.333,
+        "page": 1
+      },
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "offers": {
+        "support": 6,
+        "opaffix": 7,
+        "heal": 2,
+        "active": 3,
+        "active+": 3
+      },
+      "actives": [
+        {
+          "id": "arc",
+          "lvl": 3,
+          "supports": [
+            {
+              "id": "saturate",
+              "lvl": 1
+            },
+            {
+              "id": "onabsorb",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "boomerang",
+          "lvl": 2,
+          "supports": []
+        }
+      ],
+      "taken": {
+        "reflectdamage": true
+      },
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 15,
+      "state": "over",
+      "pickSummary": {
+        "count": 7
+      }
+    },
+    {
+      "character": "colors",
+      "seed": 20262164,
+      "tier": "basic",
+      "outcome": "stalled",
+      "time": 1745.933,
+      "level": 90,
+      "page": 9,
+      "kills": 1990,
+      "hp": 120,
+      "maxhp": 120,
+      "damage": {
+        "surge": 3529726.261,
+        "arc": 2550145.725,
+        "other": 2180006.234,
+        "spinlance": 774806.406,
+        "boomerang": 408609.041,
+        "arrowfocus": 359256.136
+      },
+      "bosses": [
+        {
+          "id": 239,
+          "stage": 1,
+          "name": "乱线魔王",
+          "hp": 13860,
+          "start": 85.333,
+          "startLevel": 10,
+          "startDamage": 30259.163,
+          "ttk": 36.833,
+          "dps": 376.29,
+          "endLevel": 10
+        },
+        {
+          "id": 473,
+          "stage": 2,
+          "name": "涂改巨灵",
+          "hp": 21120,
+          "start": 185.267,
+          "startLevel": 20,
+          "startDamage": 128537.045,
+          "ttk": 52.5,
+          "dps": 402.286,
+          "endLevel": 20
+        },
+        {
+          "id": 731,
+          "stage": 3,
+          "name": "红笔判官",
+          "hp": 33660,
+          "start": 297.2,
+          "startLevel": 30,
+          "startDamage": 328011.103,
+          "ttk": 184.867,
+          "dps": 182.077,
+          "endLevel": 30
+        },
+        {
+          "id": 1006,
+          "stage": 4,
+          "name": "空想巨龙",
+          "hp": 46200,
+          "start": 568.367,
+          "startLevel": 40,
+          "startDamage": 819795.125,
+          "ttk": 67.1,
+          "dps": 688.525,
+          "endLevel": 40
+        },
+        {
+          "id": 1303,
+          "stage": 5,
+          "name": "涂鸦骑士团长",
+          "hp": 62040,
+          "start": 711.7,
+          "startLevel": 50,
+          "startDamage": 1525035.968,
+          "ttk": 94.667,
+          "dps": 655.352,
+          "endLevel": 50
+        },
+        {
+          "id": 1598,
+          "stage": 6,
+          "name": "墨水元素",
+          "hp": 80850,
+          "start": 880,
+          "startLevel": 60,
+          "startDamage": 2640862.809,
+          "ttk": 74.967,
+          "dps": 1078.479,
+          "endLevel": 60
+        },
+        {
+          "id": 1894,
+          "stage": 7,
+          "name": "折纸龙王",
+          "hp": 100650,
+          "start": 1035.9,
+          "startLevel": 70,
+          "startDamage": 4219434.248,
+          "ttk": 137.667,
+          "dps": 731.114,
+          "endLevel": 70
+        },
+        {
+          "id": 2198,
+          "stage": 8,
+          "name": "暴走橡皮",
+          "hp": 120450,
+          "start": 1275.633,
+          "startLevel": 80,
+          "startDamage": 6537170.242,
+          "ttk": 120.6,
+          "dps": 998.756,
+          "endLevel": 80
+        }
+      ],
+      "hitsTaken": 0,
+      "hpLost": 0,
+      "damageByKind": {},
+      "lastHit": null,
+      "death": null,
+      "noInkTime": 0.067,
+      "maxEnemies": 100,
+      "stalled": true,
+      "offers": {
+        "support": 96,
+        "passive": 31,
+        "active": 20,
+        "active+": 16,
+        "opaffix": 53,
+        "heal": 30,
+        "support+": 21
+      },
+      "currentBoss": {
+        "id": 2517,
+        "stage": 9,
+        "name": "万墨之渊",
+        "hp": 140250,
+        "start": 1505.933,
+        "startLevel": 90,
+        "startDamage": 9686524.035,
+        "elapsed": 240,
+        "remainingHp": 24224.233,
+        "remainingRatio": 0.173
+      },
+      "actives": [
+        {
+          "id": "arc",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "areadeath",
+              "lvl": 2
+            },
+            {
+              "id": "areastack",
+              "lvl": 1
+            },
+            {
+              "id": "areaspikes",
+              "lvl": 2
+            },
+            {
+              "id": "saturate",
+              "lvl": 3
+            }
+          ]
+        },
+        {
+          "id": "arrowfocus",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "swift",
+              "lvl": 2
+            },
+            {
+              "id": "sharpen",
+              "lvl": 3
+            },
+            {
+              "id": "thunderchain",
+              "lvl": 1
+            },
+            {
+              "id": "heavynib",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "spinlance",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "wide",
+              "lvl": 1
+            },
+            {
+              "id": "icedmg",
+              "lvl": 2
+            },
+            {
+              "id": "areagravity",
+              "lvl": 1
+            },
+            {
+              "id": "sheath",
+              "lvl": 4
+            }
+          ]
+        },
+        {
+          "id": "boomerang",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "unleash",
+              "lvl": 4
+            },
+            {
+              "id": "brutal",
+              "lvl": 2
+            },
+            {
+              "id": "oncrit",
+              "lvl": 1
+            },
+            {
+              "id": "onkill",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {
+        "focus_burst": true,
+        "exitshield": true,
+        "focus_more": true,
+        "form_arc": true,
+        "surgedamage": true,
+        "form_arrowfocus": true,
+        "inkmaster": true,
+        "spin_spear": true,
+        "surgewide": true,
+        "focus_intercept": true,
+        "gaincap": true,
+        "form_spinlance": true,
+        "surgeslow": true,
+        "form_boomerang": true,
+        "spin_pull": true,
+        "focus_redirect": true,
+        "lightspeed": true,
+        "divecast": true,
+        "stumblewrite": true,
+        "spin_blast": true,
+        "inkarmor": true,
+        "inkrefund": true,
+        "hastyscript": true,
+        "silence": true,
+        "spin_double": true,
+        "washink": true
+      },
+      "passives": {
+        "dmgMul": 1.1,
+        "cdMul": 0.94,
+        "crit": 0,
+        "speed": 178.08,
+        "xpMul": 1.15
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 1,
+      "state": "play",
+      "pickSummary": {
+        "count": 89
+      }
+    },
+    {
+      "character": "summon",
+      "seed": 20266130,
+      "tier": "high",
+      "outcome": "stalled",
+      "time": 2378.233,
+      "level": 60,
+      "page": 6,
+      "kills": 1329,
+      "hp": 100,
+      "maxhp": 100,
+      "damage": {
+        "absorb": 1631886.993,
+        "icespear": 1295889.885,
+        "inkgrenade": 769199.449,
+        "surge": 333792.811,
+        "other": 329188.16,
+        "doommark": 267067.852,
+        "vortex": 205404.85,
+        "dive": 19705.273
+      },
+      "bosses": [
+        {
+          "id": 322,
+          "stage": 1,
+          "name": "乱线魔王",
+          "hp": 13860,
+          "start": 116.433,
+          "startLevel": 10,
+          "startDamage": 34194.788,
+          "ttk": 77.3,
+          "dps": 179.301,
+          "endLevel": 10
+        },
+        {
+          "id": 896,
+          "stage": 2,
+          "name": "涂改巨灵",
+          "hp": 21120,
+          "start": 306.5,
+          "startLevel": 20,
+          "startDamage": 144578.923,
+          "ttk": 95.833,
+          "dps": 220.383,
+          "endLevel": 20
+        },
+        {
+          "id": 1839,
+          "stage": 3,
+          "name": "红笔判官",
+          "hp": 33660,
+          "start": 553.2,
+          "startLevel": 30,
+          "startDamage": 427175.669,
+          "ttk": 159.233,
+          "dps": 211.388,
+          "endLevel": 30
+        },
+        {
+          "id": 3061,
+          "stage": 4,
+          "name": "空想巨龙",
+          "hp": 46200,
+          "start": 959.067,
+          "startLevel": 40,
+          "startDamage": 1059504.547,
+          "ttk": 175.967,
+          "dps": 262.55,
+          "endLevel": 40
+        },
+        {
+          "id": 4821,
+          "stage": 5,
+          "name": "涂鸦骑士团长",
+          "hp": 62040,
+          "start": 1502.267,
+          "startLevel": 50,
+          "startDamage": 2369368.866,
+          "ttk": 182.367,
+          "dps": 340.194,
+          "endLevel": 50
+        }
+      ],
+      "hitsTaken": 0,
+      "hpLost": 0,
+      "damageByKind": {},
+      "lastHit": null,
+      "death": null,
+      "noInkTime": 0.833,
+      "maxEnemies": 70,
+      "stalled": true,
+      "offers": {
+        "support": 65,
+        "opaffix": 40,
+        "heal": 17,
+        "active+": 16,
+        "active": 19,
+        "passive": 12,
+        "support+": 8
+      },
+      "currentBoss": {
+        "id": 7057,
+        "stage": 6,
+        "name": "墨水元素",
+        "hp": 80850,
+        "start": 2138.233,
+        "startLevel": 60,
+        "startDamage": 4772280.779,
+        "elapsed": 240,
+        "remainingHp": 995.507,
+        "remainingRatio": 0.012
+      },
+      "actives": [
+        {
+          "id": "icespear",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "sharpen",
+              "lvl": 1
+            },
+            {
+              "id": "dot",
+              "lvl": 3
+            },
+            {
+              "id": "blast",
+              "lvl": 2
+            },
+            {
+              "id": "projreturn",
+              "lvl": 2
+            }
+          ]
+        },
+        {
+          "id": "vortex",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "rapid",
+              "lvl": 1
+            },
+            {
+              "id": "swift",
+              "lvl": 1
+            },
+            {
+              "id": "dur",
+              "lvl": 1
+            },
+            {
+              "id": "strikecrowd",
+              "lvl": 2
+            }
+          ]
+        },
+        {
+          "id": "doommark",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "heavyweight",
+              "lvl": 1
+            },
+            {
+              "id": "thundernet",
+              "lvl": 1
+            },
+            {
+              "id": "thundercrit",
+              "lvl": 1
+            },
+            {
+              "id": "onkill",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "inkgrenade",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "saturate",
+              "lvl": 2
+            },
+            {
+              "id": "fireblast",
+              "lvl": 2
+            },
+            {
+              "id": "fireburn",
+              "lvl": 1
+            },
+            {
+              "id": "firespark",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {
+        "freeentry": true,
+        "fulldamage": true,
+        "reflectpierce": true,
+        "fountain": true,
+        "form_doommark": true,
+        "grenade_bounce": true,
+        "hdoomhaste": true,
+        "reflectsplit": true,
+        "parrywell": true,
+        "grenade_sticky": true,
+        "paperpass": true,
+        "fastdive": true,
+        "inksaver": true,
+        "meleeradius": true,
+        "divepaint": true
+      },
+      "passives": {
+        "dmgMul": 0.92,
+        "cdMul": 0.88,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 1,
+      "state": "play",
+      "pickSummary": {
+        "count": 59
+      }
+    },
+    {
+      "character": "summon",
+      "seed": 20267127,
+      "tier": "high",
+      "outcome": "timeout",
+      "time": 3600.033,
+      "level": 4,
+      "page": 1,
+      "kills": 1028,
+      "hp": 100,
+      "maxhp": 100,
+      "damage": {
+        "ruler": 338931.839,
+        "absorb": 330490.101,
+        "icespear": 231263.067,
+        "other": 194716.99,
+        "dive": 13393.186,
+        "surge": 591.532
+      },
+      "bosses": [],
+      "hitsTaken": 0,
+      "hpLost": 0,
+      "damageByKind": {},
+      "lastHit": null,
+      "death": null,
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "offers": {
+        "support": 4,
+        "opaffix": 4,
+        "active": 1
+      },
+      "actives": [
+        {
+          "id": "icespear",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "oncrit",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "ruler",
+          "lvl": 1,
+          "supports": []
+        }
+      ],
+      "taken": {
+        "fastcharge": true
+      },
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 20,
+      "state": "play",
+      "pickSummary": {
+        "count": 3
+      }
+    },
+    {
+      "character": "colors",
+      "seed": 20266167,
+      "tier": "high",
+      "outcome": "dead",
+      "time": 87.467,
+      "level": 10,
+      "page": 1,
+      "kills": 234,
+      "hp": 0,
+      "maxhp": 100,
+      "damage": {
+        "other": 17881.719,
+        "arc": 12122.674,
+        "surge": 2642.025
+      },
+      "bosses": [],
+      "hitsTaken": 8,
+      "hpLost": 130,
+      "damageByKind": {
+        "bullet": 60,
+        "enemy": 70
+      },
+      "lastHit": {
+        "kind": "enemy",
+        "source": "乱线魔王",
+        "damage": 20,
+        "hpLost": 15,
+        "time": 87.467,
+        "page": 1
+      },
+      "death": {
+        "kind": "enemy",
+        "source": "乱线魔王",
+        "damage": 20,
+        "hpLost": 15,
+        "time": 87.467,
+        "page": 1
+      },
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "offers": {
+        "support": 7,
+        "opaffix": 5,
+        "heal": 3,
+        "active": 6,
+        "passive": 2,
+        "active+": 4
+      },
+      "currentBoss": {
+        "id": 241,
+        "stage": 1,
+        "name": "乱线魔王",
+        "hp": 13860,
+        "start": 82.067,
+        "startLevel": 10,
+        "startDamage": 30794.117,
+        "elapsed": 5.4,
+        "remainingHp": 12007.7,
+        "remainingRatio": 0.866
+      },
+      "actives": [
+        {
+          "id": "arc",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "swift",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {
+        "reflectdamage": true,
+        "form_arc": true,
+        "surgewide": true
+      },
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 1,
+      "state": "over",
+      "pickSummary": {
+        "count": 9
+      }
+    },
+    {
+      "character": "colors",
+      "seed": 20267164,
+      "tier": "high",
+      "outcome": "timeout",
+      "time": 3600.033,
+      "level": 145,
+      "page": 15,
+      "kills": 3507,
+      "hp": 100,
+      "maxhp": 100,
+      "damage": {
+        "arc": 29449529.757,
+        "other": 9229486.109,
+        "volcanic": 6975036.156,
+        "inkrain": 6445997.529,
+        "surge": 5566008.609,
+        "shieldrush": 2878891.258
+      },
+      "bosses": [
+        {
+          "id": 261,
+          "stage": 1,
+          "name": "乱线魔王",
+          "hp": 13860,
+          "start": 83.1,
+          "startLevel": 10,
+          "startDamage": 26354.983,
+          "ttk": 32.5,
+          "dps": 426.462,
+          "endLevel": 10
+        },
+        {
+          "id": 490,
+          "stage": 2,
+          "name": "涂改巨灵",
+          "hp": 21120,
+          "start": 171.4,
+          "startLevel": 20,
+          "startDamage": 120839.641,
+          "ttk": 57.833,
+          "dps": 365.187,
+          "endLevel": 20
+        },
+        {
+          "id": 741,
+          "stage": 3,
+          "name": "红笔判官",
+          "hp": 33660,
+          "start": 276.633,
+          "startLevel": 30,
+          "startDamage": 302443.976,
+          "ttk": 95.933,
+          "dps": 350.869,
+          "endLevel": 30
+        },
+        {
+          "id": 1017,
+          "stage": 4,
+          "name": "空想巨龙",
+          "hp": 46200,
+          "start": 418.033,
+          "startLevel": 40,
+          "startDamage": 668304.624,
+          "ttk": 48.333,
+          "dps": 955.862,
+          "endLevel": 40
+        },
+        {
+          "id": 1316,
+          "stage": 5,
+          "name": "涂鸦骑士团长",
+          "hp": 62040,
+          "start": 518.5,
+          "startLevel": 50,
+          "startDamage": 1226527.948,
+          "ttk": 177.767,
+          "dps": 348.997,
+          "endLevel": 50
+        },
+        {
+          "id": 1627,
+          "stage": 6,
+          "name": "墨水元素",
+          "hp": 80850,
+          "start": 802.9,
+          "startLevel": 60,
+          "startDamage": 2426566.96,
+          "ttk": 96.733,
+          "dps": 835.803,
+          "endLevel": 60
+        },
+        {
+          "id": 1947,
+          "stage": 7,
+          "name": "折纸龙王",
+          "hp": 100650,
+          "start": 1024.367,
+          "startLevel": 70,
+          "startDamage": 4102375.395,
+          "ttk": 65.4,
+          "dps": 1538.991,
+          "endLevel": 70
+        },
+        {
+          "id": 2284,
+          "stage": 8,
+          "name": "暴走橡皮",
+          "hp": 120450,
+          "start": 1218.2,
+          "startLevel": 80,
+          "startDamage": 6511378.081,
+          "ttk": 88.533,
+          "dps": 1360.505,
+          "endLevel": 80
+        },
+        {
+          "id": 2636,
+          "stage": 9,
+          "name": "万墨之渊",
+          "hp": 140250,
+          "start": 1441.867,
+          "startLevel": 90,
+          "startDamage": 9945123.389,
+          "ttk": 49.467,
+          "dps": 2835.243,
+          "endLevel": 90
+        },
+        {
+          "id": 2999,
+          "stage": 10,
+          "name": "笔记本之主",
+          "hp": 178200,
+          "start": 1655.5,
+          "startLevel": 100,
+          "startDamage": 14326310.792,
+          "ttk": 66.2,
+          "dps": 2691.843,
+          "endLevel": 100
+        },
+        {
+          "id": 3374,
+          "stage": 11,
+          "name": "荒原六足狸",
+          "hp": 262416,
+          "start": 1928,
+          "startLevel": 110,
+          "startDamage": 20736496.508,
+          "ttk": 95.3,
+          "dps": 2753.578,
+          "endLevel": 110
+        },
+        {
+          "id": 3759,
+          "stage": 12,
+          "name": "墨壳山龟",
+          "hp": 316140,
+          "start": 2230.233,
+          "startLevel": 120,
+          "startDamage": 28201856.404,
+          "ttk": 108.567,
+          "dps": 2911.944,
+          "endLevel": 120
+        },
+        {
+          "id": 4156,
+          "stage": 13,
+          "name": "缚根捕笼花",
+          "hp": 330660,
+          "start": 2698.867,
+          "startLevel": 130,
+          "startDamage": 40273799.309,
+          "ttk": 123.467,
+          "dps": 2678.132,
+          "endLevel": 130
+        },
+        {
+          "id": 4565,
+          "stage": 14,
+          "name": "钉角六足犀",
+          "hp": 388410,
+          "start": 3251.3,
+          "startLevel": 140,
+          "startDamage": 54175039.389,
+          "ttk": 144.367,
+          "dps": 2690.441,
+          "endLevel": 140
+        }
+      ],
+      "hitsTaken": 2,
+      "hpLost": 24,
+      "damageByKind": {
+        "bullet": 24
+      },
+      "lastHit": {
+        "kind": "bullet",
+        "source": "unknown",
+        "damage": 12,
+        "hpLost": 12,
+        "time": 54.8,
+        "page": 1
+      },
+      "death": null,
+      "noInkTime": 0.1,
+      "maxEnemies": 160,
+      "stalled": false,
+      "offers": {
+        "active+": 17,
+        "active": 36,
+        "support": 185,
+        "opaffix": 63,
+        "heal": 53,
+        "passive": 19,
+        "support+": 59
+      },
+      "actives": [
+        {
+          "id": "arc",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "onkill",
+              "lvl": 5
+            },
+            {
+              "id": "unleash",
+              "lvl": 3
+            },
+            {
+              "id": "chain",
+              "lvl": 5
+            },
+            {
+              "id": "areaouter",
+              "lvl": 5
+            }
+          ]
+        },
+        {
+          "id": "inkrain",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "saturate",
+              "lvl": 5
+            },
+            {
+              "id": "dot",
+              "lvl": 5
+            },
+            {
+              "id": "firecrit",
+              "lvl": 5
+            },
+            {
+              "id": "areastack",
+              "lvl": 3
+            }
+          ]
+        },
+        {
+          "id": "shieldrush",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "strikeexecute",
+              "lvl": 5
+            },
+            {
+              "id": "physvuln",
+              "lvl": 3
+            },
+            {
+              "id": "swift",
+              "lvl": 4
+            },
+            {
+              "id": "leech",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "volcanic",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "onabsorb",
+              "lvl": 3
+            },
+            {
+              "id": "sheath",
+              "lvl": 3
+            },
+            {
+              "id": "stain",
+              "lvl": 5
+            },
+            {
+              "id": "heavyweight",
+              "lvl": 4
+            }
+          ]
+        }
+      ],
+      "taken": {
+        "surgedamage": true,
+        "form_shieldrush": true,
+        "form_arc": true,
+        "freeentry": true,
+        "entryspeed": true,
+        "shield_bash": true,
+        "surgegrowth": true,
+        "surgewide": true,
+        "shield_charge": true,
+        "form_volcanic": true,
+        "fastabsorb": true,
+        "form_inkrain": true,
+        "widetrail": true,
+        "shield_ink": true,
+        "wideabsorb": true,
+        "inkrefund": true,
+        "fountain": true,
+        "inkarmor": true,
+        "inkmaster": true,
+        "reflecthoming": true,
+        "inkpower": true,
+        "surgeslow": true,
+        "shield_reflect": true,
+        "fastdive": true,
+        "longbreath": true,
+        "clearbullets": true,
+        "lightspeed": true,
+        "inksaver": true,
+        "decoy": true,
+        "stumblewrite": true,
+        "ambush": true,
+        "paperpass": true,
+        "surgeprojectiles": true,
+        "gaincap": true,
+        "surgeseed": true,
+        "divepaint": true
+      },
+      "passives": {
+        "dmgMul": 0.92,
+        "cdMul": 0.88,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 160,
+      "state": "play",
+      "pickSummary": {
+        "count": 144
+      }
+    }
+  ],
+  "summary": {
+    "runs": [
+      {
+        "character": "summon",
+        "seed": 20261130,
+        "tier": "basic",
+        "outcome": "dead",
+        "page": 1,
+        "level": 2,
+        "minutes": 0.476,
+        "kills": 31,
+        "hp": 0,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": {
+          "kind": "enemy",
+          "source": "小人潮",
+          "damage": 11,
+          "hpLost": 9,
+          "time": 28.567,
+          "page": 1
+        },
+        "topDamage": [
+          [
+            "icespear",
+            795.825
+          ],
+          [
+            "other",
+            618.636
+          ],
+          [
+            "surge",
+            438.671
+          ]
+        ],
+        "actives": [
+          {
+            "id": "icespear",
+            "lvl": 1,
+            "supports": []
+          }
+        ]
+      },
+      {
+        "character": "summon",
+        "seed": 20262127,
+        "tier": "basic",
+        "outcome": "dead",
+        "page": 1,
+        "level": 2,
+        "minutes": 0.503,
+        "kills": 32,
+        "hp": 0,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": {
+          "kind": "enemy",
+          "source": "火柴人",
+          "damage": 15,
+          "hpLost": 7,
+          "time": 30.167,
+          "page": 1
+        },
+        "topDamage": [
+          [
+            "icespear",
+            1097.194
+          ],
+          [
+            "other",
+            682.487
+          ],
+          [
+            "surge",
+            241.504
+          ]
+        ],
+        "actives": [
+          {
+            "id": "icespear",
+            "lvl": 2,
+            "supports": []
+          }
+        ]
+      },
+      {
+        "character": "colors",
+        "seed": 20261167,
+        "tier": "basic",
+        "outcome": "dead",
+        "page": 1,
+        "level": 8,
+        "minutes": 1.139,
+        "kills": 176,
+        "hp": 0,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": {
+          "kind": "bullet",
+          "source": "铅笔投手",
+          "damage": 12,
+          "hpLost": 6,
+          "time": 68.333,
+          "page": 1
+        },
+        "topDamage": [
+          [
+            "other",
+            14268.171
+          ],
+          [
+            "arc",
+            3462.277
+          ],
+          [
+            "surge",
+            1833.554
+          ],
+          [
+            "boomerang",
+            744.614
+          ]
+        ],
+        "actives": [
+          {
+            "id": "arc",
+            "lvl": 3,
+            "supports": [
+              {
+                "id": "saturate",
+                "lvl": 1
+              },
+              {
+                "id": "onabsorb",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "boomerang",
+            "lvl": 2,
+            "supports": []
+          }
+        ]
+      },
+      {
+        "character": "colors",
+        "seed": 20262164,
+        "tier": "basic",
+        "outcome": "stalled",
+        "page": 9,
+        "level": 90,
+        "minutes": 29.099,
+        "kills": 1990,
+        "hp": 120,
+        "bosses": 8,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "surge",
+            3529726.261
+          ],
+          [
+            "arc",
+            2550145.725
+          ],
+          [
+            "other",
+            2180006.234
+          ],
+          [
+            "spinlance",
+            774806.406
+          ]
+        ],
+        "actives": [
+          {
+            "id": "arc",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "areadeath",
+                "lvl": 2
+              },
+              {
+                "id": "areastack",
+                "lvl": 1
+              },
+              {
+                "id": "areaspikes",
+                "lvl": 2
+              },
+              {
+                "id": "saturate",
+                "lvl": 3
+              }
+            ]
+          },
+          {
+            "id": "arrowfocus",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "swift",
+                "lvl": 2
+              },
+              {
+                "id": "sharpen",
+                "lvl": 3
+              },
+              {
+                "id": "thunderchain",
+                "lvl": 1
+              },
+              {
+                "id": "heavynib",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "spinlance",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "wide",
+                "lvl": 1
+              },
+              {
+                "id": "icedmg",
+                "lvl": 2
+              },
+              {
+                "id": "areagravity",
+                "lvl": 1
+              },
+              {
+                "id": "sheath",
+                "lvl": 4
+              }
+            ]
+          },
+          {
+            "id": "boomerang",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "unleash",
+                "lvl": 4
+              },
+              {
+                "id": "brutal",
+                "lvl": 2
+              },
+              {
+                "id": "oncrit",
+                "lvl": 1
+              },
+              {
+                "id": "onkill",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "character": "summon",
+        "seed": 20266130,
+        "tier": "high",
+        "outcome": "stalled",
+        "page": 6,
+        "level": 60,
+        "minutes": 39.637,
+        "kills": 1329,
+        "hp": 100,
+        "bosses": 5,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "absorb",
+            1631886.993
+          ],
+          [
+            "icespear",
+            1295889.885
+          ],
+          [
+            "inkgrenade",
+            769199.449
+          ],
+          [
+            "surge",
+            333792.811
+          ]
+        ],
+        "actives": [
+          {
+            "id": "icespear",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "sharpen",
+                "lvl": 1
+              },
+              {
+                "id": "dot",
+                "lvl": 3
+              },
+              {
+                "id": "blast",
+                "lvl": 2
+              },
+              {
+                "id": "projreturn",
+                "lvl": 2
+              }
+            ]
+          },
+          {
+            "id": "vortex",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "rapid",
+                "lvl": 1
+              },
+              {
+                "id": "swift",
+                "lvl": 1
+              },
+              {
+                "id": "dur",
+                "lvl": 1
+              },
+              {
+                "id": "strikecrowd",
+                "lvl": 2
+              }
+            ]
+          },
+          {
+            "id": "doommark",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "heavyweight",
+                "lvl": 1
+              },
+              {
+                "id": "thundernet",
+                "lvl": 1
+              },
+              {
+                "id": "thundercrit",
+                "lvl": 1
+              },
+              {
+                "id": "onkill",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "inkgrenade",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "saturate",
+                "lvl": 2
+              },
+              {
+                "id": "fireblast",
+                "lvl": 2
+              },
+              {
+                "id": "fireburn",
+                "lvl": 1
+              },
+              {
+                "id": "firespark",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "character": "summon",
+        "seed": 20267127,
+        "tier": "high",
+        "outcome": "timeout",
+        "page": 1,
+        "level": 4,
+        "minutes": 60.001,
+        "kills": 1028,
+        "hp": 100,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "ruler",
+            338931.839
+          ],
+          [
+            "absorb",
+            330490.101
+          ],
+          [
+            "icespear",
+            231263.067
+          ],
+          [
+            "other",
+            194716.99
+          ]
+        ],
+        "actives": [
+          {
+            "id": "icespear",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "oncrit",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "ruler",
+            "lvl": 1,
+            "supports": []
+          }
+        ]
+      },
+      {
+        "character": "colors",
+        "seed": 20266167,
+        "tier": "high",
+        "outcome": "dead",
+        "page": 1,
+        "level": 10,
+        "minutes": 1.458,
+        "kills": 234,
+        "hp": 0,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": {
+          "kind": "enemy",
+          "source": "乱线魔王",
+          "damage": 20,
+          "hpLost": 15,
+          "time": 87.467,
+          "page": 1
+        },
+        "topDamage": [
+          [
+            "other",
+            17881.719
+          ],
+          [
+            "arc",
+            12122.674
+          ],
+          [
+            "surge",
+            2642.025
+          ]
+        ],
+        "actives": [
+          {
+            "id": "arc",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "swift",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "character": "colors",
+        "seed": 20267164,
+        "tier": "high",
+        "outcome": "timeout",
+        "page": 15,
+        "level": 145,
+        "minutes": 60.001,
+        "kills": 3507,
+        "hp": 100,
+        "bosses": 14,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "arc",
+            29449529.757
+          ],
+          [
+            "other",
+            9229486.109
+          ],
+          [
+            "volcanic",
+            6975036.156
+          ],
+          [
+            "inkrain",
+            6445997.529
+          ]
+        ],
+        "actives": [
+          {
+            "id": "arc",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "onkill",
+                "lvl": 5
+              },
+              {
+                "id": "unleash",
+                "lvl": 3
+              },
+              {
+                "id": "chain",
+                "lvl": 5
+              },
+              {
+                "id": "areaouter",
+                "lvl": 5
+              }
+            ]
+          },
+          {
+            "id": "inkrain",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "saturate",
+                "lvl": 5
+              },
+              {
+                "id": "dot",
+                "lvl": 5
+              },
+              {
+                "id": "firecrit",
+                "lvl": 5
+              },
+              {
+                "id": "areastack",
+                "lvl": 3
+              }
+            ]
+          },
+          {
+            "id": "shieldrush",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "strikeexecute",
+                "lvl": 5
+              },
+              {
+                "id": "physvuln",
+                "lvl": 3
+              },
+              {
+                "id": "swift",
+                "lvl": 4
+              },
+              {
+                "id": "leech",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "volcanic",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "onabsorb",
+                "lvl": 3
+              },
+              {
+                "id": "sheath",
+                "lvl": 3
+              },
+              {
+                "id": "stain",
+                "lvl": 5
+              },
+              {
+                "id": "heavyweight",
+                "lvl": 4
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "medianDps": {
+      "1": null,
+      "5": null
+    }
+  }
+}

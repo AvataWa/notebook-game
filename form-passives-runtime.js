@@ -53,6 +53,7 @@
   const distSeg = (p, a, b) => pointSegDist(p, a, b);
   function hitCircle(x, y, radius, damage, c, skill) {
     const cc = Object.assign({}, c, { hadesSkill: skill });
+    addSkillInkDisk(x, y, radius, cc, 0.3);
     for (const e of enemies) if (!e.dead && Math.hypot(e.x - x, e.y - y) < radius + e.r) areaHit(e, damage, cc, x, y, radius, Math.hypot(e.x - x, e.y - y));
     novas.push({ x, y, t: 0.28, max: radius, col: c.col, c: cc });
   }
@@ -97,7 +98,11 @@
     }
     if (a.id === 'arc') {
       const first = lightnings.length, result = baseFireSkill(a, c);
-      for (let i = first; i < lightnings.length; i++) { const l = lightnings[i]; cap(S.wires, { x1: l.x1, y1: l.y1, x2: l.x2, y2: l.y2, t: 1.2, c, damage: 8 * c.dmg, next: Object.create(null) }, 48); }
+      for (let i = first; i < lightnings.length; i++) {
+        const l = lightnings[i];
+        cap(S.wires, { x1: l.x1, y1: l.y1, x2: l.x2, y2: l.y2, t: 1.2, c, damage: 8 * c.dmg, next: Object.create(null) }, 48);
+        addSkillInkLine(l.x1, l.y1, l.x2, l.y2, 9, c, 0.3);
+      }
       return result;
     }
     if (a.id === 'spark') {
@@ -129,9 +134,7 @@
       cap(S.sweeps, { t: 0.34, total: 0.34, angle, c, damage: 7 * c.dmg, hit: Object.create(null) }, 12); return true;
     }
     if (a.id === 'icespear') {
-      let best = null, priority = -1, far = -1;
-      for (const e of enemies) { if (e.dead) continue; const d = (e.x - px) ** 2 + (e.y - py) ** 2, p = e.boss ? 2 : (e.elite ? 1 : 0);
-        if (d < 620 ** 2 && (p > priority || p === priority && d > far)) { best = e; priority = p; far = d; } }
+      const best = baseTarget(620);
       if (!best) return false;
       const base = Math.atan2(best.y - py, best.x - px), n = 3 + c.count;
       for (let i = 0; i < n; i++) fireBullet(px, py - 10, base + (i - (n - 1) / 2) * 0.14, 460 * c.proj,
@@ -267,7 +270,9 @@
     }
     for (const m of S.mines) {
       m.t -= dt;
-      if (m.state === 'fly') { m.x += m.vx * dt; m.y += m.vy * dt; const hit = enemies.find(e => !e.dead && Math.hypot(e.x - m.x, e.y - m.y) < e.r + 10);
+      if (m.state === 'fly') { m.x += m.vx * dt; m.y += m.vy * dt;
+        addLinkedTrail(m, m.x, m.y, m.c.col, false, 10 / 0.78, 0.55, 16, 'inkX', 'inkY', 'inkS');
+        const hit = enemies.find(e => !e.dead && Math.hypot(e.x - m.x, e.y - m.y) < e.r + 10);
         if (hit || m.x < WORLD_L + 8 || m.x > WORLD_R - 8 || m.y < WORLD_T + 8 || m.y > WORLD_B - 8) { m.state = 'arm'; m.arm = 0.6; m.vx = m.vy = 0; } }
       else { m.arm -= dt; if (m.arm <= 0) { const near = enemies.some(e => !e.dead && Math.hypot(e.x - m.x, e.y - m.y) < e.r + 62 * m.c.rad); if (near) { hitCircle(m.x, m.y, 62 * m.c.rad, m.damage * 1.5, m.c, 'spark'); m.t = 0; } } }
       if (m.t <= 0 && m.state !== 'done') { hitCircle(m.x, m.y, 52 * m.c.rad, m.damage, m.c, 'spark'); m.state = 'done'; }
@@ -279,6 +284,8 @@
       p.t -= dt; p.tick -= dt;
       if (p.kind === 'brand') for (let i = 0; i < p.points.length; i++) if (p.points[i].dead) { const n = nearest(p.points[i].x, p.points[i].y, 220); if (n) p.points[i] = n; }
       if (p.tick <= 0) { p.tick = p.kind === 'brand' ? 0.7 / (1 + (p.c.retick || 0)) : 0.35;
+        for (let i = 0; i < p.points.length; i++) { const a = p.points[i], b = p.points[(i + 1) % p.points.length];
+          addSkillInkLine(a.x, a.y, b.x, b.y, 10, p.c, 0.3); }
         for (const e of enemies) { if (e.dead || (p.next[e.id] || 0) > gameTime) continue; let touched = false;
           for (let i = 0; i < p.points.length; i++) { const a = p.points[i], b = p.points[(i + 1) % p.points.length]; if (distSeg(e, a, b) < e.r + 10) touched = true; }
           if (p.kind === 'brand' && p.points.includes(e)) touched = true;
@@ -286,10 +293,14 @@
     }
     S.polys = S.polys.filter(p => p.t > 0 && p.points.some(e => !e.dead));
     for (const s of S.sweeps) { s.t -= dt; s.angle += dt * 5.2; const radius = BATTLE.skills.closeRadius * s.c.rad;
+      s.inkT = (s.inkT || 0) - dt;
+      if (s.inkT <= 0) { s.inkT = 0.06; addSkillInkSector(player.x, player.y, radius, s.angle, Math.PI / 3, s.c, 0.2); }
       for (const e of enemies) { if (e.dead || s.hit[e.id]) continue; const dx = e.x - player.x, dy = e.y - player.y, d = Math.hypot(dx, dy), da = Math.atan2(Math.sin(Math.atan2(dy, dx) - s.angle), Math.cos(Math.atan2(dy, dx) - s.angle));
         if (d < radius + e.r && Math.abs(da) < Math.PI / 3) { s.hit[e.id] = true; areaHit(e, s.damage, s.c, player.x, player.y); } } }
     S.sweeps = S.sweeps.filter(s => s.t > 0);
     for (const w of S.waves) { w.t -= dt; const p = 1 - w.t / w.total; if (p < 0.38) continue; const r = w.r * (1 - (p - 0.38) / 0.62);
+      w.inkT = (w.inkT || 0) - dt;
+      if (w.inkT <= 0) { w.inkT = 0.06; addSkillInkRing(w.x, w.y, r + 22, Math.max(0, r - 22), w.c, 0.2); }
       for (const e of enemies) if (!e.dead && !w.hit[e.id] && Math.abs(Math.hypot(e.x - w.x, e.y - w.y) - r) < e.r + 22) { w.hit[e.id] = true; e.slowT = Math.max(e.slowT || 0, 1.5); areaHit(e, w.damage, w.c, w.x, w.y); } }
     S.waves = S.waves.filter(w => w.t > 0);
     for (const c of S.cones) c.t -= dt; S.cones = S.cones.filter(c => c.t > 0);

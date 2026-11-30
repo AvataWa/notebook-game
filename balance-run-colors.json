@@ -1,0 +1,687 @@
+{
+  "meta": {
+    "started": "2026-11-30T09:05:55.836Z",
+    "baseSeed": 20261130,
+    "dt": 0.033,
+    "mode": "runs",
+    "assumptions": "角色局外 Lv1；无天赋、无局外装备；正式战斗公式；固定随机种子。机器人数值不代表真人胜率。",
+    "note": "木桩为隔离生存的 45 秒单体测试；完整局不使用锁血或增伤。"
+  },
+  "smoke": [],
+  "dps": [],
+  "buildDps": [],
+  "groupDps": [],
+  "runs": [
+    {
+      "character": "colors",
+      "seed": 20261130,
+      "tier": "basic",
+      "outcome": "dead",
+      "time": 77.467,
+      "level": 8,
+      "page": 1,
+      "kills": 185,
+      "hp": 0,
+      "maxhp": 100,
+      "damage": {
+        "other": 16319.064,
+        "arc": 3592.687,
+        "surge": 1971.569,
+        "ruler": 871.902
+      },
+      "bosses": [],
+      "hitsTaken": 11,
+      "hpLost": 130,
+      "damageByKind": {
+        "enemy": 31,
+        "bullet": 99
+      },
+      "lastHit": {
+        "kind": "bullet",
+        "source": "铅笔投手",
+        "damage": 12,
+        "hpLost": 3,
+        "time": 77.467,
+        "page": 1
+      },
+      "death": {
+        "kind": "bullet",
+        "source": "铅笔投手",
+        "damage": 12,
+        "hpLost": 3,
+        "time": 77.467,
+        "page": 1
+      },
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "actives": [
+        {
+          "id": "arc",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "thunderchain",
+              "lvl": 1
+            },
+            {
+              "id": "swift",
+              "lvl": 1
+            },
+            {
+              "id": "unleash",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "ruler",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "oncrit",
+              "lvl": 1
+            },
+            {
+              "id": "physburst",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {},
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 14,
+      "state": "over",
+      "pickSummary": {
+        "count": 7
+      }
+    },
+    {
+      "character": "colors",
+      "seed": 20262127,
+      "tier": "basic",
+      "outcome": "dead",
+      "time": 95.067,
+      "level": 10,
+      "page": 1,
+      "kills": 239,
+      "hp": 0,
+      "maxhp": 100,
+      "damage": {
+        "other": 16372.005,
+        "arc": 5880.425,
+        "heatrail": 2256.901,
+        "arrowfocus": 1992.166,
+        "surge": 947.336
+      },
+      "bosses": [],
+      "hitsTaken": 13,
+      "hpLost": 190,
+      "damageByKind": {
+        "bullet": 108,
+        "enemy": 82
+      },
+      "lastHit": {
+        "kind": "enemy",
+        "source": "乱线魔王",
+        "damage": 20,
+        "hpLost": 7,
+        "time": 95.067,
+        "page": 1
+      },
+      "death": {
+        "kind": "enemy",
+        "source": "乱线魔王",
+        "damage": 20,
+        "hpLost": 7,
+        "time": 95.067,
+        "page": 1
+      },
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "currentBoss": {
+        "id": 258,
+        "stage": 1,
+        "name": "乱线魔王",
+        "hp": 13860,
+        "start": 88.567,
+        "startLevel": 10,
+        "startDamage": 26009.834,
+        "elapsed": 6.5,
+        "remainingHp": 12421,
+        "remainingRatio": 0.896
+      },
+      "actives": [
+        {
+          "id": "arc",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "unleash",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "arrowfocus",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "swift",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "heatrail",
+          "lvl": 1,
+          "supports": []
+        }
+      ],
+      "taken": {
+        "form_arc": true,
+        "focus_redirect": true
+      },
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 1,
+      "state": "over",
+      "pickSummary": {
+        "count": 9
+      }
+    },
+    {
+      "character": "colors",
+      "seed": 20266130,
+      "tier": "high",
+      "outcome": "dead",
+      "time": 94.467,
+      "level": 10,
+      "page": 1,
+      "kills": 235,
+      "hp": 0,
+      "maxhp": 100,
+      "damage": {
+        "other": 19104.982,
+        "arc": 4766.65,
+        "surge": 3813.463,
+        "cola": 681.755,
+        "candle": 239.308
+      },
+      "bosses": [],
+      "hitsTaken": 11,
+      "hpLost": 160,
+      "damageByKind": {
+        "bullet": 84,
+        "enemy": 76
+      },
+      "lastHit": {
+        "kind": "enemy",
+        "source": "乱线魔王",
+        "damage": 32,
+        "hpLost": 1,
+        "time": 94.467,
+        "page": 1
+      },
+      "death": {
+        "kind": "enemy",
+        "source": "乱线魔王",
+        "damage": 32,
+        "hpLost": 1,
+        "time": 94.467,
+        "page": 1
+      },
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "currentBoss": {
+        "id": 250,
+        "stage": 1,
+        "name": "乱线魔王",
+        "hp": 13860,
+        "start": 86.633,
+        "startLevel": 10,
+        "startDamage": 26817.378,
+        "elapsed": 7.833,
+        "remainingHp": 12071.22,
+        "remainingRatio": 0.871
+      },
+      "actives": [
+        {
+          "id": "arc",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "onkill",
+              "lvl": 1
+            },
+            {
+              "id": "thunderdmg",
+              "lvl": 1
+            },
+            {
+              "id": "thundercrit",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "cola",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "stain",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "candle",
+          "lvl": 1,
+          "supports": []
+        }
+      ],
+      "taken": {
+        "surgewide": true
+      },
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 1,
+      "state": "over",
+      "pickSummary": {
+        "count": 9
+      }
+    },
+    {
+      "character": "colors",
+      "seed": 20267127,
+      "tier": "high",
+      "outcome": "dead",
+      "time": 72.7,
+      "level": 7,
+      "page": 1,
+      "kills": 158,
+      "hp": 0,
+      "maxhp": 100,
+      "damage": {
+        "other": 14570.99,
+        "arc": 2257.861,
+        "surge": 846.916,
+        "spinlance": 478.655
+      },
+      "bosses": [],
+      "hitsTaken": 12,
+      "hpLost": 150,
+      "damageByKind": {
+        "enemy": 41,
+        "bullet": 109
+      },
+      "lastHit": {
+        "kind": "bullet",
+        "source": "铅笔投手",
+        "damage": 12,
+        "hpLost": 1,
+        "time": 72.7,
+        "page": 1
+      },
+      "death": {
+        "kind": "bullet",
+        "source": "铅笔投手",
+        "damage": 12,
+        "hpLost": 1,
+        "time": 72.7,
+        "page": 1
+      },
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "actives": [
+        {
+          "id": "arc",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "swift",
+              "lvl": 1
+            },
+            {
+              "id": "areagravity",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "spinlance",
+          "lvl": 1,
+          "supports": []
+        }
+      ],
+      "taken": {
+        "surgedamage": true
+      },
+      "passives": {
+        "dmgMul": 1,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 18,
+      "state": "over",
+      "pickSummary": {
+        "count": 6
+      }
+    }
+  ],
+  "summary": {
+    "runs": [
+      {
+        "character": "colors",
+        "seed": 20261130,
+        "tier": "basic",
+        "outcome": "dead",
+        "page": 1,
+        "level": 8,
+        "minutes": 1.291,
+        "kills": 185,
+        "hp": 0,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": {
+          "kind": "bullet",
+          "source": "铅笔投手",
+          "damage": 12,
+          "hpLost": 3,
+          "time": 77.467,
+          "page": 1
+        },
+        "topDamage": [
+          [
+            "other",
+            16319.064
+          ],
+          [
+            "arc",
+            3592.687
+          ],
+          [
+            "surge",
+            1971.569
+          ],
+          [
+            "ruler",
+            871.902
+          ]
+        ],
+        "actives": [
+          {
+            "id": "arc",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "thunderchain",
+                "lvl": 1
+              },
+              {
+                "id": "swift",
+                "lvl": 1
+              },
+              {
+                "id": "unleash",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "ruler",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "oncrit",
+                "lvl": 1
+              },
+              {
+                "id": "physburst",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "character": "colors",
+        "seed": 20262127,
+        "tier": "basic",
+        "outcome": "dead",
+        "page": 1,
+        "level": 10,
+        "minutes": 1.584,
+        "kills": 239,
+        "hp": 0,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": {
+          "kind": "enemy",
+          "source": "乱线魔王",
+          "damage": 20,
+          "hpLost": 7,
+          "time": 95.067,
+          "page": 1
+        },
+        "topDamage": [
+          [
+            "other",
+            16372.005
+          ],
+          [
+            "arc",
+            5880.425
+          ],
+          [
+            "heatrail",
+            2256.901
+          ],
+          [
+            "arrowfocus",
+            1992.166
+          ]
+        ],
+        "actives": [
+          {
+            "id": "arc",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "unleash",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "arrowfocus",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "swift",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "heatrail",
+            "lvl": 1,
+            "supports": []
+          }
+        ]
+      },
+      {
+        "character": "colors",
+        "seed": 20266130,
+        "tier": "high",
+        "outcome": "dead",
+        "page": 1,
+        "level": 10,
+        "minutes": 1.574,
+        "kills": 235,
+        "hp": 0,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": {
+          "kind": "enemy",
+          "source": "乱线魔王",
+          "damage": 32,
+          "hpLost": 1,
+          "time": 94.467,
+          "page": 1
+        },
+        "topDamage": [
+          [
+            "other",
+            19104.982
+          ],
+          [
+            "arc",
+            4766.65
+          ],
+          [
+            "surge",
+            3813.463
+          ],
+          [
+            "cola",
+            681.755
+          ]
+        ],
+        "actives": [
+          {
+            "id": "arc",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "onkill",
+                "lvl": 1
+              },
+              {
+                "id": "thunderdmg",
+                "lvl": 1
+              },
+              {
+                "id": "thundercrit",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "cola",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "stain",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "candle",
+            "lvl": 1,
+            "supports": []
+          }
+        ]
+      },
+      {
+        "character": "colors",
+        "seed": 20267127,
+        "tier": "high",
+        "outcome": "dead",
+        "page": 1,
+        "level": 7,
+        "minutes": 1.212,
+        "kills": 158,
+        "hp": 0,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": {
+          "kind": "bullet",
+          "source": "铅笔投手",
+          "damage": 12,
+          "hpLost": 1,
+          "time": 72.7,
+          "page": 1
+        },
+        "topDamage": [
+          [
+            "other",
+            14570.99
+          ],
+          [
+            "arc",
+            2257.861
+          ],
+          [
+            "surge",
+            846.916
+          ],
+          [
+            "spinlance",
+            478.655
+          ]
+        ],
+        "actives": [
+          {
+            "id": "arc",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "swift",
+                "lvl": 1
+              },
+              {
+                "id": "areagravity",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "spinlance",
+            "lvl": 1,
+            "supports": []
+          }
+        ]
+      }
+    ],
+    "medianDps": {
+      "1": null,
+      "5": null
+    }
+  }
+}

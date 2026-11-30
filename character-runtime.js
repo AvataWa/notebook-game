@@ -514,7 +514,7 @@
   function colorExtraHit(e, damage, color) {
     if (!e || e.dead || !(damage > 0)) return;
     const kbx = e.kbx, kby = e.kby;
-    hurtEnemy(e, damage, 0, e.x, e.y, 0, -1, 0, color, true, 'other');
+    hurtEnemy(e, damage, 0, e.x, e.y, 0, -1, 0, color, true, 'colorSword');
     e.kbx = kbx; e.kby = kby; // 背剑副击不覆盖主斩的击退。
   }
   function onColorHit(skillId, e, damage, castId) {
@@ -591,7 +591,7 @@
     const a = stage === 3 ? aim + 0.72 : angle + (stage === 2 ? 0.3 : 0);
     S.colorSlashes.push({ x: e.x, y: e.y, a, length: e.r * 2 + 58, t: 0.28, total: 0.32,
       colors: count ? colors : ['none'] });
-    hurtEnemy(e, damage, 0, player.x, player.y, 0, -1, 0, count ? PURPLE : INK, false, 'other');
+    hurtEnemy(e, damage, 0, player.x, player.y, 0, -1, 0, count ? PURPLE : INK, false, 'colorSlash');
     if (colors.includes('phys')) {
       e.kbx *= 1.8; e.kby *= 1.8;
       S.colorFx.push({ kind: 'phys', x: e.x, y: e.y, t: 0.24, total: 0.24 });
@@ -781,7 +781,7 @@
           }
           if (!next) break;
           chained.add(next); lightnings.push({ x1: x, y1: y, x2: next.x, y2: next.y, t: 0.22, delay: 0, prog: 0, tgt: next, dmg: 0, c: { col: ATTR_COLOR.thunder }, col: ATTR_COLOR.thunder, colorOnly: true });
-          hurtEnemy(next, 30 * power / COLOR_SURGE_HITS, 0, x, y, 0, -1, 0, ATTR_COLOR.thunder, true, 'other');
+          hurtEnemy(next, 30 * power / COLOR_SURGE_HITS, 0, x, y, 0, -1, 0, ATTR_COLOR.thunder, true, 'surgeThunder');
         }
       }
     } finally { inkSurgePainting = false; }

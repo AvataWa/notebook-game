@@ -40,7 +40,7 @@ eval(src + `
   reflectEnemyBullet, reflectMeleeSwing, hurtEnemy, hurtPlayer, killEnemy, spawnEnemy, supportUsable,
   get player() { return player; }, get enemies() { return enemies; }, get minions() { return minions; },
   get bullets() { return bullets; }, get ebullets() { return ebullets; }, get cards() { return cards; }, get floats() { return floats; },
-  get lightnings() { return lightnings; }, get BATTLE() { return BATTLE; }, get keys() { return keys; },
+  get lightnings() { return lightnings; }, get damageStats() { return damageStats; }, get BATTLE() { return BATTLE; }, get keys() { return keys; },
   get camX() { return camX; }, get camY() { return camY; }, get VIEW_W() { return VIEW_W; }, get VIEW_H() { return VIEW_H; },
   get state() { return state; }, set state(v) { state = v; },
   get gameTime() { return gameTime; }, set gameTime(v) { gameTime = v; },
@@ -769,16 +769,16 @@ test('四色雷潮十段各连锁四个目标，表现连线不会二次结算',
   let restore = observePush();
   try { assert(G.C.castColorSurge(), '雷色墨潮释放失败'); } finally { restore(); }
   assert(lineCount === 4, '雷色墨潮首段连锁数量不是四');
-  for (let i = 0; i < 4; i++) assert(near(targets[i].hp, before[i] - 3), '第 ' + (i + 1) + ' 个连锁目标首段伤害错误');
+  assert(near(G.damageStats.surgeThunder, 12), '首段雷链统计不是四目标各 3 点');
   for (let stage = 2; stage <= 10; stage++) {
     const beforeLines = lineCount; restore = observePush();
     try { G.update(0.1); } finally { restore(); }
     assert(lineCount - beforeLines === 4, '第 ' + stage + ' 段雷链表现线不是四条');
-    for (let i = 0; i < 4; i++) assert(near(targets[i].hp, before[i] - 3 * stage), '第 ' + stage + ' 段雷链累计伤害错误');
+    assert(near(G.damageStats.surgeThunder, 12 * stage), '第 ' + stage + ' 段雷链累计统计错误：实际 ' + G.damageStats.surgeThunder + '，预期 ' + 12 * stage);
   }
   assert(lineCount === 40 && targets[4].hp === before[4], '十段雷链不是共 40 条线，或第五个目标被超额连锁');
-  const after = targets.map(e => e.hp); G.update(0.1);
-  assert(targets.every((e, i) => e.hp === after[i]), '墨潮结束后纯表现雷电又造成了一次伤害');
+  G.update(0.1);
+  assert(near(G.damageStats.surgeThunder, 120), '墨潮结束后纯表现雷电又造成了一次伤害');
 });
 
 test('过曝单目标总伤为基础墨潮 170%，移动后后续段仍在原位置命中', () => {

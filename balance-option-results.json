@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "started": "2026-11-30T09:15:32.169Z",
+    "baseSeed": 20261130,
+    "dt": 0.033,
+    "mode": "options",
+    "assumptions": "角色局外 Lv1；无天赋、无局外装备；正式战斗公式；固定随机种子。机器人数值不代表真人胜率。",
+    "note": "木桩为隔离生存的 45 秒单体测试；完整局不使用锁血或增伤。"
+  },
+  "smoke": [],
+  "dps": [],
+  "buildDps": [],
+  "groupDps": [],
+  "bossCurve": [],
+  "optionSim": [
+    {
+      "scenario": "one",
+      "samples": 5000,
+      "counts": {
+        "support": 6484,
+        "active": 1863,
+        "opaffix": 4221,
+        "active+": 123,
+        "heal": 1487,
+        "passive": 822
+      },
+      "roundsWithActivePlus": 123,
+      "cardSlots": 15000,
+      "activePlusRoundRate": 0.025,
+      "activePlusCardRate": 0.008
+    },
+    {
+      "scenario": "four",
+      "samples": 5000,
+      "counts": {
+        "support": 9392,
+        "opaffix": 2618,
+        "passive": 683,
+        "active": 625,
+        "heal": 1524,
+        "active+": 158
+      },
+      "roundsWithActivePlus": 158,
+      "cardSlots": 15000,
+      "activePlusRoundRate": 0.032,
+      "activePlusCardRate": 0.011
+    },
+    {
+      "scenario": "fourFull",
+      "samples": 5000,
+      "counts": {
+        "support": 7092,
+        "opaffix": 3196,
+        "support+": 1368,
+        "passive": 845,
+        "heal": 1471,
+        "active": 811,
+        "active+": 217
+      },
+      "roundsWithActivePlus": 216,
+      "cardSlots": 15000,
+      "activePlusRoundRate": 0.043,
+      "activePlusCardRate": 0.014
+    }
+  ],
+  "runs": [],
+  "summary": {
+    "runs": [],
+    "medianDps": {
+      "1": null,
+      "5": null
+    }
+  }
+}

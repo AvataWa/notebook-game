@@ -174,7 +174,7 @@ const SKILL_DEFS = {
   boomerang:{ name: '回力橡皮擦', desc: '返程伤害 +35%；接回后返还本技能 35% 当前冷却' },
   vortex:   { name: '涂改带撕页', desc: '封住怪物所在区域，短暂延迟后整片撕起' },
   candle:   { name: '蜡烛头',     desc: '持续灼烧周围敌人，单圈伤害提升' },
-  icespear: { name: '冰锥图钉',   desc: '优先 Boss/精英；对减速目标伤害 +25%' },
+  icespear: { name: '冰锥图钉',   desc: '自动射向最近敌人；对减速目标伤害 +25%' },
   inkrain:  { name: '毒墨雨',     desc: '召唤数片毒墨云，持续淋伤下方敌人' },
   ruler:    { name: '裂地直尺',   desc: '直尺劈落，地刺成排刺出并余震' },
   chalk:    { name: '流星粉笔头', desc: '0.45 秒快速落下，末段修正落点并砸出大坑' },
@@ -655,7 +655,7 @@ function inkGridBounds(x1, y1, x2, y2, r) {
     y1: Math.min(INK_GH - 1, Math.floor((Math.max(y1, y2) + r - WORLD_T) / INK_CELL))
   };
 }
-function paintInkSegment(x1, y1, x2, y2, r, amount, col, hostile, trail, sourceId, pathCharge = false) {
+function paintInkSegment(x1, y1, x2, y2, r, amount, col, hostile, trail, sourceId, pathCharge = false, contains = null) {
   if (amount <= 0 || r <= 0) return 0;
   const b = inkGridBounds(x1, y1, x2, y2, r), dx = x2 - x1, dy = y2 - y1;
   const len2 = dx * dx + dy * dy, r2 = r * r, nextOwner = hostile ? 2 : 1;
@@ -679,7 +679,7 @@ function paintInkSegment(x1, y1, x2, y2, r, amount, col, hostile, trail, sourceI
       let t = len2 > 1e-8 ? ((wx - x1) * dx + (wy - y1) * dy) / len2 : 0;
       t = Math.max(0, Math.min(1, t));
       const ddx = wx - (x1 + dx * t), ddy = wy - (y1 + dy * t);
-      if (ddx * ddx + ddy * ddy > r2) continue;
+      if (ddx * ddx + ddy * ddy > r2 || (contains && !contains(wx, wy))) continue;
       cells++;
       const i = gy * INK_GW + gx, previous = inkOwner[i];
       if (previous === 0) { inkPaintedCount++; fresh++; }
@@ -795,6 +795,20 @@ const keys = {};
 const joy = { active: false, id: -1, bx: JOY_HOME.x, by: JOY_HOME.y, dx: 0, dy: 0 };
 
 let pendingEquipment = null, diveDecoys = [], absorbShatters = [];
+function terrainOn() { return typeof TerrainRuntime !== 'undefined' && TerrainRuntime.active(); }
+function resetTerrain() {
+  if (typeof TerrainRuntime === 'undefined') return;
+  TerrainRuntime.configure({
+    world: { left: WORLD_L, top: WORLD_T, right: WORLD_R, bottom: WORLD_B, width: WORLD_W, height: WORLD_H },
+    stage: 1,
+    ownInk: (x, y, r) => inkCircleHas(x, y, r, false)
+  });
+}
+function terrainSafe(entity, reference) {
+  if (!terrainOn()) return;
+  const safe = TerrainRuntime.findSafe(entity.x, entity.y, entity.r, reference || null);
+  if (safe) { entity.x = safe.x; entity.y = safe.y; }
+}
 function resetGame() {
   state = 'start'; gameTime = 0; kills = 0; shakeT = 0; cycAng = 0; crumpleT = 0; hitStopT = 0; levelupDelayT = -1; finalRewardsPending = false;
   levelupPickAfter = 0; equipmentPickAfter = 0; damageStats = Object.create(null);
@@ -829,6 +843,9 @@ function resetGame() {
     equipGrowth: createEquipmentGrowth(),
     actives: []
   };
+  resetTerrain();
+  terrainSafe(player);
+  player.trailX = player.lastSeenX = player.x; player.trailY = player.lastSeenY = player.y;
   if (typeof CreatureGameRuntime !== 'undefined') CreatureGameRuntime.attachPlayer(player);
   buildStartCards();
   const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('skill') : null;
@@ -1024,8 +1041,11 @@ function updateShooter(e, dt) {
   if (d < d0.keepDist - 35) move = -1;
   else if (d > d0.keepDist + 55) move = 1;
   const moveScale = e.shotWindup > 0 ? 0.3 : 1;
-  e.x += dx / d * e.sp * move * moveScale * dt;
-  e.y += dy / d * e.sp * move * moveScale * dt;
+  if (move && terrainOn()) TerrainRuntime.navigate(e, tx, ty, e.sp * move * moveScale, dt);
+  else {
+    e.x += dx / d * e.sp * move * moveScale * dt;
+    e.y += dy / d * e.sp * move * moveScale * dt;
+  }
   e.walk += dt * (move ? 8 : 3);
   if (e.burstLeft > 0) {
     e.burstT -= dt;
@@ -1118,6 +1138,7 @@ function spawnEnemy(typeOverride, x, y) {
     vx: 0, vy: 0, kbx: 0, kby: 0
   };
   e.maxhp = e.hp; e.baseMaxHp = e.maxhp; e.baseR = e.r; e.baseDmg = e.dmg; e.ink = 0;
+  terrainSafe(e, player);
   initEnemyCombat(e, d0);
   e.inkCd = 1 + Math.random() * 1.5;
   e.trailX = e.x; e.trailY = e.y;
@@ -1173,6 +1194,7 @@ function spawnBoss(st) {
     breathCd: 3.5, meteorCd: 2, ringCd: 2, sumCd: 4, phase: 1
   };
   e.maxhp = e.hp; e.baseMaxHp = e.maxhp; e.baseR = e.r; e.baseDmg = e.dmg; e.ink = 0;
+  terrainSafe(e, player);
   if (e.stage === 1 && typeof BossHuntRuntime !== 'undefined') BossHuntRuntime.init(e);
   else if (e.stage === 2 && typeof BossTapeRuntime !== 'undefined') BossTapeRuntime.init(e);
   else if (typeof BossStandardRuntime !== 'undefined') BossStandardRuntime.init(e);
@@ -1189,6 +1211,7 @@ function summonMob(type, x, y) {
     walk: Math.random() * 6, hitCd: 0, flash: 0, squash: 0, dotT: 0, dotDps: 0, vx: 0, vy: 0, kbx: 0, kby: 0
   };
   e.maxhp = e.hp; e.baseMaxHp = e.maxhp; e.baseR = e.r; e.baseDmg = e.dmg; e.ink = 0;
+  terrainSafe(e, player);
   initEnemyCombat(e, d0);
   enemies.push(e);
   return e;
@@ -1205,7 +1228,9 @@ function spawnInkShade(skillId) {
 }
 function updateInkShade(e, dt) {
   const pa = Math.atan2(player.y - e.y, player.x - e.x);
-  e.x += Math.cos(pa) * e.sp * dt; e.y += Math.sin(pa) * e.sp * dt; e.walk += dt * 10;
+  if (terrainOn()) TerrainRuntime.navigate(e, player.x, player.y, e.sp, dt);
+  else { e.x += Math.cos(pa) * e.sp * dt; e.y += Math.sin(pa) * e.sp * dt; }
+  e.walk += dt * 10;
   e.shadeCd -= dt;
   if (e.shadeCd > 0) return;
   e.shadeCd = 2.6;
@@ -1342,6 +1367,20 @@ function killEnemy(e) {
   if (erases.length > 140) erases.shift();
 }
 let damageStats = Object.create(null);
+const DAMAGE_SOURCE_NAMES = Object.freeze({
+  surge: '墨潮', absorb: '吸墨／弹反', dive: '潜墨',
+  colorSlash: '采墨斩', colorSword: '背剑副击', surgeThunder: '墨潮·雷链',
+  ink: '技能墨迹', other: '其他'
+});
+function damageSourceName(id) {
+  return (SKILL_DEFS[id] && SKILL_DEFS[id].name) || DAMAGE_SOURCE_NAMES[id] || id;
+}
+function damageSourceColor(id) {
+  if (id === 'other' || id === 'ink') return GRAY;
+  if (id === 'colorSword') return PURPLE;
+  if (id === 'surgeThunder') return ATTR_COLOR.thunder;
+  return attrOf(id);
+}
 function recordSkillDamage(skillId, amount) {
   if (!(amount > 0)) return;
   const id = skillId || 'other';
@@ -1447,8 +1486,11 @@ function updateInkEater(e, dt) {
   if (!target) return false;
   const d = target.d || 1;
   const slowFactor = e.colorSlowT > 0 ? 0.4 : (e.slowT > 0 ? 0.5 : 1);
-  e.x += (target.x - e.x) / d * e.sp * slowFactor * dt;
-  e.y += (target.y - e.y) / d * e.sp * slowFactor * dt;
+  if (terrainOn()) TerrainRuntime.navigate(e, target.x, target.y, e.sp * slowFactor, dt);
+  else {
+    e.x += (target.x - e.x) / d * e.sp * slowFactor * dt;
+    e.y += (target.y - e.y) / d * e.sp * slowFactor * dt;
+  }
   e.walk += dt * 8;
   if (d < e.r + 12) {
     const amount = Math.min(consumeInkDisk(target.x, target.y, Math.max(12, e.r)), 60 - e.ink);
@@ -1564,6 +1606,8 @@ function exitDive() {
       }
     }
   }
+  // 墨迹可能在潜墨途中消退：退出时若仍在翘起纸内，移到最近的安全纸面。
+  if (terrainOn()) TerrainRuntime.ensureSurface(player);
 }
 function toggleDive() {
   if (state !== 'play') return false;
@@ -1887,9 +1931,9 @@ function updateInkStains(dt) {
   for (const e of enemies) {
     if (e.dead || !inkPulseAt(e.x, e.y, e.r + (pool ? 24 : 0))) continue;
     // 技能墨迹只有“有 / 无”，不再按浓度分档；移动与弹道路径仍不伤人
-    if (dot) hurtEnemy(e, 2, 0, e.x, e.y, 0, 0, 0, inkFriendlyColor, true);
+    if (dot) hurtEnemy(e, 2, 0, e.x, e.y, 0, 0, 0, inkFriendlyColor, true, 'ink');
     if (pool) {
-      hurtEnemy(e, 3, 0, e.x, e.y, 0, 0, 0, inkFriendlyColor, true);
+      hurtEnemy(e, 3, 0, e.x, e.y, 0, 0, 0, inkFriendlyColor, true, 'ink');
       sparks.push({ x: e.x, y: e.y, t: 0.18, color: inkFriendlyColor });
     }
   }
@@ -2036,7 +2080,7 @@ function resolveCycloneStroke(bl) {
   for (const e of hits) areaHit(e, bl.damage, bl.c, bl.x, bl.y, bl.length * 0.5, Math.hypot(e.x - bl.x, e.y - bl.y));
   for (const e of hits) applyCycloneWax(e, bl, combo);
   if (combo) floats.push({ x: bl.x, y: bl.y - 24, txt: '连笔 ×' + hits.length + '  厚涂 +2', t: 0.65, color: bl.c.col || INK, weak: true });
-  addInkStroke(bl.points[0].x, bl.points[0].y, bl.points[1].x, bl.points[1].y, bl.c.col, false);
+  addSkillInkLine(bl.points[0].x, bl.points[0].y, bl.points[1].x, bl.points[1].y, bl.width, bl.c, 1);
 }
 function spawnCycloneStroke(c, angle, damageScale = 1, delay = 0, focus = null, options = null) {
   if (!focus || focus.dead) return null;
@@ -2077,6 +2121,7 @@ function tapeContains(bl, e) {
   return Math.abs(lx) <= bl.length * 0.5 + e.r && Math.abs(ly) <= bl.width * 0.5 + e.r;
 }
 function resolveVortexTape(bl, damageScale = 1) {
+  addSkillInkTape(bl, 0.35);
   for (const e of enemies) {
     if (e.dead || !tapeContains(bl, e)) continue;
     e.slowT = Math.max(e.slowT || 0, 1.2);
@@ -2095,8 +2140,6 @@ function spawnVortexTape(c, target, damageScale = 1, angleOffset = 0) {
   blades.push(bl);
   const tapes = blades.filter(b => b.kind === 'tape'), cap = BATTLE.skills.vortexCap + c.count;
   while (tapes.length > cap) { const old = tapes.shift(), index = blades.indexOf(old); if (index >= 0) blades.splice(index, 1); }
-  addInkStroke(x - Math.cos(angle) * length * 0.5, y - Math.sin(angle) * length * 0.5,
-    x + Math.cos(angle) * length * 0.5, y + Math.sin(angle) * length * 0.5, c.col, false);
   return bl;
 }
 function fireSkill(a, c) {
@@ -2218,17 +2261,8 @@ function fireSkill(a, c) {
       const d = Math.hypot(e.x - px, e.y - py);
       if (!e.dead && d < rad + e.r) areaHit(e, 7 * c.dmg, c, px, py, rad, d);
     }
-  } else if (a.id === 'icespear') {    // Boss/精英优先，其次才是最远普通怪；攻击已减速目标增伤
-    let best = null, bd = -1, bestPriority = -1;
-    for (const e of enemies) {
-      if (e.dead) continue;
-      const d2 = (e.x - px) ** 2 + (e.y - py) ** 2;
-      if (d2 >= 620 * 620) continue;
-      const priority = e.boss ? 2 : (e.elite ? 1 : 0);
-      if (priority > bestPriority || (priority === bestPriority && d2 > bd)) {
-        best = e; bd = d2; bestPriority = priority;
-      }
-    }
+  } else if (a.id === 'icespear') {    // 统一锁定射程内最近敌人；攻击已减速目标增伤
+    const best = nearestEnemy(px, py, 620);
     if (!best) return;
     const base = Math.atan2(best.y - py, best.x - px), n = 1 + c.count;
     for (let i = 0; i < n; i++) {
@@ -2332,6 +2366,32 @@ function addInkStroke(x1, y1, x2, y2, col, hostile, sourceId) {
   return paintInkSegment(x1, y1, x2, y2, (hostile ? 11 : 9) * 0.78,
     hostile ? 0.8 : 0.55, col || (hostile ? HOSTILE_INK : INK), !!hostile, true, sourceId || 0, true);
 }
+// 技能墨迹直接读取真实判定形状；所有形状仍落在同一墨迹网格上。
+function addSkillInkDisk(x, y, r, c, amount = 1, contains = null) {
+  const col = typeof c === 'string' ? c : (c && c.col);
+  return paintInkSegment(x, y, x, y, r, amount, col || INK, false, false, 0, false, contains);
+}
+function addSkillInkLine(x1, y1, x2, y2, r, c, amount = 1, contains = null) {
+  const col = typeof c === 'string' ? c : (c && c.col);
+  return paintInkSegment(x1, y1, x2, y2, r, amount, col || INK, false, false, 0, false, contains);
+}
+function addSkillInkTape(bl, amount = 1) {
+  const cs = Math.cos(bl.ang), sn = Math.sin(bl.ang), halfL = bl.length * 0.5, halfW = bl.width * 0.5;
+  return addSkillInkLine(bl.x - cs * halfL, bl.y - sn * halfL, bl.x + cs * halfL, bl.y + sn * halfL,
+    halfW, bl.c, amount, (x, y) => {
+      const dx = x - bl.x, dy = y - bl.y;
+      return Math.abs(dx * cs + dy * sn) <= halfL && Math.abs(-dx * sn + dy * cs) <= halfW;
+    });
+}
+function addSkillInkRing(x, y, outer, inner, c, amount = 1) {
+  return addSkillInkDisk(x, y, outer, c, amount, (px, py) => Math.hypot(px - x, py - y) >= inner);
+}
+function addSkillInkSector(x, y, r, angle, halfArc, c, amount = 1) {
+  return addSkillInkDisk(x, y, r, c, amount, (px, py) => {
+    const da = Math.atan2(Math.sin(Math.atan2(py - y, px - x) - angle), Math.cos(Math.atan2(py - y, px - x) - angle));
+    return Math.abs(da) <= halfArc;
+  });
+}
 function addPlayerTrail(x, y, col, prevTrail) {
   return addInkStain(x, y, 1.2, 14, col, false, true, prevTrail || null, 0, true);
 }
@@ -2369,8 +2429,22 @@ function spendSkillInk(a, cost) {
   return true;
 }
 function addSkillStain(a, c, amount) {
-  const anchored = ['cyclone', 'vortex', 'candle', 'ballista', 'cola'].includes(a.id);
-  const t = anchored ? null : nearestEnemy(player.x, player.y, 380);
+  if (a.id === 'candle') {
+    if (!player.taken.form_candle) addSkillInkDisk(player.x, player.y, BATTLE.skills.closeRadius * c.rad, c, amount);
+    return;
+  }
+  if (a.id === 'cola') {
+    addSkillInkDisk(player.x, player.y, BATTLE.skills.colaRadius * c.rad, c, amount);
+    return;
+  }
+  if (a.id === 'brand') {
+    const t = nearestEnemy(player.x, player.y, 350 * c.rad);
+    if (t) addSkillInkDisk(t.x, t.y, 10 * c.rad, c, amount);
+    return;
+  }
+  // 其余基础主动由真实弹体、笔痕、落点或持续区域在结算时落墨，不再额外画通用小圆。
+  if (Object.prototype.hasOwnProperty.call(INK_COST, a.id)) return;
+  const t = nearestEnemy(player.x, player.y, 380);
   addInkStain(t ? t.x : player.x, t ? t.y : player.y, amount, 18 + amount * 2.2, c.col);
 }
 function updateSkills(dt) {
@@ -2859,8 +2933,16 @@ function update(dt) {
   crumpleT = Math.max(0, crumpleT - dt);
   player.noInkT = Math.max(0, player.noInkT - dt);
   const st = curSt();
-  if (st !== curStage) {   // 翻页：换关卡底纹
+  if (st !== curStage) {   // 翻页：每关使用局内种子派生的新地形，整局重开才换基础种子
     curStage = st; crumpleT = Math.max(crumpleT, 0.45);
+    if (typeof TerrainRuntime !== 'undefined') {
+      TerrainRuntime.setStage(st);
+      if (!TerrainRuntime.canOccupy(player.x, player.y, player.r, { diving: player.diving })) TerrainRuntime.ensureSurface(player);
+      for (const e of enemies) {
+        e.__terrainNav = null;
+        TerrainRuntime.ensureSurface(e);
+      }
+    }
     toast('翻到第 ' + st + ' 页 · ' + STAGE_NAMES[st - 1]);
   }
   if (player.level % 10 === 0 && bossStageSpawned < st) { bossStageSpawned = st; spawnBoss(st); }
@@ -2897,9 +2979,14 @@ function update(dt) {
   const hostileSlow = ground.hostile ? BATTLE.ink.hostileSpeed : 1;
   const diveOffInkSlow = diveOffInkPath ? (hasAffix('dive', 'grayboat') ? 0.6 : BATTLE.dive.offOwnSpeed) : 1;
   const spdNow = player.speed * player.eqSpd * routeBoost * hostileSlow * diveOffInkSlow * (hasItem('shoes') && player.hurtBoostT > 0 ? 1.3 : 1);
-  player.x += mx * spdNow * dt;
-  player.y += my * spdNow * dt;
-  player.x = clampW(player.x, 14); player.y = clampH(player.y, 14);
+  if (terrainOn()) {
+    if (!TerrainRuntime.canOccupy(player.x, player.y, player.r, { diving: player.diving })) TerrainRuntime.ensureSurface(player);
+    TerrainRuntime.move(player, mx * spdNow * dt, my * spdNow * dt, { diving: player.diving });
+  } else {
+    player.x += mx * spdNow * dt;
+    player.y += my * spdNow * dt;
+    player.x = clampW(player.x, 14); player.y = clampH(player.y, 14);
+  }
   if (typeof CreatureGameRuntime !== 'undefined') CreatureGameRuntime.updatePlayer(player, dt);
   if (ml > 0.1) {
     player.walk += dt * 10; player.faceA = Math.atan2(my, mx);
@@ -2975,21 +3062,34 @@ function update(dt) {
       e.dotT -= dt; e.hp -= dealt;
       if (e.hp <= 0) { killEnemy(e); continue; }
     }
+    if (terrainOn() && !TerrainRuntime.canOccupy(e.x, e.y, e.r)) TerrainRuntime.ensureSurface(e);
+    const terrainPrevX = e.x, terrainPrevY = e.y;
+    const terrainDt = dt * (e.colorSlowT > 0 ? 0.4 : (e.slowT > 0 ? 0.55 : 1)) * spinFactor * inkFactor;
     if (e.stunT <= 0 && !(e.impactFreezeT > 0)) {   // 重击局部顿帧：只停当前怪物，不冻结整场战斗
       if (e.shade) updateInkShade(e, dt * sf);
-      else if (e.boss) updateBoss(e, dt * (e.colorSlowT > 0 ? 0.4 : (e.slowT > 0 ? 0.55 : 1)) * spinFactor * inkFactor);
+      else if (e.boss) updateBoss(e, terrainDt);
       else if (isShooter(e)) updateShooter(e, dt * sf);
       else if (isInkEater(e) && updateInkEater(e, dt * inkFactor * spinFactor)) { /* 吸墨怪优先抢墨 */ }
-      else if (e.type === 'plane') { e.x += e.vx * e.sp * sf * dt; e.y += e.vy * e.sp * sf * dt; }
-      else {
+      else if (e.type === 'plane') {
+        if (terrainOn()) {
+          const moved = TerrainRuntime.navigate(e, player.x, player.y, e.sp * sf, dt);
+          const md = Math.hypot(e.x - terrainPrevX, e.y - terrainPrevY) || 1;
+          e.vx = (e.x - terrainPrevX) / md; e.vy = (e.y - terrainPrevY) / md;
+        } else { e.x += e.vx * e.sp * sf * dt; e.y += e.vy * e.sp * sf * dt; }
+      } else {
         const hidden = player.diving && Math.hypot(player.x - e.x, player.y - e.y) > 85;
         const tx = hidden ? player.lastSeenX : player.x, ty = hidden ? player.lastSeenY : player.y;
-        const a = Math.atan2(ty - e.y, tx - e.x);
-        e.x += Math.cos(a) * e.sp * sf * dt; e.y += Math.sin(a) * e.sp * sf * dt;
+        if (terrainOn()) TerrainRuntime.navigate(e, tx, ty, e.sp * sf, dt);
+        else {
+          const a = Math.atan2(ty - e.y, tx - e.x);
+          e.x += Math.cos(a) * e.sp * sf * dt; e.y += Math.sin(a) * e.sp * sf * dt;
+        }
         e.walk += dt * (e.type === 'spider' ? 14 : 8);
       }
     }
-    e.x += e.kbx * dt; e.y += e.kby * dt;
+    if (e.boss && terrainOn()) TerrainRuntime.recover(e, terrainPrevX, terrainPrevY, player, terrainDt);
+    else if (terrainOn()) TerrainRuntime.move(e, e.kbx * dt, e.kby * dt);
+    else { e.x += e.kbx * dt; e.y += e.kby * dt; }
     e.x = clampW(e.x, e.r); e.y = clampH(e.y, e.r);
     e.kbx *= kbDecay; e.kby *= kbDecay;
     // 在实际 AI、减速、击退和边界约束全部结算后驱动多足动作
@@ -3025,6 +3125,7 @@ function update(dt) {
         b.vx = Math.cos(cur + turn) * sp0; b.vy = Math.sin(cur + turn) * sp0;
       }
     }
+    const terrainBulletX = b.x, terrainBulletY = b.y;
     const spd = Math.hypot(b.vx, b.vy) || 1;
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     if (b.kind === 'boom') {   // 回力橡皮擦：飞出 260 后旋回；返程增伤，接回缩短当前冷却
@@ -3049,8 +3150,16 @@ function update(dt) {
       if (b.y < WORLD_T + 6 || b.y > WORLD_B - 6) { b.vy = -b.vy; b.bounce--; b.y = clampH(b.y, 6); bounced = true; }
       if (bounced) { b.rebounded = true; b.homing = Math.max(b.homing || 0, 2.4); }
     }
+    if (terrainOn() && b.life > 0) {
+      const terrainHit = TerrainRuntime.projectileHit(terrainBulletX, terrainBulletY, b.x, b.y, 3 * (b.rad || 1) * (b.size || 1));
+      if (terrainHit) {
+        b.x = terrainHit.x; b.y = terrainHit.y; b.life = 0;
+        sparks.push({ x: b.x, y: b.y, t: 0.16, color: b.col || INK });
+      }
+    }
     if (b.col) {
-      addLinkedTrail(b, b.x, b.y, b.col, false, 9, 0.55, 16, 'inkX', 'inkY', 'inkS');
+      const inkRadius = 6 * (b.rad || 1) * (b.size || 1) / 0.78;
+      addLinkedTrail(b, b.x, b.y, b.col, false, inkRadius, 0.55, 16, 'inkX', 'inkY', 'inkS');
     }
     if (b.life <= 0) continue;
     if (b.arm > 0) { b.arm -= dt; continue; }   // 分裂后先飞离原目标，避免同帧连续引爆
@@ -3112,6 +3221,7 @@ function update(dt) {
         hurtEnemy(e, damage, damage * b.dot, b.x, b.y, b.vuln, b.critAdd, 0, b.col, false, b.hadesSkill, b.paperSource, b.paperProxy, b.colorCastId);
         if (b.slow) e.slowT = Math.max(e.slowT || 0, b.slow);
         if (b.blast) {   // 爆裂笔尖：命中溅射墨花
+          addSkillInkDisk(b.x, b.y, 60, b.col, 0.25);
           for (const e2 of enemies) {
             if (!e2.dead && e2 !== e && Math.hypot(e2.x - b.x, e2.y - b.y) < 60 + e2.r)
               hurtEnemy(e2, b.dmg * b.blast, 0, b.x, b.y, undefined, 0, 0, b.col, false, b.hadesSkill, b.paperSource, b.paperProxy, b.colorCastId);
@@ -3119,6 +3229,7 @@ function update(dt) {
           sparks.push({ x: b.x, y: b.y, t: 0.18, color: b.col });
         }
         if (b.kind === 'pin' && b.aoe) {   // 大头钉命中小爆裂
+          addSkillInkDisk(b.x, b.y, b.aoeR, b.col, 0.25);
           for (const e2 of enemies) {
             if (!e2.dead && e2 !== e && Math.hypot(e2.x - b.x, e2.y - b.y) < b.aoeR + e2.r)
               hurtEnemy(e2, b.aoe, 0, b.x, b.y, b.vuln, 0, 0, b.col, false, b.hadesSkill, b.paperSource, b.paperProxy, b.colorCastId);
@@ -3162,7 +3273,8 @@ function update(dt) {
       }
       if (er.delay <= 0) {
         er.done = true; er.t = 0.3;
-        addAttackPath(er.x, er.y, er.c && er.c.col, false);
+        if (er.ringInner === undefined) addSkillInkDisk(er.x, er.y, er.r, er.c, 0.35);
+        else addSkillInkRing(er.x, er.y, er.r, er.ringInner, er.c, 0.35);
         for (const e of enemies) {
           const d = Math.hypot(e.x - er.x, e.y - er.y);
           if (!e.dead && d < er.r + e.r && (er.ringInner === undefined || d >= er.ringInner - e.r))
@@ -3210,9 +3322,17 @@ function update(dt) {
   // 敌方墨弹（blob 系 Boss）
   for (const eb of ebullets) {
     if (eb.inkX === undefined) { eb.inkX = eb.x; eb.inkY = eb.y; }
+    const terrainBulletX = eb.x, terrainBulletY = eb.y;
     const customBossProjectile = typeof BossStandardRuntime !== 'undefined' && BossStandardRuntime.updateProjectile(eb, dt);
     if (!customBossProjectile) { eb.x += eb.vx * dt; eb.y += eb.vy * dt; }
     eb.life -= dt;
+    if (terrainOn() && eb.life > 0) {
+      const terrainHit = TerrainRuntime.projectileHit(terrainBulletX, terrainBulletY, eb.x, eb.y, 3);
+      if (terrainHit) {
+        eb.x = terrainHit.x; eb.y = terrainHit.y; eb.life = 0;
+        sparks.push({ x: eb.x, y: eb.y, t: 0.16, color: eb.reflectable === false ? DARK : RED });
+      }
+    }
     const trailCol = eb.reflectable === false ? DARK : HOSTILE_INK;
     addLinkedTrail(eb, eb.x, eb.y, trailCol, true, 11, 0.8, 16, 'inkX', 'inkY', 'inkS');
     const playerDist = Math.hypot(player.x - eb.x, player.y - eb.y);
@@ -3336,6 +3456,7 @@ function update(dt) {
     cl.t -= dt; cl.tick -= dt;
     if (cl.tick <= 0) {
       cl.tick = 0.3 / (1 + (cl.c.retick || 0));
+      addSkillInkDisk(cl.x, cl.y, cl.r, cl.c, 0.3);
       for (const e of enemies) {
         const d = Math.hypot(e.x - cl.x, e.y - cl.y);
         if (!e.dead && d < cl.r + e.r) areaHit(e, cl.dmg, cl.c, cl.x, cl.y, cl.r, d);
@@ -3354,6 +3475,7 @@ function update(dt) {
     f.t -= dt; f.tick -= dt;
     if (f.tick <= 0) {
       f.tick = f.kind === 'ice' ? 0.4 : 0.32;
+      addSkillInkDisk(f.x, f.y, f.r, f.c, 0.3);
       for (const e of enemies) {
         const d = Math.hypot(e.x - f.x, e.y - f.y);
         if (!e.dead && d < f.r + e.r) {
@@ -3396,7 +3518,7 @@ function update(dt) {
           if (d2 < bd) { bd = d2; nxt = e; }
         }
         if (!nxt) break;
-        lightnings.push({ x1: sx, y1: sy, x2: nxt.x, y2: nxt.y, t: 0.12, delay: 0, col: br.c.col });
+        lightnings.push({ x1: sx, y1: sy, x2: nxt.x, y2: nxt.y, t: 0.12, delay: 0, col: br.c.col, c: br.c, inkTarget: nxt });
         areaHit(nxt, br.dmg * 0.7 * pulseMul, br.c, sx, sy);
         hitSet.push(nxt); sx = nxt.x; sy = nxt.y;
       }
@@ -3419,7 +3541,12 @@ function update(dt) {
     if (l.prog !== undefined && l.prog < 1) {
       l.prog = Math.min(1, l.prog + dt / 0.07);   // 电弧头飞行
       if (l.prog >= 1) {
-        if (!l.inked) { l.inked = true; addInkStroke(l.x1, l.y1, l.x2, l.y2, l.col || (l.c && l.c.col), false); }
+        if (!l.inked) {
+          l.inked = true;
+          const inkTarget = l.tgt || l.inkTarget;
+          if (inkTarget && l.c) addSkillInkDisk(inkTarget.x, inkTarget.y, 10 * (l.c.rad || 1), l.c, 0.3);
+          else addSkillInkLine(l.x1, l.y1, l.x2, l.y2, 7, l.col || (l.c && l.c.col), 0.3);
+        }
         if (l.colorOnly) {
           // 四色雷潮的连线只负责表现；伤害已在释放时结算，不能再用 0 伤害触发一次命中。
         } else if (l.tgt && !l.tgt.dead) {
@@ -3428,7 +3555,12 @@ function update(dt) {
         }
       }
     } else {
-      if (!l.inked) { l.inked = true; addInkStroke(l.x1, l.y1, l.x2, l.y2, l.col || (l.c && l.c.col), false); }
+      if (!l.inked) {
+        l.inked = true;
+        const inkTarget = l.tgt || l.inkTarget;
+        if (inkTarget && l.c) addSkillInkDisk(inkTarget.x, inkTarget.y, 10 * (l.c.rad || 1), l.c, 0.3);
+        else addSkillInkLine(l.x1, l.y1, l.x2, l.y2, 7, l.col || (l.c && l.c.col), 0.3);
+      }
       l.t -= dt;
     }
   }
@@ -3569,6 +3701,7 @@ function drawPaper(st) {
         jcircle(wx + 150 + srand() * 200, wy + 150 + srand() * 200, 30 + srand() * 40, '#ddd5c0', 1.5);
       }
   }
+  if (terrainOn()) TerrainRuntime.drawBase(ctx, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
   ctx.restore();
   // 左侧铁环装订：打孔 + 露出纸面的铁环 + 装订压痕
   setSeed(77);
@@ -4332,6 +4465,8 @@ function render() {
 
   drawPaper(curStage || 1);
   renderInkTerritory();
+  // 抠洞必须露出桌面；翘起只复描浅边，保留已经涂在纸面上的己方墨迹。
+  if (terrainOn()) TerrainRuntime.drawForeground(ctx, { x: camX - 60, y: camY - 60, w: VIEW_W + 120, h: VIEW_H + 120 });
 
   let eruptionCoreLabeled = false;
   for (const er of erupts) {
