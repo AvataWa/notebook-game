@@ -35,7 +35,7 @@
 
   function supportLevel(a, id) {
     const sp = a && a.supports && a.supports.find(s => s.id === id);
-    return sp ? sp.lvl : 0;
+    return sp ? affixLevel(sp) : 0;
   }
 
   const baseSkillCalc = skillCalc;
@@ -43,7 +43,7 @@
     const c = baseSkillCalc(a);
     c.outerDmg = c.outerDmg || 0;
     for (const sp of a.supports) {
-      const l = sp.lvl;
+      const l = affixLevel(sp);
       if (sp.id === 'inkpool') c.inkPool = l;
       else if (sp.id === 'projspd') {
         c.proj /= 1 + 0.3 * l;
@@ -127,7 +127,17 @@
       add('feet:' + feet.key, itemV(feet.key, 'speed'));
       add('feet:conditional', conditionalShoeSpeed());
     }
-    add('passive:spd', ((player.passiveCounts && player.passiveCounts.spd) || 0) * 6);
+    const speedQualities = player.passiveQualities && player.passiveQualities.spd;
+    if (Array.isArray(speedQualities) && speedQualities.length) {
+      const table = window.AffixQualityRuntime && AffixQualityRuntime.qualities;
+      add('passive:spd', speedQualities.reduce((sum, quality) => {
+        const multiplier = table && table[quality] ? table[quality].mul : 1;
+        return sum + 6 * multiplier;
+      }, 0));
+    } else {
+      // 旧存档没有逐次品质记录时，继续按原移速词条数量计算。
+      add('passive:spd', ((player.passiveCounts && player.passiveCounts.spd) || 0) * 6);
+    }
     if (hasItem('shoes') && player.hurtBoostT > 0) add('shoes:hurt', itemV('shoes', 'hurt'));
     if (hasItem('scribblehide') && window.BossSetRuntime && BossSetRuntime.state.hurtBoostT > 0)
       add('scribblehide:hurt', itemV('scribblehide', 'hurtBoost'));

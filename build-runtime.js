@@ -395,8 +395,8 @@
       ctx.fillText(locked ? remaining + ' 秒后可选择' : label, rect.x + rect.w / 2, rect.y + 29);
     }
   }
-  // 主渲染在恢复屏幕坐标前调用：掉落框属于世界层，不再覆盖 HUD 和卡片
-  window.__drawWorldExtras = function() {
+  // 可拾取物独立绘制，保持清晰并避开攻击特效的层级变化。
+  window.__drawPickupExtras = function() {
     for (const dr of drops) {
       const bobY = dr.y + Math.sin(dr.bob) * 3;
       // Boss 材料由主渲染统一绘制暗金光柱、图标与完整名称，避免重复标签。
@@ -406,6 +406,8 @@
       setSeed(7000 + Math.floor(dr.x)); jrect(dr.x - 10, bobY - 10, 20, 20, rarity.color, 2.6);
       ctx.fillStyle = rarity.color; ctx.font = 'bold 9px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(rarity.name, dr.x, bobY - 15);
     }
+  };
+  window.__drawWorldExtras = function() {
     for (const d of diveDecoys) {
       ctx.globalAlpha = Math.min(0.65, d.t); drawStick(d.x, d.y, 27, 0, inkFriendlyColor);
       jcircle(d.x, d.y, 22 + Math.sin(d.t * 8) * 3, inkFriendlyColor, 1.2); ctx.globalAlpha = 1;

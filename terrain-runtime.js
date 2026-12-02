@@ -644,6 +644,61 @@
     ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.72;
     ctx.drawImage(im, dx, dy, dw, dh); ctx.restore();
   }
+  function drawCurlHatching(ctx, region, bounds) {
+    const width = bounds.maxX - bounds.minX, height = bounds.maxY - bounds.minY;
+    if (width < 12 || height < 12) return;
+    ctx.save(); regionPath(ctx, region); ctx.clip('evenodd');
+    // 每根线分多次落笔：角度、间距、笔尖抖动和断口均由地图种子决定。
+    const pad = 20;
+    let rowIndex = 0;
+    for (let y = bounds.minY - pad; y < bounds.maxY + pad + 62;
+      y += 46 + hash(0, rowIndex, currentSeed + 17293) * 16, rowIndex++) {
+      let lineIndex = 0;
+      for (let x = bounds.minX - height - pad; x < bounds.maxX + height + pad;
+        x += 19 + hash(lineIndex, rowIndex, currentSeed + 17303) * 11, lineIndex++) {
+        const seed = currentSeed + lineIndex * 131 + rowIndex * 7919;
+        if (hash(lineIndex, rowIndex, currentSeed + 17311) < 0.13) continue;
+        const len = 34 + hash(lineIndex, rowIndex, currentSeed + 17329) * 28;
+        const angle = 0.92 + hash(lineIndex, rowIndex, currentSeed + 17341) * 0.28;
+        const x1 = x + (y - bounds.minY) * 0.74 + (hash(lineIndex, rowIndex, currentSeed + 17347) - 0.5) * 13;
+        const y1 = y + (hash(lineIndex, rowIndex, currentSeed + 17359) - 0.5) * 13;
+        const dx = Math.cos(angle) * len, dy = -Math.sin(angle) * len;
+        const nx = -Math.sin(angle), ny = -Math.cos(angle);
+        const segments = 4 + Math.floor(hash(lineIndex, rowIndex, currentSeed + 17363) * 3);
+        const points = [];
+        let drift = 0;
+        for (let i = 0; i <= segments; i++) {
+          const t = i / segments;
+          if (i > 0 && i < segments) drift = drift * 0.35 + (hash(i, seed, currentSeed + 17371) - 0.5) * 5.2;
+          const along = i > 0 && i < segments ? (hash(i, seed, currentSeed + 17377) - 0.5) * 2.4 : 0;
+          points.push({ x: x1 + dx * t + nx * drift + Math.cos(angle) * along,
+            y: y1 + dy * t + ny * drift + Math.sin(angle) * along });
+        }
+        const pressure = 2.2 + hash(lineIndex, rowIndex, currentSeed + 17389) * 1.6;
+        const alpha = 0.56 + hash(lineIndex, rowIndex, currentSeed + 17393) * 0.14;
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        for (let i = 0; i < segments; i++) {
+          const a = points[i], b = points[i + 1];
+          let ax = a.x, ay = a.y, bx = b.x, by = b.y;
+          // 偶尔提笔留下小断口，不把整条斜线变成均匀虚线。
+          if (i > 0 && i < segments - 1 && hash(i, seed, currentSeed + 17407) < 0.17) {
+            ax += (bx - ax) * 0.27; ay += (by - ay) * 0.27;
+            bx -= (bx - a.x) * 0.27; by -= (by - a.y) * 0.27;
+          }
+          ctx.strokeStyle = `rgba(37,43,55,${alpha.toFixed(3)})`;
+          ctx.lineWidth = pressure * (0.72 + Math.sin(Math.PI * (i + 0.5) / segments) * 0.28)
+            * (0.86 + hash(i, seed, currentSeed + 17411) * 0.28);
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+          if (hash(i, seed, currentSeed + 17401) > 0.48) {
+            ctx.strokeStyle = 'rgba(37,43,55,0.18)';
+            ctx.lineWidth = 0.55 + hash(i, seed, currentSeed + 17419) * 0.35;
+            ctx.beginPath(); ctx.moveTo(ax + 1.1, ay + 0.7); ctx.lineTo(bx + 1.1, by + 0.7); ctx.stroke();
+          }
+        }
+      }
+    }
+    ctx.restore();
+  }
   function drawHoleDirectionalShadow(ctx, region) {
     // 光源在左：仅“左侧是纸、当前格是洞”的竖边向右投影。
     // 使用单个定向渐变，不再沿整个洞口叠加描边。
@@ -673,8 +728,9 @@
         bounds.minX = Math.min(bounds.minX, world.left + c * cw); bounds.maxX = Math.max(bounds.maxX, world.left + (c + 1) * cw);
         bounds.minY = Math.min(bounds.minY, world.top + r * ch); bounds.maxY = Math.max(bounds.maxY, world.top + (r + 1) * ch);
       }
-      // 褶皱保留真实纸纹，不添加区域阴影。
+      // 褶皱保留真实纸纹，以手绘斜线补充形状识别，不添加区域阴影。
       drawCurlTexture(u, region, bounds);
+      drawCurlHatching(u, region, bounds);
     }
     for (const region of regions) {
       if (region.type !== TYPE.HOLE) continue;

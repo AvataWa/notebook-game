@@ -69,9 +69,9 @@
   skillCalc = function(a) {
     const c = baseSkillCalc(a);
     for (const sp of a.supports) {
-      const l = sp.lvl;
+      const l = affixLevel(sp);
       switch (sp.id) {
-        case 'areastorm': c.areaStorm = l; break;
+        case 'areastorm': c.areaStorm = l; c.areaStormRaw = sp.lvl; break;
         case 'areaspikes': c.areaSpikes = l; break;
         case 'areaouter': c.areaOuter = l; break;
         case 'areagravity': c.areaGravity = SELF_CENTERED_SKILLS.has(a.id) ? 0 : l; break;
@@ -246,7 +246,7 @@
       if (z.c.areaStorm) {
         z.stormT -= dt;
         if (z.stormT <= 0) {
-          z.stormT += Math.max(0.45, 0.8 - 0.05 * (z.c.areaStorm - 1));
+          z.stormT += Math.max(0.45, 0.8 - 0.05 * ((z.c.areaStormRaw === undefined ? z.c.areaStorm : z.c.areaStormRaw) - 1));
           const list = candidates(z);
           if (list.length) {
             const e = list[Math.floor(Math.random() * list.length)];

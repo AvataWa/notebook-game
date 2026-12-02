@@ -266,7 +266,7 @@
   function openDetails(ref) {
     const item = readSlot(ref); if (!item || !window.UIDetail) return;
     if (item.kind === 'active') UICopy.skillDetail(item.value);
-    else UIDetail.open({ title: SUPPORTS[item.value.id].name + ' Lv.' + item.value.lvl, subtitle: '拖动可更换镶嵌', tag: '辅助 · ' + supportTagText(item.value.id), body: supDesc(item.value.id, item.value.lvl), color: PURPLE,
+    else UIDetail.open({ title: SUPPORTS[item.value.id].name + ' Lv.' + item.value.lvl, subtitle: '拖动可更换镶嵌', tag: '辅助 · ' + supportTagText(item.value.id), body: window.AffixQualityRuntime ? AffixQualityRuntime.describeSupport(item.value) : supDesc(item.value.id, item.value.lvl), color: PURPLE,
       icon: window.SkillIconRuntime ? SkillIconRuntime.itemMeta(item, { connected: ref.type === 'support' }) : null });
   }
   function ownPointer(e) { e.preventDefault(); e.stopImmediatePropagation(); }

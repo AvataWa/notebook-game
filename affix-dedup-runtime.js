@@ -18,7 +18,7 @@
   function active(skill) { return player.actives.find(a => a.id === skill); }
   function level(skill, id) {
     const a = active(skill), sp = a && a.supports.find(s => s.id === id);
-    return sp ? sp.lvl : 0;
+    return sp ? affixLevel(sp) : 0;
   }
   function distanceFromPlayer(e) { return Math.hypot(e.x - player.x, e.y - player.y); }
   function nearestOther(e, range) {
@@ -71,12 +71,12 @@
   skillCalc = function(a) {
     const c = baseSkillCalc(a);
     for (const sp of a.supports) {
-      const l = sp.lvl;
+      const l = affixLevel(sp), rawL = sp.lvl;
       switch (sp.id) {
         case 'brutal':
-          c.cd /= 1 + 0.08 * l;
-          c.cd /= Math.max(0.2, 1 - 0.08 * l);
-          c.releaseRateDown = 0.08 * l;
+          c.cd /= 1 + 0.08 * rawL;
+          c.cd /= Math.max(0.2, 1 - 0.08 * rawL);
+          c.releaseRateDown = 0.08 * rawL;
           break;
         case 'swift': c.cd /= Math.max(0.05, 1 - 0.13 * l); c.rotationSwift = l; break;
         case 'sharpen': c.bdmg = Math.max(0, c.bdmg - 0.2 * l); c.closeShot = l; break;

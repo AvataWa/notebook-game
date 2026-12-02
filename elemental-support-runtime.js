@@ -53,11 +53,11 @@
   const baseSkillCalc = skillCalc;
   skillCalc = function(a) {
     const c = baseSkillCalc(a), id = DMG_ID[SKILL_ATTR[a.id]];
-    const sp = id && a.supports.find(s => s.id === id); if (sp) c.dmg *= 1 + 0.2 * sp.lvl;
+    const sp = id && a.supports.find(s => s.id === id); if (sp) c.dmg *= 1 + 0.2 * affixLevel(sp);
     return c;
   };
   function active(skill) { return player.actives.find(a => a.id === skill); }
-  function level(skill, id) { const a = active(skill), sp = a && a.supports.find(s => s.id === id); return sp ? sp.lvl : 0; }
+  function level(skill, id) { const a = active(skill), sp = a && a.supports.find(s => s.id === id); return sp ? affixLevel(sp) : 0; }
   function nearestOther(e, range) {
     let best = null, bd = range * range;
     for (const other of enemies) { if (other.dead || other === e) continue; const d = (other.x - e.x) ** 2 + (other.y - e.y) ** 2; if (d < bd) { bd = d; best = other; } }

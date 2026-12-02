@@ -9,13 +9,13 @@
   }
   function makeItem(card) {
     if (card.kind === 'active') return { kind: 'active', value: { id: card.id, lvl: 1, supports: [], t: 0.3, uc: 0 } };
-    return { kind: 'support', value: { id: card.sup, lvl: 1 } };
+    return { kind: 'support', value: { id: card.sup, lvl: 1, quality: card.quality || 'green' } };
   }
   function itemName(item) {
     return item.kind === 'active' ? SKILL_DEFS[item.value.id].name : SUPPORTS[item.value.id].name;
   }
   function newName(card) { return card.kind === 'active' ? SKILL_DEFS[card.id].name : SUPPORTS[card.sup].name; }
-  function newDescription(card) { return card.kind === 'active' ? SKILL_DEFS[card.id].desc : supDesc(card.sup, 1); }
+  function newDescription(card) { return card.kind === 'active' ? SKILL_DEFS[card.id].desc : (card.qualityDesc || supDesc(card.sup, 1)); }
   function finish(message) {
     cards = []; pending = null; hits = []; state = 'play';
     player.goldT = Math.max(player.goldT, 1);
@@ -179,7 +179,8 @@
         itemTextX, r.y + 35, wide ? 13 : 12, color, 'left', true, itemTextW);
       const tag = entry.item.kind === 'active' ? '主动 · ' + skillTagText(entry.item.value.id) : '辅助 · ' + supportTagText(entry.item.value.id);
       drawTagChip(tag, itemTextX, r.y + 42, color, wide ? 9 : 8, itemTextW);
-      const description = entry.item.kind === 'active' ? SKILL_DEFS[entry.item.value.id].desc : supDesc(entry.item.value.id, entry.item.value.lvl);
+      const description = entry.item.kind === 'active' ? SKILL_DEFS[entry.item.value.id].desc
+        : (window.AffixQualityRuntime ? AffixQualityRuntime.describeSupport(entry.item.value) : supDesc(entry.item.value.id, entry.item.value.lvl));
       wrapped(description, itemTextX, r.y + 70, itemTextW, 14, entry.item.kind === 'active' ? 1 : 2, wide ? 11 : 10);
       if (entry.item.kind === 'active' && entry.activeLoss) {
         const supports = entry.item.value.supports.map(sp => SUPPORTS[sp.id].name + ' Lv.' + sp.lvl).join('、');

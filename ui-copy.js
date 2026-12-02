@@ -64,7 +64,7 @@
     if (card.kind === 'support' || card.kind === 'support+') {
       const level = card.kind === 'support' ? 1 : (+String(card.name).match(/Lv(\d+)/)?.[1] || 1);
       subtitle = `${window.CharacterRuntime ? CharacterRuntime.supportName(card.sup) : SUPPORTS[card.sup].name} → ${SKILL_DEFS[card.skill].name}`;
-      body = supDesc(card.sup, level);
+      body = card.qualityDesc || supDesc(card.sup, level);
     }
     const role = cardRoleLabel(card), category = cardTypeLabel(card);
     show({ title: card.name, subtitle, tag: category + (role ? '｜' + role : ''), body, color: cardTypeColor(card),
@@ -74,7 +74,11 @@
     const def = SKILL_DEFS[a.id];
     const lines = [def.desc, `等级 Lv.${a.lvl}`, `辅助 ${a.supports.length}/${supportCap()}`];
     if (!a.supports.length) lines.push('尚未镶嵌辅助技能');
-    for (const sp of a.supports) lines.push(`◆ ${window.CharacterRuntime ? CharacterRuntime.supportName(sp.id) : SUPPORTS[sp.id].name} Lv.${sp.lvl} · ${supportTagText(sp.id)}`, supDesc(sp.id, sp.lvl));
+    for (const sp of a.supports) {
+      const quality = window.AffixQualityRuntime ? AffixQualityRuntime.qualities[AffixQualityRuntime.qualityForSupport(sp)] : null;
+      const description = window.AffixQualityRuntime ? AffixQualityRuntime.describeSupport(sp) : supDesc(sp.id, sp.lvl);
+      lines.push(`◆ ${window.CharacterRuntime ? CharacterRuntime.supportName(sp.id) : SUPPORTS[sp.id].name} Lv.${sp.lvl}${quality ? ' · ' + quality.label : ''} · ${supportTagText(sp.id)}`, description);
+    }
     show({ title: def.name, subtitle: '完整机制', tag: '主动 · ' + skillTagText(a.id), body: lines.join('\n'), color: attrOf(a.id),
       icon: window.SkillIconRuntime ? { id: a.id, kind: 'active', level: a.lvl, state: a.supports.length + '/' + supportCap() } : null });
   }

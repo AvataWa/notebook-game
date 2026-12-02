@@ -19,7 +19,8 @@ function fresh() { G.resetGame(); G.state = 'play'; G.player.xpNext = 999; G.pla
 function active(id) { G.player.actives = [{ id: id || 'cyclone', lvl: 1, supports: [], t: 0, uc: 0 }]; }
 
 test('技能施放扣墨并生成对应网格墨痕', () => {
-  fresh(); active(); G.player.ink = 100; G.updateSkills(1 / 60);
+  // 蜡烛头在施放时直接铺设范围墨痕；连笔蜡笔等基础主动改由真实攻击路径落墨。
+  fresh(); active('candle'); G.player.ink = 100; G.updateSkills(1 / 60);
   assert(G.player.ink === 99 && G.inkCellAt(0, 0).amount === 1, '扣墨或墨痕浓度错误');
 });
 test('墨水不足暂停施放，不变负也不生成复制体', () => {
@@ -97,5 +98,19 @@ test('墨迹持续伤害累计为一条弱反馈跳字', () => {
   G.updateInkStains(0);
   assert(G.floats.length === 1 && G.floats[0].weak && G.floats[0].txt === '5', '墨迹持续伤害未累计为弱跳字');
 });
-console.log(failed ? 'INK_TEST_FAILURES: ' + failed : 'INK_TEST_OK (14/14)');
+test('吸墨怪跳过翘起区域内的墨迹并交还追逐控制', () => {
+  global.TerrainRuntime = require('./terrain-runtime.js');
+  fresh();
+  const map = TerrainRuntime.snapshot();
+  const curl = map.cells.findIndex(type => type === TerrainRuntime.TYPE.CURL);
+  const cp = TerrainRuntime._center(curl);
+  G.addInkStain(cp.x, cp.y, 10, 24, '#1a2b8f');
+  G.spawnEnemy('leech', map.spawn.x, map.spawn.y);
+  const e = G.enemies[0], before = { x: e.x, y: e.y };
+  e.inkTarget = { x: cp.x, y: cp.y, d: Math.hypot(cp.x - e.x, cp.y - e.y) };
+  assert(!TerrainRuntime.canOccupy(cp.x, cp.y, e.r), '测试目标不是阻挡地形');
+  assert(G.updateInkEater(e, 1 / 60) === false, '吸墨怪仍占有不可达目标');
+  assert(!e.inkTarget && e.ink === 0 && e.x === before.x && e.y === before.y, '没有交还普通追逐或误吃阻挡区墨迹');
+});
+console.log(failed ? 'INK_TEST_FAILURES: ' + failed : 'INK_TEST_OK (15/15)');
 process.exit(failed ? 1 : 0);

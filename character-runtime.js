@@ -524,8 +524,8 @@
     const serial = castId || S.colorCasting || a.uc || 0;
     if (a.colorInkCast === serial) return;
     a.colorInkCast = serial;
+    // 背剑直接出现在角色身上，不再生成命中点飞向角色的轨迹。
     S.colorBackSwords[attr] = true;
-    S.colorFx.push({ kind: 'absorb', x: e.x, y: e.y, colors: [attr], t: 0.42, total: 0.42 });
     if (colorSwordKeys().length === 4) floats.push({ x: player.x, y: player.y - 58, txt: '四剑齐备 · 彩墨斩收笔！', t: 0.8, color: PURPLE, crit: true });
   }
   const baseColorFireSkill = fireSkill;
@@ -1178,14 +1178,7 @@
     for (const fx of S.colorFx) {
       const progress = 1 - fx.t / fx.total;
       ctx.globalAlpha = Math.max(0, Math.min(1, fx.t / Math.min(0.16, fx.total)));
-      if (fx.kind === 'absorb') {
-        const ease = 1 - Math.pow(1 - progress, 3), cx = fx.x + (player.x - fx.x) * ease, cy = fx.y + (player.y - fx.y) * ease;
-        fx.colors.forEach((key, i) => {
-          const ox = (i - (fx.colors.length - 1) / 2) * 4;
-          jline(fx.x + ox, fx.y, cx + ox, cy, ATTR_COLOR[key], 1.5);
-          jcircle(cx + ox, cy, 2.4, ATTR_COLOR[key], 1.4);
-        });
-      } else if (fx.kind === 'swordSpend') {
+      if (fx.kind === 'swordSpend') {
         fx.colors.forEach((key, i) => {
           const a = -Math.PI * 0.85 + i * Math.PI * 0.7 / Math.max(1, fx.colors.length - 1);
           const d = 10 + progress * 42, x = fx.x + Math.cos(a) * d, y = fx.y + Math.sin(a) * d;

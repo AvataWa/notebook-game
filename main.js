@@ -63,6 +63,8 @@ const SQUASH_T = BATTLE.feedback.squash, KNOCK_V = BATTLE.feedback.knockback;
 
 const canvas = document.getElementById('game');
 let ctx = canvas.getContext('2d');
+// 攻击绘制分组只负责组织层级，不改变各技能原有的颜色、宽度或透明度。
+function drawPlayerAttackEffects(draw) { draw(); }
 let viewScale = 1, renderQuality = 0;
 const perfStats = { frameMs: 16.7, dpr: 1, cacheHits: 0, quality: 0 };
 function renderDprCap() {
@@ -235,7 +237,7 @@ function cardTypeLabel(c) {
   const kind = cardTypeKind(c);
   if (!kind) return '';
   const stored = c.acquire && (kind === 'newActive' || kind === 'newSupport') ? ' · 入库' : '';
-  return CARD_TYPE_NAMES[kind] + stored;
+  return (c.core ? '核心 · ' : '') + CARD_TYPE_NAMES[kind] + stored;
 }
 function cardTypeColor(c) {
   return CARD_TYPE_COLORS[cardTypeKind(c)] || (c && c.tagColor) || INK;
@@ -754,7 +756,7 @@ function consumeInkDisk(x, y, r) {
   // 吸取收益只看实际覆盖面积，不看浓度
   return Math.min(12, cells / 40);
 }
-function nearestInkCell(x, y, maxDist) {
+function nearestInkCell(x, y, maxDist, accept) {
   if (!inkPaintedCount) return null;
   const step = INK_CELL * 2;
   for (let radius = 0; radius <= maxDist; radius += step) {
@@ -763,6 +765,7 @@ function nearestInkCell(x, y, maxDist) {
       const wx = WORLD_L + (gx + 0.5) * INK_CELL, wy = WORLD_T + (gy + 0.5) * INK_CELL;
       const d = Math.hypot(wx - x, wy - y);
       if (Math.abs(d - radius) > step * 1.5 || !inkOwner[gy * INK_GW + gx]) continue;
+      if (accept && !accept(wx, wy)) continue;
       return { x: wx, y: wy, d };
     }
   }
@@ -871,6 +874,9 @@ function recomputeEquip() {
   player.maxInk = BATTLE.player.maxInk + (player.metaInkBonus || 0);
   player.ink = Math.min(player.maxInk, player.ink + Math.max(0, player.maxInk - oldMaxInk));
 }
+function affixLevel(sp) {
+  return window.AffixQualityRuntime ? window.AffixQualityRuntime.effectiveLevel(sp) : sp.lvl;
+}
 function skillCalc(a) {
   // 主动等级：每级伤害 +15%、冷却 -4%；自身光环/新星每级范围 +8%；子弹技能 Lv2、Lv4 各增加 1 弹数
   const isStrike = (SKILL_TAGS[a.id] || []).includes('strike');
@@ -883,9 +889,9 @@ function skillCalc(a) {
   let sdmg = 0, firstblood = 0, combo = 0, scrit = 0, counter = 0;
   let rapid = 0, sweep = 0, followup = 0, leech = 0, shock = 0;
   for (const sp of a.supports) {
-    const s = sp.id, l = sp.lvl;
+    const s = sp.id, l = affixLevel(sp);
     if (s === 'multi') { count += l; dmg *= Math.pow(0.92, l); }
-    else if (s === 'brutal') { dmg *= 1 + 0.25 * l; cd *= 1 + 0.08 * l; }
+    else if (s === 'brutal') { dmg *= 1 + 0.25 * l; cd *= 1 + 0.08 * sp.lvl; }
     else if (s === 'swift') cd *= 1 - 0.13 * l;
     else if (s === 'wide') rad *= 1 + 0.22 * l;
     else if (s === 'pierce') { pierce += l; dmg *= 1 - 0.05 * l; }
@@ -1480,16 +1486,32 @@ function areaHit(e, dmg, c, sx, sy, zoneR, dist) {
 function isInkEater(e) { return e.type === 'leech' || e.type === 'inkthief'; }
 function updateInkEater(e, dt) {
   if (e.ink >= 60 || !inkPaintedCount) return false;
+  const terrain = terrainOn();
+  const usableTarget = (x, y) => {
+    const rejected = e.inkReject && gameTime < e.inkReject.until
+      && Math.abs(e.inkReject.x - x) < 1 && Math.abs(e.inkReject.y - y) < 1;
+    // 洞口和未涂墨的翘起区域不能成为吸墨怪的移动终点。
+    return !rejected && (!terrain || TerrainRuntime.canOccupy(x, y, e.r));
+  };
   let target = e.inkTarget;
-  if (target && inkCellAt(target.x, target.y).owner) target.d = Math.hypot(target.x - e.x, target.y - e.y);
-  else { target = nearestInkCell(e.x, e.y, 500); e.inkTarget = target; }
+  if (target && inkCellAt(target.x, target.y).owner && usableTarget(target.x, target.y))
+    target.d = Math.hypot(target.x - e.x, target.y - e.y);
+  else { target = nearestInkCell(e.x, e.y, 500, usableTarget); e.inkTarget = target; }
+  // 没有能吃到的墨迹时交还 AI 控制权，本帧直接转为追逐玩家。
   if (!target) return false;
   const d = target.d || 1;
   const slowFactor = e.colorSlowT > 0 ? 0.4 : (e.slowT > 0 ? 0.5 : 1);
-  if (terrainOn()) TerrainRuntime.navigate(e, target.x, target.y, e.sp * slowFactor, dt);
+  let navigation = null;
+  if (terrain) navigation = TerrainRuntime.navigate(e, target.x, target.y, e.sp * slowFactor, dt);
   else {
     e.x += (target.x - e.x) / d * e.sp * slowFactor * dt;
     e.y += (target.y - e.y) / d * e.sp * slowFactor * dt;
+  }
+  if (navigation && navigation.stuck > 0.7) {
+    // 大体型被窄道隔开时暂时放弃该墨迹，避免反复选择同一点而原地卡死。
+    e.inkReject = { x: target.x, y: target.y, until: gameTime + 3 };
+    e.inkTarget = null;
+    return false;
   }
   e.walk += dt * 8;
   if (d < e.r + 12) {
@@ -2491,9 +2513,9 @@ function layoutCards(n) {
   const heights = cards.map(c => {
     ctx.font = (compact ? '11px ' : '12px ') + FONT;
     const level = c.kind === 'support' ? 1 : (+String(c.name).match(/Lv(\d+)/)?.[1] || 1);
-    const short = (c.kind === 'support' || c.kind === 'support+') && window.UICopy
+    const short = c.qualityDesc || ((c.kind === 'support' || c.kind === 'support+') && window.UICopy
       ? window.UICopy.supportShort(c.sup, level)
-      : String(c.desc || '').replace(/^Lv1：/, '');
+      : String(c.desc || '').replace(/^Lv1：/, ''));
     c.shortDesc = short;
     c.typeLabel = cardTypeLabel(c);
     c.roleLabel = cardRoleLabel(c);
@@ -2505,7 +2527,7 @@ function layoutCards(n) {
       if (['onabsorb', 'ondive', 'onsurge', 'oncrit', 'onkill'].includes(c.sup)) {
         detail = '额外施放 · 不耗墨 · 不刷新自动冷却';
       } else {
-        const full = supDesc(c.sup, level);
+        const full = c.qualityDesc || supDesc(c.sup, level);
         if (full !== short) detail = full;
       }
     }
@@ -2545,7 +2567,7 @@ function weightedOptionPicks(pool, count) {
   }
   return picks;
 }
-function buildOptions() {
+function buildOptionPool() {
   const pool = [], reserve = Array.isArray(player.reserve) ? player.reserve : [];
   const activeFull = player.actives.length >= activeCap();
   const reservedActive = id => reserve.some(slot => slot && slot.kind === 'active' && slot.value.id === id);
@@ -2597,6 +2619,10 @@ function buildOptions() {
     if (!a || player.characterId === 'idle' || hasAffix(a.skill, a.id)) continue;
     pool.push({ kind: 'opaffix', id: a.id, skill: a.skill, tag: '[' + opNames[a.skill] + '辅助]', tagColor: opColors[a.skill], name: a.name, desc: a.desc });
   }
+  return pool;
+}
+function buildOptions() {
+  const pool = buildOptionPool();
   const nPick = hasItem('crown') || (window.CharacterRuntime && CharacterRuntime.extraChoice()) ? 4 : 3;
   let picks;
   if (window.OptionDirectorRuntime) {
@@ -4469,6 +4495,7 @@ function render() {
   if (terrainOn()) TerrainRuntime.drawForeground(ctx, { x: camX - 60, y: camY - 60, w: VIEW_W + 120, h: VIEW_H + 120 });
 
   let eruptionCoreLabeled = false;
+  drawPlayerAttackEffects(() => {
   for (const er of erupts) {
     setSeed(3000 + Math.floor(er.x));
     const ec = er.c && er.c.col ? er.c.col : INK;
@@ -4506,6 +4533,7 @@ function render() {
       ctx.globalAlpha = 1;
     }
   }
+  });
   // Boss 危险区渲染：预警(红叉/红线) → 爆发
   for (const hz of hazards) {
     setSeed(2000 + Math.floor(hz.x * 3 + hz.y));
@@ -4561,36 +4589,67 @@ function render() {
       er.x + (srand() - 0.5) * er.r * 3, er.y + er.r + srand() * 6, GRAY, 1);
     ctx.globalAlpha = 1;
   }
+  // 攻击电弧保留原始粗实线、宽度、透明度与消退节奏。
+  drawPlayerAttackEffects(() => {
+  for (const l of lightnings) {
+    if (l.delay > 0) continue;
+    const p = l.prog === undefined ? 1 : l.prog;
+    const hx = l.x1 + (l.x2 - l.x1) * p, hy = l.y1 + (l.y2 - l.y1) * p;
+    const lc = l.col || (l.c && l.c.col) || ARC;
+    ctx.globalAlpha = Math.min(1, l.t / 0.12);
+    setSeed(9500);
+    if (l.paperLaser) {
+      jline(l.x1, l.y1, hx, hy, lc, 5.5);
+      jline(l.x1, l.y1, hx, hy, PAPER, 2.2);
+      jline(l.x1, l.y1, hx, hy, lc, 1);
+      jcircle(l.x2, l.y2, 7, lc, 1.8);
+      jcircle(l.x2, l.y2, 3, ALLY, 1.2);
+    } else {
+      jline(l.x1, l.y1, hx, hy, lc, 3);
+      jline(l.x1, l.y1, hx, hy, lc, 1);
+    }
+    if (p < 1) {
+      jcircle(hx, hy, 5.5, lc, 2);
+      jcircle(hx, hy, 2.5, lc, 2.5);
+    }
+    ctx.globalAlpha = 1;
+  }
+  });
   for (const e of enemies) {
     if (e.x < camX - 70 || e.x > camX + VIEW_W + 70 || e.y < camY - 70 || e.y > camY + VIEW_H + 70) continue;
     drawEnemy(e);
     drawCycloneWax(e);
   }
-  /* 角色供墨线、纸蝶牵线与同调连线放在本体下方，避免遮住怪物和子弹。 */
+  /* 常驻关系线保持低对比；供墨时只强化移动色点及其短尾迹。 */
   for (const m of minions) {
     if (!m.characterPaper) continue;
     const col = (m.c && m.c.col) || ALLY;
     if ((m.paperLvl || 1) >= 2) {
       const proxy = (m.paperProxyT || 0) > 0;
-      ctx.globalAlpha = proxy ? 0.82 : 0.22;
-      jline(player.x, player.y - 5, m.x, m.y, col, proxy ? 3.2 : 1.2);
+      ctx.globalAlpha = proxy ? 0.1 : 0.09;
+      jline(player.x, player.y - 5, m.x, m.y, col, 0.8);
       if (proxy) {
         const k = 1 - Math.min(1, m.paperProxyT / 0.45);
-        jcircle(player.x + (m.x - player.x) * k, player.y - 5 + (m.y - player.y + 5) * k, 2.8, col, 1.5);
+        const dx = m.x - player.x, dy = m.y - player.y + 5, dist = Math.hypot(dx, dy) || 1;
+        const tail = Math.max(0, k - Math.min(28, dist) / dist);
+        const hx = player.x + dx * k, hy = player.y - 5 + dy * k;
+        ctx.globalAlpha = 0.58;
+        jline(player.x + dx * tail, player.y - 5 + dy * tail, hx, hy, col, 1.5);
+        jcircle(hx, hy, 2.6, col, 1.4);
       }
     }
     if (m.paperLinkLead && m.paperLink) {
-      setSeed(9600 + Math.floor(m.walk * 10)); ctx.globalAlpha = 0.55;
-      jline(m.x, m.y, m.paperLink.x, m.paperLink.y, col, 2.2);
-      jline(m.x, m.y, m.paperLink.x, m.paperLink.y, PAPER, 0.7);
+      setSeed(9600 + Math.floor(m.walk * 10)); ctx.globalAlpha = 0.15;
+      jline(m.x, m.y, m.paperLink.x, m.paperLink.y, col, 1);
+      jcircle(m.paperLink.x, m.paperLink.y, 2.2, col, 1);
     }
     if (m.paperSyncLead) {
       const group = minions.filter(p => p.characterPaper && p.paperSyncGroup === m.paperSyncGroup);
       if (group.length === 3) {
-        ctx.globalAlpha = 0.24;
-        jline(group[0].x, group[0].y, group[1].x, group[1].y, col, 1.2);
-        jline(group[1].x, group[1].y, group[2].x, group[2].y, col, 1.2);
-        jline(group[2].x, group[2].y, group[0].x, group[0].y, col, 1.2);
+        ctx.globalAlpha = 0.1;
+        jline(group[0].x, group[0].y, group[1].x, group[1].y, col, 0.8);
+        jline(group[1].x, group[1].y, group[2].x, group[2].y, col, 0.8);
+        jline(group[2].x, group[2].y, group[0].x, group[0].y, col, 0.8);
       }
     }
   }
@@ -4666,6 +4725,7 @@ function render() {
     jline(tt.x, tt.y - 4, tt.x, tt.y + 8, DARK, 2.5);
     scribbleFill(tt.x - 5, tt.y - 13, 10, 6, ALLY);
   }
+  drawPlayerAttackEffects(() => {
   // 毒墨云：涂鸦云团 + 雨线
   let cloudCoreLabeled = false;
   for (const cl of clouds) {
@@ -4686,28 +4746,58 @@ function render() {
     }
     ctx.globalAlpha = 1;
   }
-  // 雷网与冰面：持续存在的觉醒领域
+  // 持续领域保留真实范围；雷电只在触发瞬间显影，避免后期圆环与放射线堆成线网。
   let fieldCoreLabeled = false;
+  const thunderFieldCount = fields.reduce((n, f) => n + (f.kind === 'thunder' ? 1 : 0), 0);
   for (const f of fields) {
     setSeed(7350 + Math.floor(f.x)); const fc = f.kind === 'ice' ? ATTR_COLOR.ice : (f.c.col || ARC);
     if (f.c.core) {
       drawCoreDamageZone(f.x, f.y, f.r, f.c, !fieldCoreLabeled);
       fieldCoreLabeled = true;
     }
-    ctx.globalAlpha = Math.min(0.65, f.t * 0.5);
-    jcircle(f.x, f.y, f.r, fc, f.kind === 'ice' ? 2.8 : 2.5);
-    jcircle(f.x, f.y, f.r * 0.72, fc, 1.2);
-    for (let i = 0; i < 6; i++) {
-      const a = i / 6 * Math.PI * 2;
-      jline(f.x + Math.cos(a) * f.r * 0.25, f.y + Math.sin(a) * f.r * 0.25,
-        f.x + Math.cos(a + 0.35) * f.r * 0.9, f.y + Math.sin(a + 0.35) * f.r * 0.9, fc, 1.2);
-      if (f.kind === 'ice') drawIceCrystal(f.x + Math.cos(a) * f.r * 0.68, f.y + Math.sin(a) * f.r * 0.68,
-        Math.min(22, f.r * 0.16), a + boilT * 0.02, 0.95);
+    if (f.kind === 'thunder') {
+      const flash = Math.max(0, Math.min(1, (f.t - 2.08) / 0.12));
+      const density = thunderFieldCount > 16 ? 0.55 : (thunderFieldCount > 8 ? 0.78 : 1);
+      ctx.globalAlpha = (0.17 * density + flash * 0.31) * Math.min(1, f.t * 2);
+      jcircle(f.x, f.y, f.r, fc, 1.35 + flash * 0.65);
+      if (flash > 0) {
+        ctx.globalAlpha = flash * 0.38;
+        jcircle(f.x, f.y, f.r * 0.72, fc, 1);
+      }
+      const arcs = thunderFieldCount > 8 ? 2 : 3;
+      ctx.globalAlpha = (0.16 * density + flash * 0.24) * Math.min(1, f.t * 2);
+      for (let i = 0; i < arcs; i++) {
+        const a = i / arcs * Math.PI * 2 + 0.35;
+        jline(f.x + Math.cos(a) * f.r * 0.72, f.y + Math.sin(a) * f.r * 0.72,
+          f.x + Math.cos(a + 0.16) * f.r * 0.9, f.y + Math.sin(a + 0.16) * f.r * 0.9, fc, 1.1);
+      }
+    } else {
+      ctx.globalAlpha = Math.min(0.58, f.t * 0.5);
+      jcircle(f.x, f.y, f.r, fc, f.kind === 'ice' ? 2.8 : 2.2);
+      jcircle(f.x, f.y, f.r * 0.72, fc, 1.1);
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2;
+        jline(f.x + Math.cos(a) * f.r * 0.25, f.y + Math.sin(a) * f.r * 0.25,
+          f.x + Math.cos(a + 0.35) * f.r * 0.9, f.y + Math.sin(a + 0.35) * f.r * 0.9, fc, 1.1);
+        if (f.kind === 'ice') drawIceCrystal(f.x + Math.cos(a) * f.r * 0.68, f.y + Math.sin(a) * f.r * 0.68,
+          Math.min(22, f.r * 0.16), a + boilT * 0.02, 0.95);
+      }
+      if (f.kind === 'ice') drawIceCrystal(f.x, f.y, Math.min(48, f.r * 0.38), boilT * 0.015, 0.85);
     }
-    if (f.kind === 'ice') drawIceCrystal(f.x, f.y, Math.min(48, f.r * 0.38), boilT * 0.015, 0.85);
     ctx.globalAlpha = 1;
   }
-  // 连笔使用怪物中心短直线厚涂，以细蜡笔主线和少量蜡屑显影；涂改带保持纸面封条。
+  // 连笔保持短促显影；涂改带的填充一次合成，重叠不再反复叠白。
+  const traceTapePath = bl => {
+    const cs = Math.cos(bl.ang), sn = Math.sin(bl.ang), nx = -sn, ny = cs;
+    const point = (u, v) => ({ x: bl.x + cs * u + nx * v, y: bl.y + sn * u + ny * v });
+    const lift = bl.torn ? (1 - bl.tearT / 0.28) * 13 : 0;
+    const p1 = point(-bl.length / 2, -bl.width / 2), p2 = point(bl.length / 2, -bl.width / 2 - lift);
+    const p3 = point(bl.length / 2 - 7, bl.width / 2 - lift), p4 = point(-bl.length / 2, bl.width / 2);
+    ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.closePath();
+  };
+  ctx.save(); ctx.fillStyle = '#fffdf5'; ctx.globalAlpha = 0.14; ctx.beginPath();
+  for (const bl of blades) if (bl.kind === 'tape') traceTapePath(bl);
+  ctx.fill(); ctx.restore();
   for (const bl of blades) {
     if (bl.kind === 'scribble') {
       if (bl.delay > 0) continue;
@@ -4718,13 +4808,13 @@ function render() {
       const color = bl.c.col || INK;
       for (let i = 1; i < visible; i++) {
         const a = bl.points[i - 1], b = bl.points[i];
-        ctx.globalAlpha = fade * 0.13;
-        jline(a.x, a.y, b.x, b.y, color, bl.width * 0.82);
-        ctx.globalAlpha = fade * 0.9;
-        jline(a.x, a.y, b.x, b.y, color, Math.max(2.8, bl.width * 0.36));
+        ctx.globalAlpha = fade * 0.09;
+        jline(a.x, a.y, b.x, b.y, color, bl.width * 0.72);
+        ctx.globalAlpha = fade * 0.76;
+        jline(a.x, a.y, b.x, b.y, color, Math.max(2.4, bl.width * 0.3));
         if (i % 3 === 0) {
-          ctx.globalAlpha = fade * 0.24;
-          jline(a.x + 2, a.y - 1, b.x + 1, b.y - 2, color, 1.1);
+          ctx.globalAlpha = fade * 0.18;
+          jline(a.x + 2, a.y - 1, b.x + 1, b.y - 2, color, 1);
         }
       }
       const tip = bl.points[visible - 1];
@@ -4737,18 +4827,22 @@ function render() {
       const lift = bl.torn ? (1 - bl.tearT / 0.28) * 13 : 0;
       const p1 = point(-bl.length / 2, -bl.width / 2), p2 = point(bl.length / 2, -bl.width / 2 - lift);
       const p3 = point(bl.length / 2 - 7, bl.width / 2 - lift), p4 = point(-bl.length / 2, bl.width / 2);
-      ctx.globalAlpha = Math.min(0.92, bl.t * 1.5);
-      ctx.fillStyle = '#fffdf5'; ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
-      ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.closePath(); ctx.fill();
+      if (bl.torn && bl.tearT > 0.16) {
+        ctx.globalAlpha = (bl.tearT - 0.16) / 0.12 * 0.32;
+        ctx.fillStyle = '#fffdf5'; ctx.beginPath(); traceTapePath(bl); ctx.fill();
+      }
       const bc0 = bl.c.col || INK;
-      jline(p1.x, p1.y, p2.x, p2.y, bc0, 2.2); jline(p4.x, p4.y, p3.x, p3.y, bc0, 2.2);
-      jline(p1.x, p1.y, p4.x, p4.y, bc0, 1.4);
+      ctx.globalAlpha = Math.min(bl.torn ? 0.48 : 0.64, bl.t * 1.2);
+      jline(p1.x, p1.y, p2.x, p2.y, bc0, 1.45); jline(p4.x, p4.y, p3.x, p3.y, bc0, 1.45);
+      jline(p1.x, p1.y, p4.x, p4.y, bc0, 1.1);
       const c1 = point(-bl.length * 0.42, 0), c2 = point(bl.length * 0.38, -lift);
-      jline(c1.x, c1.y, c2.x, c2.y, bc0, bl.torn ? 3.8 : 2.2);
-      for (let k = 0; k < 5; k++) {
-        const v = -bl.width / 2 + k * bl.width / 4 - lift;
+      ctx.globalAlpha *= bl.torn ? 0.45 : 0.72;
+      jline(c1.x, c1.y, c2.x, c2.y, bc0, bl.torn ? 1.1 : 1.3);
+      ctx.globalAlpha = Math.min(bl.torn ? 0.42 : 0.58, bl.t * 1.2);
+      for (let k = 0; k < 3; k++) {
+        const v = -bl.width / 2 + k * bl.width / 2 - lift;
         const a = point(bl.length / 2 - (k % 2 ? 7 : 0), v), b = point(bl.length / 2 + 7, v + bl.width / 8);
-        jline(a.x, a.y, b.x, b.y, bc0, 1.6);
+        jline(a.x, a.y, b.x, b.y, bc0, 1.15);
       }
     }
     ctx.globalAlpha = 1;
@@ -4824,6 +4918,7 @@ function render() {
     if (b.kind === 'ink' || b.kind === 'boom') drawIceCrystal(b.x, b.y, b.kind === 'boom' ? 12 : 8, a, 0.78);
     ctx.restore();
   }
+  });
   for (const eb of ebullets) {  // 敌方墨弹：普通红笔点；尾棘使用有飞行方向的笔尖
     setSeed(6500 + Math.floor(eb.x + eb.y));
     if (eb.kind === 'quill') {
@@ -4855,30 +4950,40 @@ function render() {
       jcircle(eb.x, eb.y, 1.8, RED, 1);
     }
   }
-  for (const l of lightnings) {
-    if (l.delay > 0) continue;   // 还没轮到这段
-    const p = l.prog === undefined ? 1 : l.prog;
-    const hx = l.x1 + (l.x2 - l.x1) * p, hy = l.y1 + (l.y2 - l.y1) * p;
-    const lc = l.col || (l.c && l.c.col) || ARC;
-    ctx.globalAlpha = Math.min(1, l.t / 0.12);
-    setSeed(9500);
-    if (l.paperLaser) {
-      // 纸蝶激光用更宽的属性色底笔、纸色笔芯和命中小圈，和普通闪电区分。
-      jline(l.x1, l.y1, hx, hy, lc, 5.5);
-      jline(l.x1, l.y1, hx, hy, PAPER, 2.2);
-      jline(l.x1, l.y1, hx, hy, lc, 1);
-      jcircle(l.x2, l.y2, 7, lc, 1.8);
-      jcircle(l.x2, l.y2, 3, ALLY, 1.2);
-    } else {
-      jline(l.x1, l.y1, hx, hy, lc, 3);
-      jline(l.x1, l.y1, hx, hy, lc, 1);
+  // 扩展攻击与命中爆点先于角色本体绘制；常驻自身效果仍在角色绘制层中。
+  if (window.__drawWorldExtras) drawPlayerAttackEffects(window.__drawWorldExtras);
+  drawPlayerAttackEffects(() => {
+  for (const s of sparks) {
+    const k = 1 - s.t / (s.maxT || 0.18), sc = s.color || DARK;
+    ctx.globalAlpha = Math.max(0, 1 - k);
+    setSeed(4000 + Math.floor(s.x * 3) + (s.seed || 0));
+    if (s.kind === 'wax') {
+      const r = s.r || 16;
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2 + 0.25, d = r * (0.55 + k * 0.95), size = 3 + k * 3;
+        jrect(s.x + Math.cos(a) * d - size * 0.5, s.y + Math.sin(a) * d - size * 0.5, size, size, sc, 1.5);
+      }
+      for (let i = 0; i < 4; i++) {
+        const start = i / 4 * Math.PI * 2 + 0.15;
+        for (let j = 1; j < 5; j++) {
+          const a0 = start + (j - 1) / 5 * 0.72, a1 = start + j / 5 * 0.72, rr = r * (0.88 + k * 0.18);
+          jline(s.x + Math.cos(a0) * rr, s.y + Math.sin(a0) * rr, s.x + Math.cos(a1) * rr, s.y + Math.sin(a1) * rr, sc, 2.8);
+        }
+      }
+      ctx.globalAlpha = 1;
+      continue;
     }
-    if (p < 1) {  // 飞行中的电弧头：属性色双层光点
-      jcircle(hx, hy, 5.5, lc, 2);
-      jcircle(hx, hy, 2.5, lc, 2.5);
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * Math.PI * 2 + 0.3;
+      const r0 = 3 + k * 4, r1 = 6 + k * 12;
+      jline(s.x + Math.cos(a) * r0, s.y + Math.sin(a) * r0,
+            s.x + Math.cos(a) * r1, s.y + Math.sin(a) * r1, sc, 1.6);
     }
+    jcircle(s.x, s.y, 2 + k * 3, sc, 1.2);
     ctx.globalAlpha = 1;
   }
+  });
+  drawPlayerAttackEffects(() => {
   setSeed(1);
   const candle = getActive('candle');
   if (candle && !player.diving) {   // 蜡烛头：灼烧光环 + 头顶火苗
@@ -4920,6 +5025,7 @@ function render() {
     ctx.fillText(cr >= 1 ? '蓄力 100% · 松开' : '蓄力 ' + Math.round(cr * 100) + '%', player.x, player.y - radius - 10);
     ctx.globalAlpha = 1;
   }
+  });
   const goldenGuard = hitStopT > 0 || player.goldT > 0, guardGold = '#d8a64b';
   // 所有真实无敌状态共用选词后的黄圈；角色本体仍保留潜墨形态与受击红闪。
   const invulnGuard = goldenGuard || player.diving || player.hurtT > 0 || (player.colorDiveInvulnT || 0) > 0 || (player.colorSurgeInvulnT || 0) > 0;
@@ -4963,35 +5069,6 @@ function render() {
     ctx.restore();
   }
   drawPlayerResources();
-  for (const s of sparks) {
-    const k = 1 - s.t / (s.maxT || 0.18), sc = s.color || DARK;
-    ctx.globalAlpha = Math.max(0, 1 - k);
-    setSeed(4000 + Math.floor(s.x * 3) + (s.seed || 0));
-    if (s.kind === 'wax') {
-      const r = s.r || 16;
-      for (let i = 0; i < 6; i++) {
-        const a = i / 6 * Math.PI * 2 + 0.25, d = r * (0.55 + k * 0.95), size = 3 + k * 3;
-        jrect(s.x + Math.cos(a) * d - size * 0.5, s.y + Math.sin(a) * d - size * 0.5, size, size, sc, 1.5);
-      }
-      for (let i = 0; i < 4; i++) {
-        const start = i / 4 * Math.PI * 2 + 0.15;
-        for (let j = 1; j < 5; j++) {
-          const a0 = start + (j - 1) / 5 * 0.72, a1 = start + j / 5 * 0.72, rr = r * (0.88 + k * 0.18);
-          jline(s.x + Math.cos(a0) * rr, s.y + Math.sin(a0) * rr, s.x + Math.cos(a1) * rr, s.y + Math.sin(a1) * rr, sc, 2.8);
-        }
-      }
-      ctx.globalAlpha = 1;
-      continue;
-    }
-    for (let i = 0; i < 6; i++) {
-      const a = i / 6 * Math.PI * 2 + 0.3;
-      const r0 = 3 + k * 4, r1 = 6 + k * 12;
-      jline(s.x + Math.cos(a) * r0, s.y + Math.sin(a) * r0,
-            s.x + Math.cos(a) * r1, s.y + Math.sin(a) * r1, sc, 1.6);
-    }
-    jcircle(s.x, s.y, 2 + k * 3, sc, 1.2);
-    ctx.globalAlpha = 1;
-  }
   ctx.textAlign = 'center';
   for (const f of floats) {
     const scale = f.weak ? 1 : floatPopScale(f), flashing = !f.weak && floatIsFlashing(f);
@@ -5006,8 +5083,8 @@ function render() {
     ctx.fillText(f.txt, 0, 0);
     ctx.restore();
   }
-  // 装备掉落等扩展内容仍在世界层绘制，不能越过 HUD 与选词卡
-  if (window.__drawWorldExtras) { ctx.save(); window.__drawWorldExtras(); ctx.restore(); }
+  // 可拾取物独立保持清晰，不能越过 HUD。
+  if (window.__drawPickupExtras) { ctx.save(); window.__drawPickupExtras(); ctx.restore(); }
   ctx.globalAlpha = 1;
   ctx.restore();
 
@@ -5025,7 +5102,10 @@ function render() {
 
   drawHUD();
   if (state === 'start') drawCards('穿越了！选择你的起手涂鸦');
-  if (state === 'levelup') drawCards('升级！选一张涂鸦卡');
+  if (state === 'levelup') {
+    const bossCard = cards.find(card => card.bossReward);
+    drawCards(bossCard ? 'Boss 金页 · 第 ' + bossCard.bossStage + ' 页' : '升级！选一张涂鸦卡');
+  }
   if (state === 'over') drawEnd(false);
   if (state === 'win') drawEnd(true);
   if (state === 'play' || state === 'levelup' || state === 'start') drawBuildButton();
@@ -5167,7 +5247,7 @@ function drawHUD() {
 }
 
 function drawSkipOptionButton() {
-  if (state !== 'levelup') return;
+  if (state !== 'levelup' || cards.some(card => card.bossReward)) return;
   const desktop = !!(window.DesktopRuntime && DesktopRuntime.active);
   const rerollVisible = hasItem('rerollnote') || (window.CharacterRuntime && CharacterRuntime.hasRerolls());
   const gap = desktop ? 20 : 10;
@@ -5198,7 +5278,7 @@ function drawCards(title) {
     setSeed(1000 + i);
     ctx.fillStyle = 'rgba(255,250,238,0.94)';
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    jrect(r.x, r.y, r.w, r.h, cd.tagColor, compact ? 2 : 2.5);
+    jrect(r.x, r.y, r.w, r.h, cd.qualityColor || cd.tagColor || INK, compact ? 2.5 : 3);
     const iconMeta = window.SkillIconRuntime && SkillIconRuntime.cardMeta(cd), iconSize = compact ? 42 : 46;
     if (iconMeta) SkillIconRuntime.drawCard(cd, r.x + 12, r.y + 11, iconSize);
     const titleX = r.x + 16 + (iconMeta ? iconSize + 8 : 0);
@@ -5215,6 +5295,7 @@ function drawCards(title) {
     ctx.fillStyle = GRAY; ctx.font = (compact ? '9px ' : '10px ') + FONT;
     const detailY = descriptionY + lines.length * 12;
     (cd.detailLines || []).forEach((line, row) => ctx.fillText(line, r.x + 16, detailY + row * 10));
+    ctx.textAlign = 'left';
     ctx.fillText(inputLocked ? '0.5 秒后可选择' : '点按选择', r.x + 16, r.y + r.h - 5);
     drawCardTypeBadge(cd, r, compact ? 12 : 13);
   });
