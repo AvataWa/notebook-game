@@ -10,7 +10,7 @@
     if (!active()) {
       syncJoystickHome();
       Object.assign(absorbRect, { x: W - 88, y: H - 157, w: 74, h: 64 });
-      Object.assign(specialRect, { x: W - 172, y: H - 157, w: 74, h: 52 });
+      Object.assign(specialRect, { x: W - 182, y: H - 175, w: 82, h: 82 });
       Object.assign(diveRect, { x: W - 88, y: H - 221, w: 74, h: 52 });
       Object.assign(buildRect, { x: W / 2 - 42, y: H - 62, w: 84, h: 36 });
       return;

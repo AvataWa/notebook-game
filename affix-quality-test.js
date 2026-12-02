@@ -13,11 +13,13 @@ const files = [
   'affix-quality-config.js', 'affix-quality-runtime.js'
 ];
 const src = files.map(f => fs.readFileSync(__dirname + '/' + f, 'utf8').replace("'use strict';", '')).join('\n');
-const drawTexts = [], drawStrokes = [];
+const drawTexts = [], drawStrokes = [], drawTextFills = [];
 const fakeCtx = new Proxy({}, { get(t, k) {
   if (k in t) return t[k];
   if (k === 'measureText') return text => ({ width: String(text).length * 8 });
-  if (k === 'fillText') return text => drawTexts.push(String(text));
+  if (k === 'fillText') return text => {
+    drawTexts.push(String(text)); drawTextFills.push({ text: String(text), color: t.fillStyle });
+  };
   if (k === 'stroke') return () => drawStrokes.push({ color: t.strokeStyle, width: t.lineWidth });
   return () => {};
 }, set(t, k, v) { t[k] = v; return true; } });
@@ -268,18 +270,26 @@ test('碎步的额外移速转化按逐次品质计算并兼容旧存档', () =>
   assert(source && near(source.value, 12), '旧存档回退错误：' + (source && source.value));
 });
 
-test('卡牌边框使用品质色，类型标签仍保留原职责', () => {
+test('边框、词条名称与类型标签统一品质色，并显示完整品质名称', () => {
   fresh('cyclone');
   G.cards = [
     { kind: 'support', skill: 'cyclone', sup: 'brutal', name: '用力描粗', desc: '', quality: 'green' },
     { kind: 'support', skill: 'cyclone', sup: 'focus', name: '破绽标记', desc: '', quality: 'blue' },
+    { kind: 'support', skill: 'cyclone', sup: 'cycloneline', name: '一线到底', desc: '', quality: 'purple' },
     { kind: 'support', skill: 'cyclone', sup: 'oncrit', name: '暴击连携', desc: '', core: true }
   ];
   G.cards.forEach(c => G.Q.decorateCard(c, { quality: c.quality }));
-  G.state = 'levelup'; G.layoutCards(3); drawStrokes.length = 0; drawTexts.length = 0; G.drawCards('测试');
-  assert(G.cards[0].qualityColor === '#4b8c64' && G.cards[1].qualityColor === '#3578c7' && G.cards[2].qualityColor === '#c28a24', '卡牌品质色错误');
-  assert(G.cards[2].typeLabel.startsWith('核心') && G.cards[2].tagColor !== G.cards[2].qualityColor, '核心或类型标签职责混淆');
-  assert(!drawTexts.includes('绿') && !drawTexts.includes('蓝') && !drawTexts.includes('金'), '右下角仍显示品质文字');
+  G.state = 'levelup'; G.layoutCards(4); drawStrokes.length = 0; drawTexts.length = 0; drawTextFills.length = 0; G.drawCards('测试');
+  assert(G.cards[0].qualityColor === '#4b8c64' && G.cards[1].qualityColor === '#3578c7' && G.cards[2].qualityColor === '#8b52b5' && G.cards[3].qualityColor === '#c28a24', '卡牌品质色错误');
+  const labels = { green: '普通', blue: '稀有', purple: '珍稀', gold: '传说' };
+  for (const card of G.cards) {
+    const title = drawTextFills.find(item => item.text === card.name);
+    assert(title && title.color === card.qualityColor, '词条标题与边框品质色不一致：' + card.name);
+    assert(drawTextFills.some(item => item.text === card.typeLabel && item.color === card.qualityColor), '顶部类型标签与边框品质色不一致：' + card.typeLabel);
+    const quality = drawTextFills.find(item => item.text === card.qualityLabel);
+    assert(card.qualityLabel === labels[card.quality] && quality && quality.color === card.qualityColor, '完整品质名称或颜色错误：' + card.qualityLabel);
+  }
+  assert(G.cards[3].typeLabel.startsWith('核心') && G.cards[3].tagColor !== G.cards[3].qualityColor, '核心或类型标签职责混淆');
 });
 
 console.log(failed ? 'AFFIX_QUALITY_TEST_FAILURES: ' + failed : 'AFFIX_QUALITY_TEST_OK (' + passed + '/' + passed + ')');

@@ -198,21 +198,41 @@ test('跳字两帧长到 2 倍，闪白延长一帧后恢复并回缩', () => {
   f.t = 0;
   assert(G.floatPopScale(f) === 1.5, '跳字稳定尺寸不是 1.5 倍');
 });
-test('触屏按钮不显示快捷键，辅助与装备折叠且紧跟技能列表', () => {
-  fresh(); G.player.special = 100; drawTexts.length = 0; drawRects.length = 0; G.render();
+test('方案 A 使用圆形墨潮与无框圆角副按钮，常驻文字只保留技能名', () => {
+  fresh(); G.player.special = 100; drawTexts.length = 0; drawRects.length = 0; drawArcs.length = 0; G.render();
   const texts = drawTexts.map(t => t.txt);
-  for (const label of ['弹反', '长按', '位移']) assert(texts.includes(label), '按钮缺少文字：' + label);
-  for (const forbidden of ['弹反 · E', '长按 · Q', '位移 · 空格', 'E 吸墨弹反 · 空格潜墨']) {
-    assert(!texts.includes(forbidden), '按钮仍显示快捷键：' + forbidden);
+  for (const label of ['墨潮', '潜墨', '吸墨']) assert(texts.includes(label), '按钮缺少技能名：' + label);
+  for (const forbidden of ['弹反', '长按', '位移', '蓄力中', '潜墨中', '吸墨中', '弹反 · E', '长按 · Q', '位移 · 空格', 'E 吸墨弹反 · 空格潜墨']) {
+    assert(!texts.includes(forbidden), '按钮仍显示冗余文字：' + forbidden);
   }
   assert(!texts.some(t => t.startsWith('墨水 ') || /^墨潮 \d/.test(t)), '右下角仍重复显示资源信息');
-  assert(G.absorbRect.y === 510 && G.absorbRect.h === 64 && G.specialRect.y === 510 && G.diveRect.y === 446, '按钮布局或吸墨向下扩展错误');
+  assert(G.absorbRect.y === 510 && G.absorbRect.h === 64 && G.diveRect.y === 446, '右侧按钮触摸布局被修改');
+  assert(G.specialRect.x === 193 && G.specialRect.y === 492 && G.specialRect.w === 82 && G.specialRect.h === 82, '墨潮主按钮没有扩大为 82 像素热区');
+  const cx = G.specialRect.x + G.specialRect.w / 2, cy = G.specialRect.y + G.specialRect.h / 2;
+  assert(drawArcs.some(a => a.x === cx && a.y === cy && a.r === 36), '墨潮缺少圆形主轮廓');
+  const fullRing = drawArcs.find(a => a.x === cx && a.y === cy && a.r === 31.5);
+  assert(fullRing && Math.abs((fullRing.end - fullRing.start) - Math.PI * 2) < 1e-8, '墨潮满充能圆环没有闭合');
+  assert(!drawRects.some(r => (r.x === G.specialRect.x && r.y === G.specialRect.y) || (r.x === G.absorbRect.x && r.y === G.absorbRect.y) || (r.x === G.diveRect.x && r.y === G.diveRect.y)), '操作按钮仍绘制旧矩形底板');
   const skills = drawTexts.filter(t => t.x === 16 && t.y === 70);
   const equipment = drawTexts.filter(t => t.x === 16 && /^装备 \d+\/5$/.test(t.txt));
   assert(skills.length > 0 && equipment.length === 1 && equipment[0].y > skills[skills.length - 1].y, '折叠装备没有紧跟技能列表');
   assert(texts.some(t => /^辅 \d+\/4$/.test(t)) && !texts.some(t => t.startsWith('[头]')), '辅助或装备仍展开显示');
   assert(!drawRects.some(r => r.x === 10 && r.y === 58), '技能和装备仍有白色背景板');
   assert([...skills, ...equipment].every(t => t.shadowBlur === 4), '技能和装备文字缺少浅色阴影');
+});
+test('墨潮长按圆环显示真实进度，冷却角标不替代技能名', () => {
+  fresh(); G.player.special = 100;
+  const p = center(G.specialRect), cx = p.x, cy = p.y;
+  pointer('pointerdown', 44, p.x, p.y); G.update(0.6);
+  assert(G.player.surgeCharging, '扩大后的墨潮热区没有触发长按');
+  drawTexts.length = 0; drawArcs.length = 0; G.render();
+  assert(drawTexts.some(t => t.txt === '墨潮') && drawTexts.some(t => t.x === cx && t.y === cy + 29 && /^\d+%$/.test(t.txt)), '蓄力百分比没有显示在主按钮内');
+  const chargingRing = drawArcs.find(a => a.x === cx && a.y === cy && a.r === 31.5);
+  assert(chargingRing && chargingRing.end - chargingRing.start > 0 && chargingRing.end - chargingRing.start < Math.PI * 2, '蓄力圆环与实际进度不符');
+  pointer('pointerup', 44, p.x, p.y);
+  G.player.absorbCd = 1.2; G.player.diveCd = 0.8; drawTexts.length = 0; G.render();
+  const texts = drawTexts.map(t => t.txt);
+  assert(texts.includes('1.2') && texts.includes('0.8') && texts.includes('吸墨') && texts.includes('潜墨'), '冷却角标缺失或遮替了技能名');
 });
 test('角色血量与墨量使用整圆三分之一的细圆弧，并按比例绘制', () => {
   fresh(); G.player.x = 12; G.player.y = 34;
@@ -306,7 +326,9 @@ test('最长三选一收窄后仍为刷新按钮和养成预留间距', () => {
     const total = last.y + last.h - G.cardRects[0].y;
     assert(total <= 430, '三选一双标签布局总高度超出预算：' + total);
     assert(last.y + last.h <= 536, '最长卡片进入刷新按钮预留区域：' + (last.y + last.h));
-    assert(last.y + last.h + 12 + 38 <= 593, '刷新按钮与养成按钮间距不足');
+    G.drawCards('测试');
+    assert(G.skipOptionRect.w === 65, '刷新按钮可见时操作行没有按双按钮布局');
+    assert(G.skipOptionRect.y + G.skipOptionRect.h + 12 <= G.buildY, '实际绘制的操作行与养成按钮间距不足：' + JSON.stringify({ action: G.skipOptionRect, buildY: G.buildY }));
   } finally { delete window.CharacterRuntime; delete global.CharacterRuntime; }
 });
 test('圆心与墨潮外圈增伤标注严格对应 50% 和 70% 半径', () => {

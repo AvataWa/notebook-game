@@ -4,10 +4,10 @@
 
   const DATA = typeof AFFIX_QUALITY_DATA !== 'undefined' ? AFFIX_QUALITY_DATA : { entries: [], bosses: {} };
   const QUALITY = Object.freeze({
-    green: { label: '绿', color: '#4b8c64', mul: 1, weight: 64 },
-    blue: { label: '蓝', color: '#3578c7', mul: 1.35, weight: 25 },
-    purple: { label: '紫', color: '#8b52b5', mul: 1.75, weight: 8 },
-    gold: { label: '金', color: '#c28a24', mul: 2.3, weight: 3 }
+    green: { label: '普通', color: '#4b8c64', mul: 1, weight: 64 },
+    blue: { label: '稀有', color: '#3578c7', mul: 1.35, weight: 25 },
+    purple: { label: '珍稀', color: '#8b52b5', mul: 1.75, weight: 8 },
+    gold: { label: '传说', color: '#c28a24', mul: 2.3, weight: 3 }
   });
   const QUALITY_IDS = Object.keys(QUALITY);
   const CORE_KINDS = new Set(['support', 'passive', 'opaffix']);

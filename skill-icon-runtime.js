@@ -168,6 +168,16 @@
       return;
     }
     switch (id) {
+      case 'surge':
+        C(0, 0, .27); C(0, 0, .065, true);
+        for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) A(Math.cos(a) * .12, Math.sin(a) * .12, Math.cos(a) * .4, Math.sin(a) * .4);
+        break;
+      case 'dive':
+        ctx.beginPath(); ctx.ellipse(cx, cy + .25 * size, .34 * size, .11 * size, 0, 0, Math.PI * 2); ctx.stroke();
+        A(0, -.4, 0, .18); C(0, .25, .04, true); break;
+      case 'absorb':
+        ctx.beginPath(); ctx.arc(cx + .08 * size, cy, .31 * size, Math.PI * .35, Math.PI * 1.65); ctx.stroke();
+        A(-.36, -.25, .02, 0); A(-.36, .25, .02, 0); break;
       case 'cyclone': P([[-.36, .18], [-.2, -.22], [0, .22], [.2, -.22], [.36, .02]]); P([[-.3, .32], [-.14, -.06], [.06, .32], [.3, -.1]]); L(.23, -.31, .36, -.18); break;
       case 'volcanic': P([[-.38, .28], [-.08, -.3], [.06, -.08], [.17, -.22], [.39, .28]]); L(-.08, -.3, -.02, .28); L(.17, -.22, .12, .28); break;
       case 'tornado': P([[-.38, -.16], [.38, -.34], [.08, .32], [-.02, .05], [-.38, -.16]]); L(-.02, .05, .38, -.34); L(-.24, .28, -.05, .12); break;
@@ -222,6 +232,12 @@
   function draw(id, kind, x, y, size, options = {}) {
     if (!id || !kind || !(size > 0)) return false;
     ctx.save();
+    if (options.bare) {
+      ctx.globalAlpha *= options.disabled ? 0.42 : 1;
+      genericMain(id, 'control', x + size / 2, y + size / 2, size * 0.9);
+      ctx.restore();
+      return true;
+    }
     if (ready(id)) ctx.drawImage(images[id], x, y, size, size);
     else if (kind === 'support' && ready(UNIVERSAL_SUPPORT) && (typeof SUPPORTS === 'undefined' || !SUPPORTS[id])) ctx.drawImage(images[UNIVERSAL_SUPPORT], x, y, size, size);
     else fallback(id, kind, x, y, size);

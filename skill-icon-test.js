@@ -19,6 +19,15 @@ function check(ids, kind) {
   console.log('OK  ' + kind + ' 独立图标 ' + seen.size + '/' + ids.length);
 }
 check(ACTIVE, 'active'); check(SUPPORT, 'support');
+const bareSignatures = new Set();
+for (const id of ['surge', 'dive', 'absorb']) {
+  ops = []; global.ctx.globalAlpha = 1;
+  window.SkillIconRuntime.draw(id, 'control', 4, 6, 32, { bare: true, showLevel: false });
+  if (ops.some(op => op[0] === 'drawImage' || op[0] === 'fillRect' || op[0] === 'strokeRect')) { failed++; console.log('ERR 无框战斗图标仍带方形底图：' + id); }
+  bareSignatures.add(JSON.stringify(ops));
+}
+if (bareSignatures.size === 3) console.log('OK  三个无框战斗图标保持独立且不带方框');
+else { failed++; console.log('ERR 无框战斗图标重复'); }
 const vortex = window.SkillIconRuntime.cardMeta({ kind: 'start', id: 'vortex' });
 if (!vortex || vortex.id !== 'vortex' || vortex.kind !== 'active') { failed++; console.log('ERR 起手卡技能 id 映射错误'); }
 console.log(failed ? 'SKILL_ICON_TEST_FAILURES: ' + failed : 'SKILL_ICON_TEST_OK (' + (ACTIVE.length + SUPPORT.length) + ' 个独立图案)'); process.exit(failed ? 1 : 0);

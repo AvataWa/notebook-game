@@ -263,7 +263,7 @@ function drawTagChip(value, x, y, color = INK, size = 10, maxWidth = 999) {
 }
 function drawCardTypeBadge(c, r, size = 13) {
   const text = String(c && c.typeLabel || ''); if (!text) return null;
-  const color = c.tagColor || INK, h = size + 8;
+  const color = c.qualityColor || c.tagColor || INK, h = size + 8;
   ctx.save(); ctx.font = 'bold ' + size + 'px ' + FONT;
   const w = Math.min(r.w - 24, ctx.measureText(text).width + 22);
   const x = r.x + (r.w - w) / 2, y = r.y - h / 2;
@@ -791,7 +791,7 @@ function syncJoystickHome() {
   JOY_HOME.x = player && player.characterId === 'idle' ? W / 2 : 72;
 }
 const absorbRect = { x: W - 88, y: H - 157, w: 74, h: 64 }; // 向下多延伸 12 像素，扩大右手拇指热区
-const specialRect = { x: W - 172, y: H - 157, w: 74, h: 52 };
+const specialRect = { x: W - 182, y: H - 175, w: 82, h: 82 };
 const diveRect = { x: W - 88, y: H - 221, w: 74, h: 52 };
 const buildRect = { x: W / 2 - 42, y: H - 62, w: 84, h: 36 };
 const keys = {};
@@ -4395,6 +4395,64 @@ function drawOuterSurgeDamageZone(x, y, radius, alpha = 1) {
   ctx.fillText('外圈增伤 +50%', x, y + innerR + 14);
   ctx.restore();
 }
+function controlRoundPath(x, y, w, h, radius) {
+  const r = Math.min(radius, w / 2, h / 2);
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
+function drawSmallControl(id, r, label, color, active, disabled, state = '', dots = false) {
+  const v = { x: r.x + 5, y: r.y + (r.h - 48) / 2, w: r.w - 10, h: 48 };
+  const lineColor = disabled ? GRAY : color, press = active ? 1 : 0;
+  ctx.save();
+  controlRoundPath(v.x, v.y, v.w, v.h, 13);
+  ctx.fillStyle = active ? 'rgba(210,225,255,0.91)' : 'rgba(255,250,238,0.88)'; ctx.fill();
+  ctx.strokeStyle = lineColor; ctx.lineWidth = active ? 2.4 : 1.6; ctx.stroke();
+  if (disabled) {
+    controlRoundPath(v.x, v.y, v.w, v.h, 13); ctx.clip();
+    ctx.strokeStyle = 'rgba(38,58,89,0.10)'; ctx.lineWidth = 1;
+    for (let x = v.x - v.h; x < v.x + v.w; x += 12) {
+      ctx.beginPath(); ctx.moveTo(x, v.y + v.h); ctx.lineTo(x + v.h, v.y); ctx.stroke();
+    }
+  }
+  ctx.restore();
+  if (window.SkillIconRuntime) SkillIconRuntime.draw(id, 'control', v.x + v.w / 2 - 12, v.y + 2 + press, 24, { bare: true, disabled });
+  ctx.fillStyle = lineColor; ctx.textAlign = 'center'; ctx.font = 'bold 11px ' + FONT;
+  ctx.fillText(label, v.x + v.w / 2, v.y + (dots ? 34 : 39) + press, v.w - 8);
+  if (state) {
+    ctx.textAlign = 'right'; ctx.font = '8px ' + FONT;
+    ctx.fillText(state, v.x + v.w - 5, v.y + 10, 24);
+  }
+  return v;
+}
+function drawSurgeControl(colors, paletteCount) {
+  const r = specialRect, cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  const ready = player.special >= 100, active = player.surgeCharging;
+  const color = ready ? INK : GRAY, ratio = active ? inkSurgeChargeRatio() : Math.max(0, Math.min(1, player.special / 100));
+  const press = active ? 1 : 0;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, 36, 0, Math.PI * 2);
+  ctx.fillStyle = active ? 'rgba(190,215,250,0.93)' : (ready ? 'rgba(210,225,255,0.91)' : 'rgba(255,250,238,0.88)'); ctx.fill();
+  setSeed(16810); jcircle(cx, cy, 36, color, active ? 2.8 : 1.8);
+  if (ratio > 0) {
+    ctx.beginPath(); ctx.arc(cx, cy, 31.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+    ctx.strokeStyle = ready ? INK : '#527fbd'; ctx.lineWidth = active ? 3 : 2.2; ctx.lineCap = 'round'; ctx.stroke();
+  }
+  if (window.SkillIconRuntime) SkillIconRuntime.draw('surge', 'control', cx - 13, cy - 28 + press, 26, { bare: true, disabled: !ready && !active });
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.font = 'bold 12px ' + FONT;
+  ctx.fillText('墨潮', cx, cy + 14 + press);
+  const state = active ? Math.round(ratio * 100) + '%' : (!ready ? Math.floor(player.special) + '%' : (colors ? paletteCount + ' 色' : ''));
+  if (state) { ctx.font = '8px ' + FONT; ctx.fillText(state, cx, cy + 28 + press); }
+  if (active && ratio >= 1) {
+    setSeed(16811);
+    for (const a of [-Math.PI / 4, Math.PI / 4, Math.PI * .75, Math.PI * 1.25]) {
+      jline(cx + Math.cos(a) * 39, cy + Math.sin(a) * 39, cx + Math.cos(a) * 44, cy + Math.sin(a) * 44, INK, 1.5);
+    }
+  }
+  ctx.restore();
+}
 function drawPlayerResources() {
   const hpRatio = Math.max(0, Math.min(1, player.hp / player.maxhp));
   const inkRatio = Math.max(0, Math.min(1, player.ink / player.maxInk));
@@ -5189,50 +5247,25 @@ function drawHUD() {
   });
   setSeed(16800);
   if (player.characterId !== 'idle') {
-    const icons = window.SkillIconRuntime, colors = player.characterId === 'colors';
+    const colors = player.characterId === 'colors';
     const paletteCount = colors && window.CharacterRuntime ? Object.keys(CharacterRuntime.state.colorPalette).length : 0;
     const absorbReady = player.absorbCd <= 0;
-    ctx.fillStyle = player.absorbT > 0 ? 'rgba(210,225,255,0.96)' : 'rgba(255,250,238,0.94)';
-    ctx.fillRect(absorbRect.x, absorbRect.y, absorbRect.w, absorbRect.h);
-    jrect(absorbRect.x, absorbRect.y, absorbRect.w, absorbRect.h, absorbReady ? INK : GRAY, player.absorbT > 0 ? 3 : 2.2);
-    if (icons) icons.draw('absorb', 'ink', absorbRect.x + 4, absorbRect.y + (absorbRect.h - 38) / 2, 38, { showLevel: false, state: absorbReady ? '' : player.absorbCd.toFixed(1), disabled: !absorbReady });
-    const absorbTextX = absorbRect.x + (icons ? 38 + (absorbRect.w - 38) / 2 : absorbRect.w / 2);
-    ctx.fillStyle = absorbReady ? INK : GRAY; ctx.font = 'bold ' + (icons ? 11 : 13) + 'px ' + FONT;
-    ctx.fillText(colors ? '彩墨斩' : (player.absorbT > 0 ? '吸墨中' : '吸墨'), absorbTextX, absorbRect.y + 23, icons ? absorbRect.w - 40 : absorbRect.w);
-    ctx.font = '8px ' + FONT;
-    ctx.fillText(absorbReady ? (colors ? '收剑 · 攻击' : '弹反') : player.absorbCd.toFixed(1) + ' 秒', absorbTextX, absorbRect.y + 40, icons ? absorbRect.w - 40 : absorbRect.w);
+    const absorbBadge = drawSmallControl('absorb', absorbRect, colors ? '彩墨斩' : '吸墨', INK,
+      player.absorbT > 0, !absorbReady, absorbReady ? '' : player.absorbCd.toFixed(1), colors);
     if (colors && window.CharacterRuntime) {
       const cs = CharacterRuntime.state, precise = cs.colorPreciseUntil > 0 && gameTime <= cs.colorPreciseUntil;
       const next = precise ? 4 : (cs.colorDiveUntil > 0 && gameTime <= cs.colorDiveUntil ? 2 : cs.colorNext);
       for (let i = 0; i < 4; i++) {
-        const x = absorbTextX + (i - 1.5) * 9, y = absorbRect.y + 54, active = i + 1 === next;
+        const x = absorbBadge.x + absorbBadge.w / 2 + (i - 1.5) * 9, y = absorbBadge.y + absorbBadge.h - 4, active = i + 1 === next;
         ctx.fillStyle = active ? (precise ? WARN_YELLOW : PURPLE) : 'rgba(255,250,238,0)';
-        ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
-        jcircle(x, y, 3, active ? (precise ? WARN_YELLOW : PURPLE) : GRAY, 1);
+        ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+        jcircle(x, y, 2.5, active ? (precise ? WARN_YELLOW : PURPLE) : GRAY, 1);
       }
     }
-    ctx.fillStyle = player.surgeCharging ? 'rgba(190,215,250,0.96)' : (player.special >= 100 ? 'rgba(210,225,255,0.96)' : 'rgba(255,250,238,0.94)');
-    ctx.fillRect(specialRect.x, specialRect.y, specialRect.w, specialRect.h);
-    jrect(specialRect.x, specialRect.y, specialRect.w, specialRect.h, player.special >= 100 ? INK : GRAY, player.surgeCharging ? 3 : 2.2);
-    const surgeState = player.surgeCharging ? Math.round(inkSurgeChargeRatio() * 100) : Math.floor(player.special);
-    if (icons) icons.draw('surge', 'ink', specialRect.x + 4, specialRect.y + (specialRect.h - 34) / 2, 34, { showLevel: false, state: surgeState, disabled: player.special < 100 && !player.surgeCharging });
-    const surgeTextX = specialRect.x + (icons ? 38 + (specialRect.w - 38) / 2 : specialRect.w / 2);
-    ctx.fillStyle = player.special >= 100 ? INK : GRAY; ctx.font = 'bold ' + (icons ? 11 : 14) + 'px ' + FONT;
-    ctx.fillText(player.surgeCharging ? '蓄力中' : '墨潮', surgeTextX, specialRect.y + 18, icons ? specialRect.w - 40 : specialRect.w);
-    ctx.font = icons ? '8px ' + FONT : '9px ' + FONT;
-    const surgeHint = colors ? (player.special >= 100 ? '点击 · ' + paletteCount + ' 色' : Math.floor(player.special) + '%')
-      : (player.surgeCharging ? Math.round(inkSurgeChargeRatio() * 100) + '% · 松开' : (player.special >= 100 ? '长按' : Math.floor(player.special) + '%'));
-    ctx.fillText(surgeHint, surgeTextX, specialRect.y + 34, icons ? specialRect.w - 40 : specialRect.w);
+    drawSurgeControl(colors, paletteCount);
     const canDive = player.ink > 0 && player.diveCd <= 0;
-    ctx.fillStyle = player.diving ? 'rgba(210,225,255,0.96)' : 'rgba(255,250,238,0.94)';
-    ctx.fillRect(diveRect.x, diveRect.y, diveRect.w, diveRect.h);
-    jrect(diveRect.x, diveRect.y, diveRect.w, diveRect.h, player.diving ? INK : (canDive ? INK : GRAY), 2.2);
-    if (icons) icons.draw('dive', 'ink', diveRect.x + 4, diveRect.y + (diveRect.h - 34) / 2, 34, { showLevel: false, state: player.diveCd > 0 ? player.diveCd.toFixed(1) : '', disabled: !canDive && !player.diving });
-    const diveTextX = diveRect.x + (icons ? 38 + (diveRect.w - 38) / 2 : diveRect.w / 2);
-    ctx.fillStyle = player.diving || canDive ? INK : GRAY; ctx.font = 'bold ' + (icons ? 11 : 13) + 'px ' + FONT;
-    ctx.fillText(player.diving ? '潜墨中' : '潜墨', diveTextX, diveRect.y + 18, icons ? diveRect.w - 40 : diveRect.w);
-    ctx.font = '8px ' + FONT;
-    ctx.fillText(player.diving ? '无敌 · ' + diveInkCost() + '/秒' : (player.diveCd > 0 ? player.diveCd.toFixed(1) + ' 秒' : '位移'), diveTextX, diveRect.y + 34, icons ? diveRect.w - 40 : diveRect.w);
+    const diveState = player.diveCd > 0 ? player.diveCd.toFixed(1) : (player.diving ? diveInkCost() + '/s' : '');
+    drawSmallControl('dive', diveRect, '潜墨', INK, player.diving, !canDive && !player.diving, diveState);
   }
   // 静止时显示默认摇杆位置，按下后移至实际触点，明确移动与技能分区
   const jx = joy.active ? joy.bx : JOY_HOME.x, jy = joy.active ? joy.by : JOY_HOME.y;
@@ -5257,7 +5290,8 @@ function drawSkipOptionButton() {
     ? (W - skipOptionRect.w - gap - 131) / 2
     : (W - skipOptionRect.w) / 2;
   const lastCard = cardRects[cardRects.length - 1];
-  skipOptionRect.y = Math.min(H - 45, (lastCard ? lastCard.y + lastCard.h : 532) + 12);
+  const actionTopLimit = desktop ? H - 45 : buildRect.y - skipOptionRect.h - 12;
+  skipOptionRect.y = Math.min(actionTopLimit, (lastCard ? lastCard.y + lastCard.h : 532) + 12);
   const locked = Date.now() < levelupPickAfter, color = locked ? GRAY : DARK;
   ctx.fillStyle = 'rgba(255,250,238,0.94)'; ctx.fillRect(skipOptionRect.x, skipOptionRect.y, skipOptionRect.w, skipOptionRect.h);
   jrect(skipOptionRect.x, skipOptionRect.y, skipOptionRect.w, skipOptionRect.h, color, 1.8);
@@ -5284,7 +5318,8 @@ function drawCards(title) {
     const titleX = r.x + 16 + (iconMeta ? iconSize + 8 : 0);
     const titleW = r.w - 32 - (iconMeta ? iconSize + 8 : 0);
     ctx.textAlign = 'left';
-    ctx.fillStyle = INK; ctx.font = 'bold ' + (compact ? 14 : 15) + 'px ' + FONT;
+    ctx.fillStyle = cd.qualityColor || cd.tagColor || INK;
+    ctx.font = 'bold ' + (compact ? 14 : 15) + 'px ' + FONT;
     ctx.fillText(cd.name, titleX, r.y + (compact ? 32 : 31), titleW);
     const tagOffset = cd.roleLabel ? 12 : 0;
     if (cd.roleLabel) drawTagChip(cd.roleLabel, titleX, r.y + (compact ? 40 : 38), cd.tagColor, compact ? 9 : 10, titleW);
@@ -5297,6 +5332,11 @@ function drawCards(title) {
     (cd.detailLines || []).forEach((line, row) => ctx.fillText(line, r.x + 16, detailY + row * 10));
     ctx.textAlign = 'left';
     ctx.fillText(inputLocked ? '0.5 秒后可选择' : '点按选择', r.x + 16, r.y + r.h - 5);
+    if (cd.qualityLabel) {
+      ctx.textAlign = 'right'; ctx.fillStyle = cd.qualityColor;
+      ctx.font = 'bold ' + (compact ? 10 : 11) + 'px ' + FONT;
+      ctx.fillText(cd.qualityLabel, r.x + r.w - 14, r.y + r.h - 5);
+    }
     drawCardTypeBadge(cd, r, compact ? 12 : 13);
   });
   drawSkipOptionButton();
