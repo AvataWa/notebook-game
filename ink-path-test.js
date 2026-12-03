@@ -33,9 +33,13 @@ test('电弧和冲刺类闪电路径连续铺墨', () => {
 });
 test('地面爆发与涂改带封条都会在攻击位置铺墨', () => {
   fresh(); G.erupts.push({ x: 20, y: 0, delay: 0, dmg: 0, r: 20, c: { col: '#e67e22' }, done: false, t: 0 });
-  G.spawnVortexTape({ col: '#6b6b6b', rad: 1, sweep: 0, dmg: 1, areaT: 1, count: 0 }, { x: -40, y: 30 }); G.update(0.02);
-  assert(G.inkCellAt(20, 0).owner === 1, '地面爆发没有铺墨'); const bl = G.blades[0];
-  assert(G.inkCellAt(bl.x, bl.y).owner === 1, '涂改带封条没有铺墨');
+  G.update(0.02);
+  assert(G.inkCellAt(20, 0).owner === 1, '地面爆发没有铺墨');
+  G.spawnVortexTape({ col: '#6b6b6b', rad: 1, sweep: 0, dmg: 1, areaT: 1, count: 0 }, { x: -40, y: 30 });
+  const bl = G.blades[0];
+  assert(bl.arm > 0 && G.inkCellAt(bl.x, bl.y).owner === 0, '涂改带尚未撕起就提前铺墨');
+  G.update(0.36);
+  assert(bl.torn && G.inkCellAt(bl.x, bl.y).owner === 1, '涂改带撕起后没有铺墨');
 });
 test('攻击路径持久保留并积攒墨潮，但不改变普通墨水', () => {
   fresh(); G.player.ink = 50; G.addInkStroke(0, 0, 80, 0, '#7ec8e3', false); const before = G.inkStats().friendly;
