@@ -154,7 +154,7 @@ test('右手墨潮按钮可独立长按蓄力、松开释放，三个按钮均�
   G.update(0.6); assert(Math.abs(G.player.surgeChargeT - 0.6) < 1e-8, '长按没有累计蓄力时间');
   pointer('pointerup', 4, p.x, p.y);
   assert(G.player.special === 0 && !G.player.surgeCharging, '松开墨潮按钮没有释放技能');
-  assert(G.diveRect.y < G.absorbRect.y && G.diveRect.x === G.absorbRect.x, '潜墨与吸墨按钮没有上下互换');
+  assert(G.diveRect.y < G.absorbRect.y && center(G.diveRect).x === center(G.absorbRect).x, '潜墨与吸墨按钮没有上下互换或圆心未对齐');
   assert([G.absorbRect, G.diveRect, G.specialRect].every(r => r.x >= 187.5), '技能按钮未全部放在右半屏');
   assert(G.joyHome.x + G.joyHome.r < 187.5, '摇杆越过了左半屏');
   G.render();
@@ -198,7 +198,7 @@ test('跳字两帧长到 2 倍，闪白延长一帧后恢复并回缩', () => {
   f.t = 0;
   assert(G.floatPopScale(f) === 1.5, '跳字稳定尺寸不是 1.5 倍');
 });
-test('方案 A 使用圆形墨潮与无框圆角副按钮，常驻文字只保留技能名', () => {
+test('三个操作按钮使用红黄绿手绘圆，吸墨最大且常驻文字只保留技能名', () => {
   fresh(); G.player.special = 100; drawTexts.length = 0; drawRects.length = 0; drawArcs.length = 0; G.render();
   const texts = drawTexts.map(t => t.txt);
   for (const label of ['墨潮', '潜墨', '吸墨']) assert(texts.includes(label), '按钮缺少技能名：' + label);
@@ -206,11 +206,20 @@ test('方案 A 使用圆形墨潮与无框圆角副按钮，常驻文字只保�
     assert(!texts.includes(forbidden), '按钮仍显示冗余文字：' + forbidden);
   }
   assert(!texts.some(t => t.startsWith('墨水 ') || /^墨潮 \d/.test(t)), '右下角仍重复显示资源信息');
-  assert(G.absorbRect.y === 510 && G.absorbRect.h === 64 && G.diveRect.y === 446, '右侧按钮触摸布局被修改');
-  assert(G.specialRect.x === 193 && G.specialRect.y === 492 && G.specialRect.w === 82 && G.specialRect.h === 82, '墨潮主按钮没有扩大为 82 像素热区');
+  assert(G.absorbRect.x === 278 && G.absorbRect.y === 501 && G.absorbRect.w === 92 && G.absorbRect.h === 92, '吸墨不是 92 像素最大圆');
+  assert(G.specialRect.x === 193 && G.specialRect.y === 492 && G.specialRect.w === 82 && G.specialRect.h === 82, '墨潮不是 82 像素中圆');
+  assert(G.diveRect.x === 292 && G.diveRect.y === 432 && G.diveRect.w === 64 && G.diveRect.h === 64, '潜墨不是 64 像素小圆');
+  assert(G.absorbRect.w > G.specialRect.w && G.specialRect.w > G.diveRect.w, '按钮大小层级不是吸墨 > 墨潮 > 潜墨');
+  for (const [label, color] of [['吸墨', '#c85a50'], ['墨潮', '#d5a12d'], ['潜墨', '#6f8f3e']]) {
+    const text = drawTexts.find(t => t.txt === label);
+    assert(text && text.color === color, label + '文字或按钮品质色不正确');
+  }
+  for (const r of [G.absorbRect, G.specialRect, G.diveRect]) {
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, radius = r.w / 2;
+    assert(drawArcs.some(a => a.x === cx && a.y === cy && a.r === radius), '按钮缺少与热区一致的圆形底板：' + radius);
+  }
   const cx = G.specialRect.x + G.specialRect.w / 2, cy = G.specialRect.y + G.specialRect.h / 2;
-  assert(drawArcs.some(a => a.x === cx && a.y === cy && a.r === 36), '墨潮缺少圆形主轮廓');
-  const fullRing = drawArcs.find(a => a.x === cx && a.y === cy && a.r === 31.5);
+  const fullRing = drawArcs.find(a => a.x === cx && a.y === cy && a.r === 36.5);
   assert(fullRing && Math.abs((fullRing.end - fullRing.start) - Math.PI * 2) < 1e-8, '墨潮满充能圆环没有闭合');
   assert(!drawRects.some(r => (r.x === G.specialRect.x && r.y === G.specialRect.y) || (r.x === G.absorbRect.x && r.y === G.absorbRect.y) || (r.x === G.diveRect.x && r.y === G.diveRect.y)), '操作按钮仍绘制旧矩形底板');
   const skills = drawTexts.filter(t => t.x === 16 && t.y === 70);
@@ -227,7 +236,7 @@ test('墨潮长按圆环显示真实进度，冷却角标不替代技能名', ()
   assert(G.player.surgeCharging, '扩大后的墨潮热区没有触发长按');
   drawTexts.length = 0; drawArcs.length = 0; G.render();
   assert(drawTexts.some(t => t.txt === '墨潮') && drawTexts.some(t => t.x === cx && t.y === cy + 29 && /^\d+%$/.test(t.txt)), '蓄力百分比没有显示在主按钮内');
-  const chargingRing = drawArcs.find(a => a.x === cx && a.y === cy && a.r === 31.5);
+  const chargingRing = drawArcs.find(a => a.x === cx && a.y === cy && a.r === 36.5);
   assert(chargingRing && chargingRing.end - chargingRing.start > 0 && chargingRing.end - chargingRing.start < Math.PI * 2, '蓄力圆环与实际进度不符');
   pointer('pointerup', 44, p.x, p.y);
   G.player.absorbCd = 1.2; G.player.diveCd = 0.8; drawTexts.length = 0; G.render();
@@ -357,10 +366,23 @@ test('近战预警外圈低于半透，生成打击后才恢复高亮', () => {
   const active = drawStrokes.find(s => Math.abs(s.width - 3) < 1e-8);
   assert(active && active.alpha === 0.8 && warning.alpha < active.alpha * 0.5, '打击生成后没有与预警外圈形成明显区分');
 });
-test('吸墨按钮向下延伸后的底部区域仍可触发弹反', () => {
+test('圆形按钮只响应圆内触点，外接框角点不会误触', () => {
   fresh(); const r = G.absorbRect;
-  pointer('pointerdown', 8, r.x + r.w / 2, r.y + r.h - 3);
-  assert(G.player.absorbT > 0, '向下新增的触控区域没有响应');
+  pointer('pointerdown', 8, r.x + 2, r.y + 2);
+  assert(G.player.absorbT === 0, '吸墨外接框角点错误触发技能');
+  pointer('pointerdown', 9, r.x + r.w / 2, r.y + r.h - 3);
+  assert(G.player.absorbT > 0, '吸墨大圆底部有效区域没有响应');
+  fresh(); G.player.special = 100; const s = G.specialRect;
+  pointer('pointerdown', 10, s.x + 2, s.y + 2);
+  assert(!G.player.surgeCharging, '墨潮外接框角点错误触发蓄力');
+  pointer('pointerdown', 11, s.x + s.w / 2, s.y + s.h / 2);
+  assert(G.player.surgeCharging, '墨潮圆心没有触发蓄力');
+  pointer('pointerup', 11, s.x + s.w / 2, s.y + s.h / 2);
+  fresh(); const d = G.diveRect;
+  pointer('pointerdown', 12, d.x + 2, d.y + 2);
+  assert(!G.player.diving, '潜墨外接框角点错误触发技能');
+  pointer('pointerdown', 13, d.x + d.w / 2, d.y + d.h / 2);
+  assert(G.player.diving, '潜墨圆心没有触发技能');
 });
 test('所有无敌状态显示黄色圈，普通状态不显示', () => {
   const hasGuard = () => drawStrokes.some(s => s.color === '#d8a64b');

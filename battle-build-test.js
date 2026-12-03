@@ -19,7 +19,7 @@ let failed = 0;
 function test(name, fn) { try { fn(); console.log('OK  ' + name); } catch (e) { failed++; console.log('ERR ' + name + ': ' + e.message); } }
 function assert(ok, msg) { if (!ok) throw new Error(msg); }
 function near(a, b) { return Math.abs(a - b) < 1e-8; }
-function fresh() { G.resetGame(); G.state = 'play'; G.player.xpNext = 999; G.player.hp = G.player.maxhp = 9999; for (const k in G.keys) G.keys[k] = false; }
+function fresh() { G.resetGame(); G.state = 'play'; G.player.dmgMul = 1; G.player.xpNext = 999; G.player.hp = G.player.maxhp = 9999; for (const k in G.keys) G.keys[k] = false; }
 function active() { G.player.actives = [{ id: 'cyclone', lvl: 1, supports: [], t: 999, uc: 0 }]; }
 function enemy(type, x, y) { G.spawnEnemy(type, x, y); return G.enemies[G.enemies.length - 1]; }
 

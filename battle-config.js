@@ -9,6 +9,7 @@ const BATTLE_CONFIG = {
   player: {
     radius: 12,             // 角色碰撞半径
     hp: 100,                // 初始生命
+    baseDamageMul: 1.15,    // 裸装基础伤害倍率；装备攻击在此基础上另算
     speed: 168,             // 基础移动速度
     maxInk: 100,            // 墨水上限
     hitInvuln: 0.65         // 每次实际受击后的无敌时间，防止被围时同帧连续扣血

@@ -35,7 +35,7 @@ eval(src + `
 ;globalThis.G = {
   render, skillCalc, buildOptions, supportUsable, castAbsorb, toggleDive, startInkSurgeCharge,
   castInkSurge, chargeTurf, hurtPlayer, hurtEnemy, update, spawnEnemy, cardTypeLabel, PASSIVES,
-  get player() { return player; }, get enemies() { return enemies; }, get bullets() { return bullets; },
+  get BATTLE() { return BATTLE; }, get player() { return player; }, get enemies() { return enemies; }, get bullets() { return bullets; },
   get lightnings() { return lightnings; }, get cards() { return cards; }, get floats() { return floats; }, get keys() { return keys; },
   get state() { return state; }, set state(v) { state = v; }, get joyHome() { return JOY_HOME; },
   get M() { return window.__metaRuntime; }, get C() { return window.CharacterRuntime; },
@@ -48,6 +48,7 @@ function near(a, b, eps = 0.001) { return Math.abs(a - b) < eps; }
 function active(id) { return { id, lvl: 1, supports: [], t: 999, uc: 0 }; }
 function fresh(level = 1) {
   G.M.resetAll(); G.C.selectCharacter('idle'); G.M.data.characters.idle = level; G.M.beginRun(false);
+  G.player.dmgMul /= G.BATTLE.player.baseDamageMul;
   if (G.state === 'levelup') G.state = 'play';
   G.player.xpNext = 999999; G.player.hp = G.player.maxhp = 9999; G.player.ink = G.player.maxInk = 999;
   G.player.actives.forEach(a => { a.t = 999; });

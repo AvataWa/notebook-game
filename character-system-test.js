@@ -65,6 +65,7 @@ function pointer(x, y) {
 }
 function fresh(id = 'draft', level = 1) {
   G.M.resetAll(); G.C.selectCharacter(id); G.M.data.characters[id] = level; G.M.beginRun(false);
+  G.player.dmgMul /= G.BATTLE.player.baseDamageMul;
   if (G.state === 'levelup') G.state = 'play';
   G.player.xpNext = 999999; G.player.hp = G.player.maxhp = 9999; G.player.ink = G.player.maxInk = 999;
   G.player.actives.forEach(a => { a.t = 999; });

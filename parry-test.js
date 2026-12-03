@@ -16,7 +16,7 @@ let failed = 0;
 function test(name, fn) { try { fn(); console.log('OK  ' + name); } catch (e) { failed++; console.log('ERR ' + name + ': ' + e.message); } }
 function assert(ok, msg) { if (!ok) throw new Error(msg); }
 function near(a, b) { return Math.abs(a - b) < 1e-8; }
-function fresh() { G.resetGame(); G.state = 'play'; }
+function fresh() { G.resetGame(); G.state = 'play'; G.player.dmgMul = 1; }
 function enemy(type, x, y) { G.spawnEnemy(type, x, y); return G.enemies[G.enemies.length - 1]; }
 
 test('铅笔投手先瞄准再发射单发子弹', () => {

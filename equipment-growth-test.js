@@ -34,7 +34,7 @@ test('普通与同名经验按曲线升级，特殊词条不被部位等级放�
   const duplicate = M.recordEquipment({ item: 'glove', rarity: 0, duplicate: true });
   assert(duplicate.xp === 2 && M.run.growth.hands.level === 1 && M.run.growth.hands.xp === 1, '同名额外经验或溢出保留错误');
   wear('glove', 0);
-  assert(G.player.eqAtk === 11 && G.player.eqCrit === 0.15 && G.itemV('glove', 'crit', 15) === 15, '基础攻击或暴击特殊词条倍率错误');
+  assert(G.player.eqAtk === 6 && G.player.eqCrit === 0.15 && G.itemV('glove', 'crit', 15) === 15, '基础攻击或暴击特殊词条倍率错误');
 });
 
 test('不同装备保留与替换都入账，0/499ms 拒绝且 500ms 解锁', () => {

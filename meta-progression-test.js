@@ -74,7 +74,7 @@ test('开局实际应用生命、墨水、移速、笔锋、冷却与专精', ()
   assert(G.player.maxInk === G.BATTLE.player.maxInk + 25, '墨囊天赋未生效');
   assert(near(G.player.speed, G.BATTLE.player.speed * 1.075), '移速天赋未生效');
   const c = G.skillCalc({ id: 'cyclone', lvl: 1, supports: [] });
-  assert(near(c.dmg, 1.15) && near(c.cd, 0.95), '主动专精或冷却倍率错误：' + c.dmg + '/' + c.cd);
+  assert(near(c.dmg, 1.15 * G.BATTLE.player.baseDamageMul) && near(c.cd, 0.95), '主动专精或冷却倍率错误：' + c.dmg + '/' + c.cd);
   G.spawnEnemy('stick', 100, 0); const e = G.enemies[G.enemies.length - 1]; e.hp = e.maxhp = 9999;
   G.hurtEnemy(e, 100, 0, 0, 0, 0, 0, 0);
   assert(near(e.maxhp - e.hp, 115), '笔锋没有正确放大实际伤害');

@@ -9,9 +9,9 @@
   function updateControls() {
     if (!active()) {
       syncJoystickHome();
-      Object.assign(absorbRect, { x: W - 88, y: H - 157, w: 74, h: 64 });
+      Object.assign(absorbRect, { x: W - 97, y: H - 166, w: 92, h: 92 });
       Object.assign(specialRect, { x: W - 182, y: H - 175, w: 82, h: 82 });
-      Object.assign(diveRect, { x: W - 88, y: H - 221, w: 74, h: 52 });
+      Object.assign(diveRect, { x: W - 83, y: H - 235, w: 64, h: 64 });
       Object.assign(buildRect, { x: W / 2 - 42, y: H - 62, w: 84, h: 36 });
       return;
     }
@@ -87,14 +87,16 @@
     const locked = state === 'levelup' && Date.now() < levelupPickAfter;
     cards.forEach((cd, i) => {
       const r = cardRects[i], color = cd.tagColor || INK;
+      const neutralActive = cd.kind === 'active' || cd.kind === 'active+';
+      const frameColor = neutralActive ? '#3b3a38' : color;
       ctx.fillStyle = 'rgba(255,250,238,0.96)'; ctx.fillRect(r.x, r.y, r.w, r.h);
-      jrect(r.x, r.y, r.w, r.h, color, 2.4);
+      jrect(r.x, r.y, r.w, r.h, frameColor, 2.4);
       txt('[' + (i + 1) + ']', r.x + r.w - 20, r.y + 30, 13, GRAY, 'right');
       const iconMeta = window.SkillIconRuntime && SkillIconRuntime.cardMeta(cd);
       if (iconMeta) SkillIconRuntime.drawCard(cd, r.x + 20, r.y + 49, 58);
       const titleX = r.x + 20 + (iconMeta ? 70 : 0);
       const titleW = r.w - 40 - (iconMeta ? 70 : 0);
-      txt(cd.name, titleX, r.y + 66, 20, INK, 'left', true, titleW);
+      txt(cd.name, titleX, r.y + 66, 20, neutralActive ? frameColor : INK, 'left', true, titleW);
       if (cd.roleLabel) drawTagChip(cd.roleLabel, titleX, r.y + 78, color, 12, titleW);
       ctx.font = '14px ' + FONT;
       const short = cd.shortDesc || String(cd.desc || '').replace(/^Lv1：/, '');

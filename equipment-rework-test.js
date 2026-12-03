@@ -25,12 +25,14 @@ function test(name, fn) { try { fn(); console.log('OK  ' + name); } catch (e) { 
 function assert(ok, msg) { if (!ok) throw new Error(msg); }
 function near(a, b, msg) { assert(Math.abs(a - b) < 1e-6, msg + ': ' + a + ' / ' + b); }
 function fresh() {
-  G.resetGame(); G.state = 'play'; G.player.xpNext = 999999;
+  G.resetGame(); G.state = 'play'; G.player.dmgMul = 1; G.player.xpNext = 999999;
   G.player.actives = [{ id: 'cyclone', lvl: 1, supports: [], t: 999, uc: 0 }];
   G.player.hp = G.player.maxhp = 9999; G.player.ink = 100;
 }
 function equip(key, rarity = 0) {
   const slot = G.EQUIPMENT_ITEM_DEFS[key].slot; G.player.equip[slot] = { key, rarity }; G.recomputeEquip();
+  // 本文件只验证专属机制；固定为调整前的偶数基础攻击，避免平衡调参污染机制断言。
+  G.player.eqAtk = G.EQUIPMENT_ITEM_DEFS[key].atk * 2;
   G.player.hp = G.player.maxhp = 9999; G.player.ink = 100;
 }
 function target(x = 50, y = 0) {

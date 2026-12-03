@@ -72,8 +72,8 @@
         [cx + size * .27, cy + size * .29], [cx + size * .30, cy + size * .08]], color);
     }
   }
-  function genericMain(id, kind, cx, cy, size) {
-    const color = kind === 'active' && typeof attrOf === 'function' ? attrOf(id) : (kind === 'support' ? '#655374' : '#527fbd');
+  function genericMain(id, kind, cx, cy, size, colorOverride) {
+    const color = colorOverride || (kind === 'active' && typeof attrOf === 'function' ? attrOf(id) : (kind === 'support' ? '#655374' : '#527fbd'));
     ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = Math.max(2, size * .055); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const L = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(cx + x1 * size, cy + y1 * size); ctx.lineTo(cx + x2 * size, cy + y2 * size); ctx.stroke(); };
     const C = (x, y, r, fill = false) => { ctx.beginPath(); ctx.arc(cx + x * size, cy + y * size, r * size, 0, Math.PI * 2); fill ? ctx.fill() : ctx.stroke(); };
@@ -234,7 +234,7 @@
     ctx.save();
     if (options.bare) {
       ctx.globalAlpha *= options.disabled ? 0.42 : 1;
-      genericMain(id, 'control', x + size / 2, y + size / 2, size * 0.9);
+      genericMain(id, 'control', x + size / 2, y + size / 2, size * 0.9, options.color);
       ctx.restore();
       return true;
     }

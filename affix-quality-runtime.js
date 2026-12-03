@@ -142,14 +142,16 @@
   function decorateCard(card, options) {
     const opts = options || {};
     const entry = entryFor(card);
-    const quality = validQuality(opts.quality || cardQuality(card, !!opts.boss));
+    // 新主动与主动升级是行为类型，不是词条品质：统一深铅笔灰，不显示品质名称。
+    const neutralActive = card.kind === 'active' || card.kind === 'active+';
+    const quality = neutralActive ? null : validQuality(opts.quality || cardQuality(card, !!opts.boss));
     card.quality = quality;
-    card.qualityColor = QUALITY[quality].color;
-    card.qualityLabel = QUALITY[quality].label;
+    card.qualityColor = neutralActive ? '#3b3a38' : QUALITY[quality].color;
+    card.qualityLabel = neutralActive ? '' : QUALITY[quality].label;
     card.qualityRule = entry ? entry.rule : 'none';
     card.core = opts.core === undefined ? isCore(card) : !!opts.core;
     if (opts.boss) card.bossReward = true;
-    card.qualityDesc = descriptionForCard(card, quality);
+    card.qualityDesc = neutralActive ? (card.desc || '') : descriptionForCard(card, quality);
     if (card.kind === 'support') card.desc = 'Lv1：' + card.qualityDesc;
     else card.desc = card.qualityDesc;
     return card;

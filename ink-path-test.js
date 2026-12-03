@@ -13,7 +13,7 @@ eval(src + `
 let failed = 0;
 function test(name, fn) { try { fn(); console.log('OK  ' + name); } catch (e) { failed++; console.log('ERR ' + name + ': ' + e.message); } }
 function assert(ok, msg) { if (!ok) throw new Error(msg); }
-function fresh() { G.resetGame(); G.state = 'play'; G.player.xpNext = 999; G.player.hp = G.player.maxhp = 9999; }
+function fresh() { G.resetGame(); G.state = 'play'; G.player.dmgMul = 1; G.player.xpNext = 999; G.player.hp = G.player.maxhp = 9999; }
 function assertPath(x1, x2, y, owner, msg) { for (let x = x1; x <= x2; x += 4) assert(G.inkCellAt(x, y).owner === owner, msg + '，断点 x=' + x); }
 
 test('长笔触一次铺满整条线段，不是孤立圆点', () => {

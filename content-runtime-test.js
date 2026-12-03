@@ -29,7 +29,7 @@ eval(src + `
 let failed = 0;
 function test(name, fn) { try { fn(); console.log('OK  ' + name); } catch (e) { failed++; console.log('ERR ' + name + ': ' + e.stack.split('\n')[0]); } }
 function assert(ok, msg) { if (!ok) throw new Error(msg); }
-function fresh() { G.resetGame(); G.state = 'play'; G.player.xpNext = 999999; G.player.hp = G.player.maxhp = 9999; G.player.actives = [{ id: 'cyclone', lvl: 1, supports: [], t: 999, uc: 0 }]; }
+function fresh() { G.resetGame(); G.state = 'play'; G.player.dmgMul = 1; G.player.xpNext = 999999; G.player.hp = G.player.maxhp = 9999; G.player.actives = [{ id: 'cyclone', lvl: 1, supports: [], t: 999, uc: 0 }]; }
 function equip(key, rarity = 0) { const slot = G.EQUIPMENT_ITEM_DEFS[key].slot; G.player.equip[slot] = { key, rarity }; G.recomputeEquip(); }
 
 test('内容数量完整：10 被动、63 辅助、37 装备，潜墨 22 条', () => {
@@ -59,7 +59,7 @@ test('空部位直接装备，品质与掉落经验同时生效', () => {
   G.runtime.collectEquipment(G.drops[0]);
   assert(G.player.equip.hands.key === 'glove' && G.player.equip.hands.rarity === 3, '空部位未直接装备');
   assert(G.player.equipGrowth.hands.level === 2 && G.player.equipGrowth.hands.xp === 0, '史诗 5 点经验没有按 2/3 点需求连升两级');
-  assert(G.player.eqAtk === 28 && G.player.eqCrit === 0.35, '部位等级加成或特殊词条数值错误');
+  assert(G.player.eqAtk === 14 && G.player.eqCrit === 0.35, '部位等级加成或特殊词条数值错误');
   assert(G.state === 'play' && G.drops.length === 0, '直接装备后状态或掉落错误');
 });
 test('相邻两件装备只走新拾取逻辑，不再弹出 undefined', () => {

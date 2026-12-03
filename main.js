@@ -404,16 +404,16 @@ const RARITY_LIST = typeof RARITIES !== 'undefined' ? RARITIES : [
   { id: 'epic', name: '史诗', color: '#d77b24', weight: 3, mul: 2.3 }
 ];
 const ITEM_DEFS = typeof EQUIPMENT_ITEM_DEFS !== 'undefined' ? EQUIPMENT_ITEM_DEFS : {
-  crown: { slot: 'head', name: '涂鸦王冠', atk: 15, hp: 30, fx: '升级时四选一' },
-  cap4: { slot: 'head', name: '四色笔帽', atk: 12, hp: 0, fx: '每个主动技能使伤害 +8%' },
+  crown: { slot: 'head', name: '涂鸦王冠', atk: 8, hp: 30, fx: '升级时四选一' },
+  cap4: { slot: 'head', name: '四色笔帽', atk: 6, hp: 0, fx: '每个主动技能使伤害 +8%' },
   cloak: { slot: 'body', name: '勇者披风', atk: 0, hp: 50, fx: '生命低于 30% 时伤害 +40%' },
   stapler: { slot: 'body', name: '订书机甲', atk: 0, hp: 70, fx: '受击无敌时间 +0.2 秒' },
-  glove: { slot: 'hands', name: '红笔指套', atk: 10, hp: 0, fx: '暴击率 +15%，暴击伤害 x2.5' },
-  compass: { slot: 'hands', name: '圆规护腕', atk: 10, hp: 0, fx: '每条辅助使对应技能范围 +5%' },
+  glove: { slot: 'hands', name: '红笔指套', atk: 5, hp: 0, fx: '暴击率 +15%，暴击伤害 x2.5' },
+  compass: { slot: 'hands', name: '圆规护腕', atk: 5, hp: 0, fx: '每条辅助使对应技能范围 +5%' },
   shoes: { slot: 'feet', name: '弹簧拖鞋', atk: 0, hp: 20, fx: '移速 +12%，受击后移速再 +30%' },
   tape: { slot: 'feet', name: '修正带鞋', atk: 0, hp: 25, fx: '每 30 秒最多抵挡一次致命伤害' },
-  pendant: { slot: 'acc', name: '墨胆吊坠', atk: 8, hp: 20, fx: '墨水上限 +25，基础回墨 +0.5/秒' },
-  bookmark: { slot: 'acc', name: '灵感书签', atk: 6, hp: 15, fx: '每 3 次升级，随机提升 1 个未满级已装备辅助' }
+  pendant: { slot: 'acc', name: '墨胆吊坠', atk: 4, hp: 20, fx: '墨水上限 +25，基础回墨 +0.5/秒' },
+  bookmark: { slot: 'acc', name: '灵感书签', atk: 3, hp: 15, fx: '每 3 次升级，随机提升 1 个未满级已装备辅助' }
 };
 const ITEM_KEYS = typeof EQUIPMENT_ITEM_KEYS !== 'undefined' ? EQUIPMENT_ITEM_KEYS : Object.keys(ITEM_DEFS);
 function equipped(key) { return SLOTS.map(s => player.equip[s]).find(eq => eq && eq.key === key) || null; }
@@ -790,9 +790,11 @@ function syncJoystickHome() {
   if (joy.active || isDesktopLayout()) return;
   JOY_HOME.x = player && player.characterId === 'idle' ? W / 2 : 72;
 }
-const absorbRect = { x: W - 88, y: H - 157, w: 74, h: 64 }; // 向下多延伸 12 像素，扩大右手拇指热区
+const CONTROL_COLORS = { absorb: '#c85a50', surge: '#d5a12d', dive: '#6f8f3e' };
+// 三个圆形按钮共用外接框；视觉半径与实际圆形触控半径一致。
+const absorbRect = { x: W - 97, y: H - 166, w: 92, h: 92 };
 const specialRect = { x: W - 182, y: H - 175, w: 82, h: 82 };
-const diveRect = { x: W - 88, y: H - 221, w: 74, h: 52 };
+const diveRect = { x: W - 83, y: H - 235, w: 64, h: 64 };
 const buildRect = { x: W / 2 - 42, y: H - 62, w: 84, h: 36 };
 const keys = {};
 const joy = { active: false, id: -1, bx: JOY_HOME.x, by: JOY_HOME.y, dx: 0, dy: 0 };
@@ -838,7 +840,7 @@ function resetGame() {
     exitShieldT: 0, parryShieldT: 0, itemAmbushT: 0, itemSurgeT: 0, itemParryT: 0, itemArmorCd: 0,
     itemInkCd: 0, itemInkCdT: 0, itemBurstN: 0, itemBurstT: 0, itemRerolls: 0, moveT: 0, stillT: 0,
     level: 1, xp: 0, xpNext: xpForNextLevel(1), xpMul: 1, ink: BATTLE.player.maxInk, maxInk: BATTLE.player.maxInk, bonusHp: 0,
-    dmgMul: 1, cdMul: 1, radMul: 1, crit: 0, condDmg: 1,
+    dmgMul: BATTLE.player.baseDamageMul, cdMul: 1, radMul: 1, crit: 0, condDmg: 1,
     eqAtk: 0, eqCrit: 0, eqSpd: 1, eqDr: 0, eqRad: 1,
     hurtBoostT: 0, lastRevive: -999, leechT: 0, leechN: 0,
     walk: 0, hurtT: 0, goldT: 0, taken: {}, affixes: { dive: {}, surge: {}, absorb: {} },
@@ -2897,6 +2899,10 @@ function toLogical(e) {
   return { x: (e.clientX - r.left) / (r.width / W), y: (e.clientY - r.top) / (r.height / H) };
 }
 function pointInRect(p, r) { return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
+function pointInControlCircle(p, r) {
+  const radius = Math.min(r.w, r.h) / 2;
+  return Math.hypot(p.x - (r.x + r.w / 2), p.y - (r.y + r.h / 2)) <= radius;
+}
 // 手机浏览器：阻止长按全选/系统菜单及双指缩放，但不拦截 Pointer Events 的多指输入
 for (const type of ['contextmenu', 'selectstart', 'dragstart', 'gesturestart', 'gesturechange', 'gestureend']) {
   canvas.addEventListener(type, e => e.preventDefault());
@@ -2918,14 +2924,15 @@ canvas.addEventListener('pointerdown', e => {
     return;
   }
   if (state !== 'play') return;
-  // 普通角色的技能按钮优先且使用独立触点；挂机者没有这三个隐形热区。
+  // 普通角色的技能按钮优先且使用独立触点；手机圆钮仅响应圆内，桌面保留矩形按钮。
   if (player.characterId !== 'idle') {
-    if (pointInRect(p, absorbRect)) { castAbsorb(); return; }
-    if (pointInRect(p, specialRect)) {
+    const hitControl = isDesktopLayout() ? pointInRect : pointInControlCircle;
+    if (hitControl(p, absorbRect)) { castAbsorb(); return; }
+    if (hitControl(p, specialRect)) {
       if (startInkSurgeCharge(e.pointerId) && canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
       return;
     }
-    if (pointInRect(p, diveRect)) { toggleDive(); return; }
+    if (hitControl(p, diveRect)) { toggleDive(); return; }
   }
   if (joy.active || pointInRect(p, buildRect)) return;
   const idleLowerHalf = player.characterId === 'idle' && p.y >= H / 2;
@@ -4395,52 +4402,60 @@ function drawOuterSurgeDamageZone(x, y, radius, alpha = 1) {
   ctx.fillText('外圈增伤 +50%', x, y + innerR + 14);
   ctx.restore();
 }
-function controlRoundPath(x, y, w, h, radius) {
-  const r = Math.min(radius, w / 2, h / 2);
-  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
-}
 function drawSmallControl(id, r, label, color, active, disabled, state = '', dots = false) {
-  const v = { x: r.x + 5, y: r.y + (r.h - 48) / 2, w: r.w - 10, h: 48 };
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, radius = Math.min(r.w, r.h) / 2;
   const lineColor = disabled ? GRAY : color, press = active ? 1 : 0;
   ctx.save();
-  controlRoundPath(v.x, v.y, v.w, v.h, 13);
-  ctx.fillStyle = active ? 'rgba(210,225,255,0.91)' : 'rgba(255,250,238,0.88)'; ctx.fill();
-  ctx.strokeStyle = lineColor; ctx.lineWidth = active ? 2.4 : 1.6; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,250,238,0.90)'; ctx.fill();
+  if (active) {
+    ctx.beginPath(); ctx.arc(cx, cy, radius - 2, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.globalAlpha = 0.14; ctx.fill(); ctx.globalAlpha = 1;
+  }
+  setSeed(id === 'absorb' ? 16801 : 16802);
+  jcircle(cx, cy, radius, lineColor, active ? 2.6 : 1.8);
   if (disabled) {
-    controlRoundPath(v.x, v.y, v.w, v.h, 13); ctx.clip();
+    ctx.beginPath(); ctx.arc(cx, cy, radius - 2, 0, Math.PI * 2); ctx.clip();
     ctx.strokeStyle = 'rgba(38,58,89,0.10)'; ctx.lineWidth = 1;
-    for (let x = v.x - v.h; x < v.x + v.w; x += 12) {
-      ctx.beginPath(); ctx.moveTo(x, v.y + v.h); ctx.lineTo(x + v.h, v.y); ctx.stroke();
+    for (let x = r.x - r.h; x < r.x + r.w; x += 12) {
+      ctx.beginPath(); ctx.moveTo(x, r.y + r.h); ctx.lineTo(x + r.h, r.y); ctx.stroke();
     }
   }
   ctx.restore();
-  if (window.SkillIconRuntime) SkillIconRuntime.draw(id, 'control', v.x + v.w / 2 - 12, v.y + 2 + press, 24, { bare: true, disabled });
-  ctx.fillStyle = lineColor; ctx.textAlign = 'center'; ctx.font = 'bold 11px ' + FONT;
-  ctx.fillText(label, v.x + v.w / 2, v.y + (dots ? 34 : 39) + press, v.w - 8);
+  const iconSize = radius >= 40 ? 30 : 23;
+  if (window.SkillIconRuntime) SkillIconRuntime.draw(id, 'control', cx - iconSize / 2, cy - 27 + press, iconSize, { bare: true, disabled, color });
+  ctx.fillStyle = lineColor; ctx.textAlign = 'center'; ctx.font = 'bold ' + (radius >= 40 ? 13 : 11) + 'px ' + FONT;
+  ctx.fillText(label, cx, cy + (dots ? 15 : 21) + press, radius * 1.6);
   if (state) {
     ctx.textAlign = 'right'; ctx.font = '8px ' + FONT;
-    ctx.fillText(state, v.x + v.w - 5, v.y + 10, 24);
+    ctx.fillText(state, cx + radius * 0.58, cy - radius * 0.53, 25);
   }
-  return v;
+  return r;
 }
 function drawSurgeControl(colors, paletteCount) {
   const r = specialRect, cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  const radius = Math.min(r.w, r.h) / 2, progressRadius = radius - 4.5;
   const ready = player.special >= 100, active = player.surgeCharging;
-  const color = ready ? INK : GRAY, ratio = active ? inkSurgeChargeRatio() : Math.max(0, Math.min(1, player.special / 100));
+  const color = CONTROL_COLORS.surge, ratio = active ? inkSurgeChargeRatio() : Math.max(0, Math.min(1, player.special / 100));
   const press = active ? 1 : 0;
   ctx.save();
-  ctx.beginPath(); ctx.arc(cx, cy, 36, 0, Math.PI * 2);
-  ctx.fillStyle = active ? 'rgba(190,215,250,0.93)' : (ready ? 'rgba(210,225,255,0.91)' : 'rgba(255,250,238,0.88)'); ctx.fill();
-  setSeed(16810); jcircle(cx, cy, 36, color, active ? 2.8 : 1.8);
-  if (ratio > 0) {
-    ctx.beginPath(); ctx.arc(cx, cy, 31.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
-    ctx.strokeStyle = ready ? INK : '#527fbd'; ctx.lineWidth = active ? 3 : 2.2; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,250,238,0.90)'; ctx.fill();
+  if (active || ready) {
+    ctx.beginPath(); ctx.arc(cx, cy, radius - 2, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.globalAlpha = active ? 0.16 : 0.08; ctx.fill(); ctx.globalAlpha = 1;
   }
-  if (window.SkillIconRuntime) SkillIconRuntime.draw('surge', 'control', cx - 13, cy - 28 + press, 26, { bare: true, disabled: !ready && !active });
+  setSeed(16810); jcircle(cx, cy, radius, color, active ? 2.8 : 1.8);
+  if (ratio > 0) {
+    ctx.beginPath(); ctx.arc(cx, cy, progressRadius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+    ctx.strokeStyle = color; ctx.globalAlpha = ready || active ? 1 : 0.58;
+    ctx.lineWidth = active ? 3 : 2.2; ctx.lineCap = 'round'; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  if (window.SkillIconRuntime) {
+    ctx.globalAlpha = ready || active ? 1 : 0.48;
+    SkillIconRuntime.draw('surge', 'control', cx - 13, cy - 28 + press, 26, { bare: true, color });
+    ctx.globalAlpha = 1;
+  }
   ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.font = 'bold 12px ' + FONT;
   ctx.fillText('墨潮', cx, cy + 14 + press);
   const state = active ? Math.round(ratio * 100) + '%' : (!ready ? Math.floor(player.special) + '%' : (colors ? paletteCount + ' 色' : ''));
@@ -4448,7 +4463,7 @@ function drawSurgeControl(colors, paletteCount) {
   if (active && ratio >= 1) {
     setSeed(16811);
     for (const a of [-Math.PI / 4, Math.PI / 4, Math.PI * .75, Math.PI * 1.25]) {
-      jline(cx + Math.cos(a) * 39, cy + Math.sin(a) * 39, cx + Math.cos(a) * 44, cy + Math.sin(a) * 44, INK, 1.5);
+      jline(cx + Math.cos(a) * (radius + 3), cy + Math.sin(a) * (radius + 3), cx + Math.cos(a) * (radius + 8), cy + Math.sin(a) * (radius + 8), color, 1.5);
     }
   }
   ctx.restore();
@@ -5250,7 +5265,7 @@ function drawHUD() {
     const colors = player.characterId === 'colors';
     const paletteCount = colors && window.CharacterRuntime ? Object.keys(CharacterRuntime.state.colorPalette).length : 0;
     const absorbReady = player.absorbCd <= 0;
-    const absorbBadge = drawSmallControl('absorb', absorbRect, colors ? '彩墨斩' : '吸墨', INK,
+    const absorbBadge = drawSmallControl('absorb', absorbRect, colors ? '彩墨斩' : '吸墨', CONTROL_COLORS.absorb,
       player.absorbT > 0, !absorbReady, absorbReady ? '' : player.absorbCd.toFixed(1), colors);
     if (colors && window.CharacterRuntime) {
       const cs = CharacterRuntime.state, precise = cs.colorPreciseUntil > 0 && gameTime <= cs.colorPreciseUntil;
@@ -5265,7 +5280,7 @@ function drawHUD() {
     drawSurgeControl(colors, paletteCount);
     const canDive = player.ink > 0 && player.diveCd <= 0;
     const diveState = player.diveCd > 0 ? player.diveCd.toFixed(1) : (player.diving ? diveInkCost() + '/s' : '');
-    drawSmallControl('dive', diveRect, '潜墨', INK, player.diving, !canDive && !player.diving, diveState);
+    drawSmallControl('dive', diveRect, '潜墨', CONTROL_COLORS.dive, player.diving, !canDive && !player.diving, diveState);
   }
   // 静止时显示默认摇杆位置，按下后移至实际触点，明确移动与技能分区
   const jx = joy.active ? joy.bx : JOY_HOME.x, jy = joy.active ? joy.by : JOY_HOME.y;

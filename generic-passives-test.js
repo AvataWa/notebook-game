@@ -20,7 +20,7 @@ function test(name, fn) { try { fn(); passed++; console.log('OK  ' + name); } ca
 function assert(ok, msg) { if (!ok) throw new Error(msg); }
 function near(a, b) { return Math.abs(a - b) < 1e-8; }
 function fresh() {
-  G.resetGame(); G.state = 'play'; G.player.xpNext = 999999; G.player.hp = G.player.maxhp = 9999;
+  G.resetGame(); G.state = 'play'; G.player.dmgMul = 1; G.player.xpNext = 999999; G.player.hp = G.player.maxhp = 9999;
   G.player.actives = [{ id: 'cyclone', lvl: 1, supports: [], t: 999, uc: 0 }];
 }
 function take(id) { const p = G.PASSIVES.find(x => x.id === id); assert(p, '缺少词条 ' + id); p.fx(); }

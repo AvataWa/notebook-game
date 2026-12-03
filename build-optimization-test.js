@@ -29,7 +29,7 @@ function test(name, fn) { try { fn(); passed++; console.log('OK  ' + name); } ca
 function assert(ok, msg) { if (!ok) throw new Error(msg); }
 function near(a, b, eps = 0.01) { return Math.abs(a - b) < eps; }
 function fresh(id = 'cyclone', supports = []) {
-  G.resetGame(); G.state = 'play'; G.player.xpNext = 999999; G.player.hp = G.player.maxhp = 9999;
+  G.resetGame(); G.state = 'play'; G.player.dmgMul = 1; G.player.xpNext = 999999; G.player.hp = G.player.maxhp = 9999;
   G.player.actives = [{ id, lvl: 1, supports: supports.map(id => ({ id, lvl: 1 })), t: 999, uc: 0 }];
   G.R.state.pools.length = 0;
 }

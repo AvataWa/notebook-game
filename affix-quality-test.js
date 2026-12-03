@@ -292,5 +292,25 @@ test('边框、词条名称与类型标签统一品质色，并显示完整品�
   assert(G.cards[3].typeLabel.startsWith('核心') && G.cards[3].tagColor !== G.cards[3].qualityColor, '核心或类型标签职责混淆');
 });
 
+test('新主动与主动升级使用深铅笔灰，不生成品质且不影响辅助品质', () => {
+  fresh('cyclone');
+  G.cards = [
+    { kind: 'active', id: 'volcanic', name: '火山压痕', desc: '重击纸面' },
+    { kind: 'active+', skill: 'cyclone', name: '连笔蜡笔 Lv2', desc: '伤害提升' },
+    { kind: 'support', skill: 'cyclone', sup: 'focus', name: '破绽标记', desc: '', quality: 'blue' }
+  ];
+  G.cards.forEach(c => G.Q.decorateCard(c, { quality: c.quality }));
+  G.state = 'levelup'; G.layoutCards(3); drawStrokes.length = 0; drawTexts.length = 0; drawTextFills.length = 0; G.drawCards('测试');
+  for (const card of G.cards.slice(0, 2)) {
+    assert(card.quality === null && card.qualityColor === '#3b3a38' && card.qualityLabel === '', '主动卡仍有品质或颜色错误：' + card.name);
+    assert(drawTextFills.some(item => item.text === card.name && item.color === '#3b3a38'), '主动标题不是深铅笔灰：' + card.name);
+    assert(drawTextFills.some(item => item.text === card.typeLabel && item.color === '#3b3a38'), '主动类型标签不是深铅笔灰：' + card.typeLabel);
+    assert(drawTextFills.some(item => item.text === card.roleLabel && item.color === card.tagColor), '主动技能属性标签被品质框架覆盖：' + card.roleLabel);
+  }
+  assert(drawStrokes.some(item => item.color === '#3b3a38'), '主动卡边框不是深铅笔灰');
+  assert(!drawTextFills.some(item => item.text === '普通'), '主动卡仍显示普通品质');
+  assert(G.cards[2].quality === 'blue' && G.cards[2].qualityColor === '#3578c7' && G.cards[2].qualityLabel === '稀有', '辅助词条品质被误改');
+});
+
 console.log(failed ? 'AFFIX_QUALITY_TEST_FAILURES: ' + failed : 'AFFIX_QUALITY_TEST_OK (' + passed + '/' + passed + ')');
 process.exit(failed ? 1 : 0);
