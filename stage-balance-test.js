@@ -75,9 +75,9 @@ test('第二关小幅回升，第三至五关维持原强度', () => {
 
 test('首个 Boss 生命降低 10%，攻击降低 20%', () => {
   const first = boss(1);
-  near(first.hp, 4200 * 1.1 * 3 * 0.90, '首个 Boss 生命'); assert(first.dmg === 24, '首个 Boss 攻击=' + first.dmg);
+  near(first.hp, 4200 * 1.1 * 2.5 * 0.90, '首个 Boss 生命'); assert(first.dmg === 24, '首个 Boss 攻击=' + first.dmg);
   const second = boss(2);
-  near(second.hp, 6400 * 1.1 * 3 * 0.95, '第二 Boss 生命'); assert(second.dmg === 29, '第二 Boss 攻击=' + second.dmg);
+  near(second.hp, 6400 * 1.1 * 2.5 * 0.95, '第二 Boss 生命'); assert(second.dmg === 29, '第二 Boss 攻击=' + second.dmg);
 });
 
 test('后期分段继续增强，第 20 关保持原倍率，第 21 关使用新倍率', () => {
@@ -86,10 +86,10 @@ test('后期分段继续增强，第 20 关保持原倍率，第 21 关使用新
   assert(late.hp === 1.10 && late.dmg === 1.10 && late.bossHp === 1.05 && late.bossDmg === 1.10, '第十一至十五关倍率错误');
   assert(final.hp === 1.15 && final.dmg === 1.15 && final.bossHp === 1.10 && final.bossDmg === 1.15, '第 20 关倍率错误');
   const last = boss(20);
-  near(last.hp, 213500 * 1.1 * 3 * 1.10, '第 20 关 Boss 生命'); assert(last.dmg === 219, '第 20 关 Boss 攻击=' + last.dmg);
+  near(last.hp, 213500 * 1.1 * 2.5 * 1.10, '第 20 关 Boss 生命'); assert(last.dmg === 219, '第 20 关 Boss 攻击=' + last.dmg);
   const ray = boss(21), band = G.enemyStageBalance(21);
   assert(band.hp === 1.20 && band.dmg === 1.20 && band.bossHp === 1.15 && band.bossDmg === 1.20, '第 21 关分关倍率错误');
-  near(ray.hp, 235000 * 1.1 * 3 * 1.15, '透明胶鳐生命'); assert(ray.dmg === 235, '透明胶鳐攻击=' + ray.dmg);
+  near(ray.hp, 235000 * 1.1 * 2.5 * 1.15, '透明胶鳐生命'); assert(ray.dmg === 235, '透明胶鳐攻击=' + ray.dmg);
 });
 
 console.log(failed ? 'STAGE_BALANCE_TEST_FAILURES: ' + failed : 'STAGE_BALANCE_TEST_OK (' + passed + '/' + passed + ')');

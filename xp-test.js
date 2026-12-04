@@ -42,7 +42,7 @@ test('经验按页内等级递增，跨页提高经验预算', () => {
 test('远处怪物死亡也直接加经验，不再生成经验颗粒', () => {
   fresh(); G.player.xpNext = 999;
   G.spawnEnemy('stick', G.player.x + 400, G.player.y + 300);
-  const e = G.enemies[G.enemies.length - 1], expected = e.xp;
+  const e = G.enemies[G.enemies.length - 1], expected = e.xp * 1.15;
   G.killEnemy(e);
   assert(near(G.player.xp, expected), '经验未直接到账');
   assert(!/\bgems\b|\bdropGem\b|\bxpBatchMultiplier\b/.test(src), '仍有经验颗粒或批量吸收逻辑');
@@ -54,7 +54,7 @@ test('普通击杀经验可正常升级并结转剩余经验', () => {
   const e = G.enemies[G.enemies.length - 1];
   G.killEnemy(e); G.update(0.51);
   assert(G.player.level === 2 && G.state === 'levelup', '没有正常升级');
-  assert(near(G.player.xp, e.xp - 1), '剩余经验结转错误');
+  assert(near(G.player.xp, e.xp * 1.15 - 1), '剩余经验结转错误');
   assert(G.player.xpNext === 35, '升级后需求未使用新曲线');
 });
 
@@ -93,7 +93,17 @@ test('原拾取被动改为普通击杀经验加成', () => {
   G.spawnEnemy('stick', G.player.x, G.player.y);
   const e = G.enemies[G.enemies.length - 1];
   G.killEnemy(e);
-  assert(near(G.player.xp, e.xp * 1.15), '经验加成未直接生效');
+  assert(near(G.player.xp, e.xp * 1.15 * 1.15), '经验加成未与前期成长曲线叠乘');
+});
+
+test('前 5 页普通击杀经验增加 15%，第 6 页恢复基础值', () => {
+  for (const [level, expectedMul] of [[1, 1.15], [41, 1.15], [51, 1]]) {
+    fresh(); G.player.level = level; G.player.xpNext = 999999;
+    G.spawnEnemy('stick', G.player.x, G.player.y);
+    const e = G.enemies[G.enemies.length - 1];
+    G.killEnemy(e);
+    assert(near(G.player.xp, e.xp * expectedMul), '等级 ' + level + ' 的前期经验倍率错误');
+  }
 });
 
 test('全 100 级节奏模拟：90 次普通升级与 10 次 Boss 补级经验受控', () => {
@@ -119,5 +129,5 @@ test('全 100 级节奏模拟：90 次普通升级与 10 次 Boss 补级经验�
   console.log('PACE  ' + pages.map((xp, page) => 'P' + (page + 1) + ':' + xp + 'xp/' + Math.round(killPaces[page]) + '杀').join(' | '));
 });
 
-console.log(failed ? 'XP_TEST_FAILURES: ' + failed : 'XP_TEST_OK (6/6)');
+console.log(failed ? 'XP_TEST_FAILURES: ' + failed : 'XP_TEST_OK (8/8)');
 process.exit(failed ? 1 : 0);

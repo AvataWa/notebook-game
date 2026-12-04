@@ -1,4 +1,4 @@
-// 19 套 Boss 装备：配置、正式掉落、永久材料、制作、重描、兑换、穿戴与练习隔离。
+// 20 套 Boss 装备：配置、正式掉落、永久材料、制作、重描、兑换、穿戴与练习隔离。
 const fs = require('fs');
 const files = ['battle-config.js', 'enemy-config.js', 'content-config.js', 'boss-collection-config.js', 'main.js', 'build-runtime.js', 'build-view.js',
   'equipment-rework-runtime.js', 'boss-set-runtime.js', 'build-optimization-runtime.js', 'boss-collection-runtime.js',
@@ -28,9 +28,9 @@ function assert(ok, msg) { if (!ok) throw new Error(msg); }
 function fresh() { M.resetAll(); M.beginRun(); G.state = 'play'; G.player.xpNext = 999999; G.drops = []; }
 function give(key, roll = 100) { M.addInventory({ key, rarity: 3, roll, rerollFloor: 50 }); return M.data.inventory.find(x => x.key === key); }
 
-test('19 套共 95 件，五部位完整且全部金色制作，普通池严格隔离', () => {
-  assert(C.list.length === 19 && C.list.every(s => s.all.length === 5 && s.purple.length === 0 && s.gold.length === 5), '套装数量错误');
-  const keys = C.list.flatMap(s => s.all); assert(new Set(keys).size === 95 && keys.every(k => G.ITEM_KEYS.includes(k)), '装备键未进入装备系统');
+test('20 套共 100 件，五部位完整且全部金色制作，普通池严格隔离', () => {
+  assert(C.list.length === 20 && C.list.every(s => s.all.length === 5 && s.purple.length === 0 && s.gold.length === 5), '套装数量错误');
+  const keys = C.list.flatMap(s => s.all); assert(new Set(keys).size === 100 && keys.every(k => G.ITEM_KEYS.includes(k)), '装备键未进入装备系统');
   for (const set of C.list) {
     assert(new Set(set.all.map(k => G.ITEM_DEFS[k].slot)).size === 5, set.id + ' 五部位不完整');
     assert(set.all.every(k => G.ITEM_DEFS[k].bossSet === set.id && G.ITEM_DEFS[k].bossStage === set.stage && G.ITEM_DEFS[k].craftOnly), set.id + ' 来源错误');
@@ -92,15 +92,15 @@ test('制作材料实际拾取后永久入库，失败不清除', () => {
   assert(M.data.bossSets.correction.cores === 2 && M.data.bossSets.correction.horns === 1, '材料拾取数量错误');
   M.settleRun(false); M.continueSettlement(); M.finishSettlement();
   assert(M.data.bossSets.correction.cores === 2 && M.data.bossSets.correction.horns === 1, '失败结算丢材料');
-  const saved = JSON.parse(stored['notebook-meta-v1']); assert(saved.bossSets.mother && saved.firstStages && saved.stats.highestStage <= 20, '新套装存档结构缺失');
+  const saved = JSON.parse(stored['notebook-meta-v1']); assert(saved.bossSets.mother && saved.bossSets.ray && saved.firstStages && saved.stats.highestStage <= 20, '新套装存档结构缺失');
 });
 
-test('全部 95 件金装可制作并正确扣费，重复制作不重复扣费', () => {
+test('全部 100 件金装可制作并正确扣费，重复制作不重复扣费', () => {
   fresh(); M.data.ink = 100000;
   for (const set of C.list) { const d = M.data.bossSets[set.id]; d.cores = 1000; d.horns = 100; }
   const random = Math.random; Math.random = () => 0;
   try { for (const set of C.list) for (const key of set.gold) assert(B.craft(key), key + ' 无法制作'); } finally { Math.random = random; }
-  assert(M.data.ink === 100000 - (5 * 40 + 90 * 80), '首五件折扣与后续墨点成本错误');
+  assert(M.data.ink === 100000 - (5 * 40 + 95 * 80), '首五件折扣与后续墨点成本错误');
   assert(C.list.every(s => M.data.bossSets[s.id].cores === 980 && M.data.bossSets[s.id].horns === 95), '材料成本错误');
   assert(C.list.every(s => s.gold.every(k => { const eq = M.data.inventory.find(x => x.key === k); return eq && eq.rarity === 3 && eq.roll === 50; })), '制作品质或词条错误');
   const before = M.data.ink; assert(!B.craft('mothercore') && M.data.ink === before, '重复制作扣费');
@@ -131,7 +131,7 @@ test('重描只升不降并提供五点保底，全套完美后兑换通用墨�
   assert(M.data.bossSets.mother.cores === 2 && M.data.bossSets.mother.horns === 0, '兑换比例错误');
 });
 
-test('十九套均可五部位穿戴，下局统一 Lv.1，局内脱装不污染局外', () => {
+test('二十套均可五部位穿戴，下局统一 Lv.1，局内脱装不污染局外', () => {
   for (const set of C.list) {
     M.resetAll(); for (const key of set.all) give(key); for (const key of set.all) B.toggleEquip(key);
     M.beginRun(); G.state = 'play'; assert(B.setCount(set.id) === 5, set.id + ' 未五件带入');
@@ -175,7 +175,10 @@ test('第 20 关拾取旧战利品后继续，第 21 关才结算篇章胜利', 
   for (const dr of G.drops.slice()) { if (dr.kind === 'material') B.collectMaterial(dr); else G.collectEquipment(dr); }
   G.update(.01); assert(G.state === 'play', '第 20 关拾取战利品后仍提前结算');
   G.spawnBoss(21); G.killEnemy(G.enemies[G.enemies.length - 1]);
-  G.update(.01); assert(G.state === 'win', '第 21 关完成后没有结算胜利');
+  assert(G.state === 'play' && G.drops.some(dr => dr.bossSet === 'ray'), '第 21 关透明胶鳐专属战利品缺失');
+  G.update(.01); assert(G.state === 'play', '第 21 关未拾取战利品就提前结算');
+  for (const dr of G.drops.slice()) if (dr.kind === 'material') B.collectMaterial(dr);
+  G.update(.01); assert(G.state === 'win', '第 21 关拾取战利品后没有结算胜利');
 });
 
 test('专属材料连续两次空掉后第三次必掉', () => {
@@ -230,7 +233,7 @@ test('其余套装详情显示完整套装效果和两件激活状态', () => {
   assert(drawTexts.some(t => t.startsWith('○ ' + set.summary[1])) && drawTexts.some(t => t.startsWith('○ ' + set.summary[2])), '未达件数的效果仍显示激活');
 });
 
-test('全部 20 双 Boss 鞋均有基础移速和额外速度收益', () => {
+test('全部 21 双 Boss 鞋均有基础移速和额外速度收益', () => {
   const extra = ['speedDmg', 'setSpeedDmg', 'speedCd', 'speedDr', 'ownInkSpeed', 'graySpeed', 'moveSpeed', 'diveSpeed', 'hurtSpeed', 'linkSpeed'];
   for (const set of B.sets) {
     const key = set.keys.feet, def = G.ITEM_DEFS[key];

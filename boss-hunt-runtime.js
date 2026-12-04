@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const AI = globalThis.BossAI || (typeof require !== 'undefined' ? require('./boss-ai-runtime.js') : null);
-  const { norm, clamp, distance, angleTo, turnToward, coneContains, pointSegmentDistance } = AI;
+  const { norm, clamp, distance, angleTo, turnToward, coneContains, sweptConeContains, pointSegmentDistance } = AI;
   const TAU = Math.PI * 2;
   const RULE = Object.freeze({
     hornHp: 320, tailHp: 190,
@@ -99,16 +99,17 @@
     if (!e.hornBroken) controller.interrupt(e, 'recover', 0.85, CTX);
     return true;
   }
-  function resolveCone(e, id) {
+  function resolveCone(e, id, progress) {
     if (e.actionHit) return;
     let range, arc, angle, mul;
     if (id === 'bite') { range = RULE.biteRange; arc = RULE.biteArc; angle = e.faceA || 0; mul = 0.65; }
     else if (id === 'claw') { range = RULE.clawRange; arc = RULE.clawArc; angle = e.faceA || 0; mul = 0.85; }
     else if (id === 'comboSlash') { range = RULE.comboSlashRange; arc = RULE.comboSlashArc; angle = e.faceA || 0; mul = 0.75; }
     else { range = RULE.tailRange; arc = RULE.tailArc; angle = rearAngle(e); mul = 0.95; }
-    if (typeof DiveCounterRuntime !== 'undefined' && coneContains(e, angle, range, arc, player, DiveCounterRuntime.radius())) DiveCounterRuntime.trigger();
-    if (player.absorbT > 0 && coneContains(e, angle, range, arc, player, player.absorbRadius) && parry(e, range)) return;
-    if (coneContains(e, angle, range, arc, player, player.r)) {
+    const sweep = arc * Math.min(1, 0.22 + progress * 1.45);
+    if (typeof DiveCounterRuntime !== 'undefined' && sweptConeContains(e, angle, range, arc, sweep, player, DiveCounterRuntime.radius())) DiveCounterRuntime.trigger();
+    if (player.absorbT > 0 && sweptConeContains(e, angle, range, arc, sweep, player, player.absorbRadius) && parry(e, range)) return;
+    if (sweptConeContains(e, angle, range, arc, sweep, player)) {
       e.actionHit = true; hurtPlayer(Math.round(e.dmg * mul), 'enemy', e);
     }
   }
@@ -117,7 +118,7 @@
     const d = distance(e, player);
     if (typeof DiveCounterRuntime !== 'undefined' && d < RULE.spinRange + DiveCounterRuntime.radius()) DiveCounterRuntime.trigger();
     if (player.absorbT > 0 && d < RULE.spinRange + player.absorbRadius && parry(e, RULE.spinRange)) return;
-    if (d < RULE.spinRange + player.r) {
+    if (d < RULE.spinRange) {
       e.actionHit = true; hurtPlayer(Math.round(e.dmg * 0.95), 'enemy', e);
     }
   }
@@ -130,18 +131,20 @@
     e.attackResolved = true;
     const { start, end } = slamSegment(e);
     const d = pointSegmentDistance(player, start, end);
-    if (d < RULE.tailSlamWidth + player.r) {
+    if (d < RULE.tailSlamWidth) {
       if (player.absorbT > 0) unparryableFeedback(player.x, player.y);
       hurtPlayer(Math.round(e.dmg * 1.3), 'enemy', e);
     }
     shakeT = Math.max(shakeT, 0.26);
     for (let i = 0; i < 10; i++) sparks.push({ x: end.x + (i - 5) * 8, y: end.y + Math.sin(i) * 18, t: 0.32, color: i % 3 === 0 ? WARN_YELLOW : DARK });
   }
-  function resolvePounce(e) {
+  function resolvePounce(e, progress = 1) {
     if (e.attackResolved) return;
     e.attackResolved = true;
     const landing = { x: e.targetX, y: e.targetY };
-    if (distance(landing, player) < RULE.pounceRadius + player.r) {
+    const burst = clamp((progress - 0.72) / 0.28, 0, 1);
+    const radius = RULE.pounceRadius * (0.38 + burst * 0.62);
+    if (distance(landing, player) < radius) {
       if (player.absorbT > 0) unparryableFeedback(player.x, player.y);
       hurtPlayer(Math.round(e.dmg * 1.05), 'enemy', e);
     }
@@ -195,8 +198,8 @@
         else if (move.id === 'quills') fireQuills(e);
       },
       active(e, ctx, dt, move) {
-        const id = move.id;
-        if (id === 'bite' || id === 'claw' || id === 'tail' || id === 'comboSlash') resolveCone(e, id);
+        const id = move.id, progress = clamp(1 - e.huntT / e.activeDuration, 0, 1);
+        if (id === 'bite' || id === 'claw' || id === 'tail' || id === 'comboSlash') resolveCone(e, id, progress);
         if (id === 'comboSlash') {
           e.x = clampW(e.x + e.lockDx * 620 * dt, e.r);
           e.y = clampH(e.y + e.lockDy * 620 * dt, e.r);
@@ -215,7 +218,7 @@
           e.x = e.attackStartX + (e.targetX - e.attackStartX) * t;
           e.y = e.attackStartY + (e.targetY - e.attackStartY) * t;
           e.pounceHeight = Math.sin(t * Math.PI) * 56;
-          if (t > 0.82) resolvePounce(e);
+          if (t > 0.82) resolvePounce(e, t);
         }
       },
       finishActive(e, ctx, move) {
@@ -339,13 +342,13 @@
     ctx.restore();
   }
   function drawStrikeSector(e, angle, range, arc) {
-    const progress = clamp(1 - e.huntT / e.activeDuration, 0, 1), a0 = angle - arc / 2, a1 = angle + arc / 2;
+    const progress = clamp(1 - e.huntT / e.activeDuration, 0, 1), a0 = angle - arc / 2;
+    const end = a0 + arc * Math.min(1, 0.22 + progress * 1.45);
     ctx.save(); ctx.globalAlpha = 0.14; ctx.fillStyle = RED;
-    ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.arc(e.x, e.y, range, a0, a1); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.arc(e.x, e.y, range, a0, end); ctx.closePath(); ctx.fill();
     ctx.globalAlpha = 0.9;
-    const sweep = Math.min(1, 0.22 + progress * 1.45);
     for (let band = 0; band < 3; band++) {
-      const rr = range * (0.58 + band * 0.16), end = a0 + arc * sweep;
+      const rr = range * (0.58 + band * 0.16);
       for (let i = 0; i < 12; i++) {
         const a = a0 + (end - a0) * i / 12, b = a0 + (end - a0) * (i + 1) / 12;
         jline(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr, e.x + Math.cos(b) * rr, e.y + Math.sin(b) * rr, RED, band === 1 ? 5 : 3);
@@ -457,7 +460,7 @@
       else if (e.attack === 'comboSlash') { range = RULE.comboSlashRange; arc = RULE.comboSlashArc; angle = e.faceA || 0; }
       else { range = RULE.tailRange; arc = RULE.tailArc; angle = rearAngle(e); }
       if (active) drawStrikeSector(e, angle, range, arc);
-      drawSector(e, angle, range, arc, active ? RED : ENEMY_AIM, active ? 0.82 : 0.32);
+      else drawSector(e, angle, range, arc, ENEMY_AIM, 0.32);
     }
   }
   function drawAttachments(e, c) {
@@ -484,8 +487,21 @@
       jline(eye.x - 5, eye.y + 4, eye.x + 5, eye.y - 4, RED, 2.5);
     }
   }
-  function drawHUD(e, bx, by, bw) {
+  function drawHUD(e, bx, by, bw, desktop = false) {
     if (!e.huntBoss) return;
+    if (desktop) {
+      ctx.textAlign = 'left'; ctx.font = 'bold 11px ' + FONT;
+      ctx.fillStyle = e.hornBroken ? GRAY : DARK;
+      const hornText = e.hornBroken ? '尖角已破坏 · 倒地输出窗口' : '尖角 ' + Math.ceil(e.hornHp) + '/' + e.hornMax + ' · 击破后倒地 3 秒';
+      ctx.fillText(hornText, bx, by + 28);
+      const x = bx + 220, w = bw - 220, y = by + 20, ratio = Math.max(0, e.hornHp / e.hornMax);
+      ctx.fillStyle = '#e7ded1'; ctx.fillRect(x, y, w, 9);
+      if (!e.hornBroken && ratio > 0) { ctx.fillStyle = ENEMY_AIM; ctx.fillRect(x + 1, y + 1, (w - 2) * ratio, 7); }
+      jrect(x, y, w, 9, e.hornBroken ? GRAY : ENEMY_AIM, 1.4);
+      ctx.fillStyle = e.tailSpikes > 0 ? DARK : GRAY;
+      ctx.fillText(e.tailSpikes > 0 ? '尾棘 ' + Math.ceil(e.tailHp) + '/' + e.tailMax + ' · 击破后暂时封锁齐射' : '尾棘再生 ' + Math.ceil(e.tailSpikeRegen || 0) + ' 秒 · 暂不能齐射', bx, by + 46);
+      return;
+    }
     ctx.textAlign = 'left'; ctx.font = 'bold 9px ' + FONT;
     ctx.fillStyle = e.hornBroken ? GRAY : DARK; ctx.fillText(e.hornBroken ? '尖角已破坏' : '尖角', bx, by + 24);
     const x = bx + 62, w = bw - 62, y = by + 18;

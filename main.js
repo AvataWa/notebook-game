@@ -41,7 +41,8 @@ function supportCap() { return window.CharacterRuntime ? CharacterRuntime.suppor
 function activeLevelCap() { return window.CharacterRuntime ? CharacterRuntime.levelCap() : MAX_LVL; }
 // 浏览器统一读取 battle-config.js；兜底仅用于未加载配置脚本的旧无头测试
 const BATTLE = typeof BATTLE_CONFIG !== 'undefined' ? BATTLE_CONFIG : {
-  player: { radius: 12, hp: 100, baseDamageMul: 1.15, speed: 168, maxInk: 100, hitInvuln: 0.65 },
+  player: { radius: 12, hp: 100, baseDamageMul: 1.30, speed: 168, maxInk: 100, hitInvuln: 0.65 },
+  progression: { earlyXpStages: 5, earlyXpMul: 1.15 },
   feedback: { squash: 0.22, knockback: 150, levelupDelay: 0.5 },
   melee: { total: 0.55, active: 0.2, triggerExtra: 32 },
   enemyAttack: { earlyMin: 2.5, earlyMax: 3, lateMin: 1.5, lateMax: 2, maxStage: 10,
@@ -1106,7 +1107,7 @@ function updateMeleeSwing(e, dt) {
   e.swingCd -= dt;
   if (e.swingT > 0) {
     e.swingT = Math.max(0, e.swingT - dt);
-    if (e.swingT <= BATTLE.melee.active) {
+    if (e.swingT > 0 && e.swingT <= BATTLE.melee.active) {
       if (!e.swingHit) {
         e.swingHit = true;
         addHostileInk(e.x, e.y, 3, Math.max(18, e.r * 0.8), e.id);
@@ -1115,7 +1116,8 @@ function updateMeleeSwing(e, dt) {
       if (typeof DiveCounterRuntime !== 'undefined') DiveCounterRuntime.proximity(e.x, e.y, range);
       // 命中圈持续期间逐帧检测，后按吸墨也能弹反；每次挥击仍只伤害一次
       const parried = reflectMeleeSwing(e);
-      const hit = e.swingUnparryable ? crossSwingHit(e, player, player.r) : d < range + player.r;
+      // 固定红区只判角色中心，避免红圈外再出现一圈隐形伤害；实体冲撞仍计体积。
+      const hit = e.swingUnparryable ? crossSwingHit(e, player) : d < range;
       if (!parried && !e.swingDamage && hit) {
         e.swingDamage = true;
         if (e.swingUnparryable && player.absorbT > 0) unparryableFeedback(player.x, player.y);
@@ -1361,7 +1363,8 @@ function killEnemy(e) {
     // Boss 只补足当前一级，不再额外散落经验珠，也不把超额经验滚到下一级
     player.xp = player.xpNext;
   } else {
-    let xpGain = e.xp * player.xpMul;
+    const earlyXpMul = curSt() <= BATTLE.progression.earlyXpStages ? BATTLE.progression.earlyXpMul : 1;
+    let xpGain = e.xp * player.xpMul * earlyXpMul;
     player.xp += xpGain;
   }
   // 击杀爆开己方墨迹：输出会转化为下一片可潜行、补墨的领地

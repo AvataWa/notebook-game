@@ -78,10 +78,19 @@ function makeRuntime(seed) {
     get keys() { return keys; }, get joy() { return joy; }, get BATTLE() { return BATTLE; },
     get SKILL_DEFS() { return SKILL_DEFS; }, get SKILL_TAGS() { return SKILL_TAGS; }, get SUPPORTS() { return SUPPORTS; },
     get PASSIVES() { return PASSIVES; }, get BOSS_DEFS() { return BOSS_DEFS; },
+    get ENEMY_DEFS() { return ENEMY_DEFS; }, get ENEMY_GROWTH() { return ENEMY_GROWTH; },
     get C() { return window.CharacterRuntime; }, get M() { return window.__metaRuntime; },
     get Idle() { return window.IdleRuntime; }, get Acquisition() { return window.AcquisitionRuntime; },
     get Loadout() { return window.LoadoutRuntime; }
   };`);
+  // 可选实验倍率只作用于当前模拟运行时，不写回正式配置。
+  const enemyHp = Number(args.enemyHp || 1), enemyDmg = Number(args.enemyDmg || 1);
+  for (const def of Object.values(global.Audit.ENEMY_DEFS)) { def.hp *= enemyHp; def.dmg *= enemyDmg; }
+  const bossHp = Number(args.bossHp || 1), bossDmg = Number(args.bossDmg || 1);
+  for (const def of global.Audit.BOSS_DEFS) { def.hp *= bossHp; def.dmg *= bossDmg; }
+  const early = global.Audit.ENEMY_GROWTH.stageBands[0];
+  early.hp *= Number(args.earlyHp || 1); early.dmg *= Number(args.earlyDmg || 1);
+  early.bossHp *= Number(args.earlyBossHp || 1); early.bossDmg *= Number(args.earlyBossDmg || 1);
   return global.Audit;
 }
 
@@ -93,6 +102,9 @@ function freshRun(G, character = 'draft') {
   G.C.selectCharacter(character);
   G.M.data.characters[character] = 1;
   G.M.beginRun(false);
+  G.player.dmgMul *= Number(args.playerDamage || 1);
+  G.player.xpMul *= Number(args.xp || 1);
+  const hpMul = Number(args.playerHp || 1); G.player.maxhp *= hpMul; G.player.hp *= hpMul;
   G.state = 'play'; G.levelupPickAfter = 0;
   G.player.goldT = 1;
   return G.player;
@@ -414,6 +426,9 @@ function main() {
   const started = new Date().toISOString();
   const results = { meta: { started, baseSeed: BASE_SEED, dt: DT, mode: MODE,
     assumptions: '角色局外 Lv1；无天赋、无局外装备；正式战斗公式；固定随机种子。机器人数值不代表真人胜率。',
+    variant: { playerDamage: Number(args.playerDamage || 1), playerHp: Number(args.playerHp || 1), xp: Number(args.xp || 1),
+      enemyHp: Number(args.enemyHp || 1), enemyDmg: Number(args.enemyDmg || 1), bossHp: Number(args.bossHp || 1), bossDmg: Number(args.bossDmg || 1),
+      earlyHp: Number(args.earlyHp || 1), earlyDmg: Number(args.earlyDmg || 1), earlyBossHp: Number(args.earlyBossHp || 1), earlyBossDmg: Number(args.earlyBossDmg || 1) },
     note: '木桩为隔离生存的 45 秒单体测试；完整局不使用锁血或增伤。' }, smoke: [], dps: [], buildDps: [], groupDps: [], bossCurve: [], optionSim: [], runs: [] };
   if (MODE === 'options') {
     const samples = Number(args.samples || 2000);

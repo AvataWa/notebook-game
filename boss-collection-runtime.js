@@ -1,4 +1,4 @@
-/* 其余 19 套 Boss 装备：统一奖励、制作、战斗事件、实体与文具盒。 */
+/* 其余 20 套 Boss 装备：统一奖励、制作、战斗事件、实体与文具盒。 */
 (() => {
   'use strict';
   const Legacy = window.BossSetRuntime || null;
@@ -20,7 +20,7 @@
   const GRAY_ACC = new Set(['elementcore', 'eraserpack']);
   const DIVE_ACC = new Set(['feralbell', 'blindgall']);
   const HURT_BODIES = new Set(['tapearmor', 'dragonhide', 'knightarmor', 'origamiarmor', 'eraserarmor', 'abyssarmor', 'authorarmor',
-    'feralhide', 'turtlearmor', 'flowerarmor', 'rhinoarmor', 'podarmor', 'blindhide', 'featherarmor', 'mantisarmor', 'motherarmor']);
+    'feralhide', 'turtlearmor', 'flowerarmor', 'rhinoarmor', 'podarmor', 'blindhide', 'featherarmor', 'mantisarmor', 'motherarmor', 'rayarmor']);
   const SPEED_BODIES = new Set(['dragonhide', 'feralhide', 'blindhide', 'motherarmor']);
   const GOLD = '#c28a24';
   const meta = () => window.__metaRuntime;
@@ -234,6 +234,7 @@
         else if (id === 'totem' && (proj || a.id === 'ruler')) mul = itemV(head, 'activeDmg');
         else if (id === 'pods' && friendlySummonExists()) mul = itemV(head, 'activeDmg');
         else if (id === 'mother' && new Set(player.actives.map(x => x.id)).size >= 3) mul = itemV(head, 'activeDmg');
+        else if (id === 'ray' && (area || strike)) mul = itemV(head, 'activeDmg');
         c.dmg *= 1 + mul / 100;
       }
       if (['eraser', 'feral', 'blind'].includes(id)) {
@@ -363,6 +364,12 @@
   castAbsorb = function() { const result = baseCastAbsorb(); if (result) for (const id of activeSets()) if (hooks[id] && hooks[id].onAbsorb) hooks[id].onAbsorb(); return result; };
   const baseCastInkSurge = castInkSurge;
   castInkSurge = function(radius, full) { const result = baseCastInkSurge(radius, full); if (result) for (const id of activeSets()) if (hooks[id] && hooks[id].onSurge) hooks[id].onSurge(radius, full); return result; };
+  const baseChargeParry = chargeParry;
+  chargeParry = function() {
+    const result = baseChargeParry();
+    for (const id of activeSets()) if (hooks[id] && hooks[id].onParry) hooks[id].onParry();
+    return result;
+  };
 
   function updateFx(dt) {
     for (let i = FX.delays.length - 1; i >= 0; i--) { const d = FX.delays[i]; d.t -= dt; if (d.t <= 0) { FX.delays.splice(i, 1); d.fn(); } }
@@ -407,7 +414,7 @@
       const s = setState(id), body = setById[id].keys.body;
       if (SPEED_BODIES.has(body) && s.hurtT > 0) speed *= 1 + itemV(body, 'speed') / 100;
       if (id === 'knights' && s.bootHurtT > 0 && hasItem('knightboots')) speed *= 1 + itemV('knightboots', 'hurtSpeed') / 100;
-      if (player.diving) for (const key of ['feralboots', 'blindboots', 'motherboots', 'eraserboots']) if (hasItem(key)) speed *= 1 + itemV(key, 'diveSpeed') / 100;
+      if (player.diving) for (const key of ['feralboots', 'blindboots', 'motherboots', 'eraserboots', 'rayboots']) if (hasItem(key)) speed *= 1 + itemV(key, 'diveSpeed') / 100;
       if (id === 'pods' && hasItem('podboots') && s.onRoot) speed *= 1 + itemV('podboots', 'linkSpeed') / 100;
       if (hooks[id] && hooks[id].speed) speed *= hooks[id].speed(dt);
     }

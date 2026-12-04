@@ -15,7 +15,9 @@
       if (count < 2 || casts % 4) return;
       const p = pos(target);
       R.delay('correction', 2, () => {
-        const bucket = cap(), hits = R.blast('correction', p.x, p.y, 112, damage, { mark: count >= 3, slow: 3, kind: 'tape' });
+        // 延迟期间跟随原目标；目标死亡才回到最初铺带位置。
+        const q = target && !target.dead ? pos(target) : p, bucket = cap();
+        const hits = R.blast('correction', q.x, q.y, 112, damage, { mark: count >= 3, slow: 3, kind: 'tape' });
         for (const e of hits) reward('correction', 'tapecore', 'hitInk', bucket);
         if (count >= 3) R.addShield(4, '涂改纸甲');
         finish('correction', hits, damage, .5, .4, { mark: count >= 3 });
@@ -64,9 +66,20 @@
     }
   });
 
+  function dischargeShadow(sh, n) {
+    if (!sh) return;
+    const target = nearestEnemy(player.x, player.y, 500), p = target || { x: sh.targetX, y: sh.targetY };
+    if (n >= 5) {
+      const hits = R.line('knights', sh.x, sh.y, p.x, p.y, 25, sh.damage * .6, { mark: n >= 3, kind: 'charge' });
+      finish('knights', hits, sh.damage * .6, .6, .4);
+    }
+    if (hasItem('knightbadge')) refundInk(itemV('knightbadge', 'endInk'), sh.x, sh.y, '团长军徽');
+  }
   R.register('knights', {
     onCast({ a, c, target, count, casts, damage, state: s }) {
       if (count < 2 || casts % 4) return;
+      // 高频施放不再吞掉旧纸影：先结算冲锋和回墨，再召集新纸影。
+      if (s.shadow) { dischargeShadow(s.shadow, count); s.shadow = null; }
       const p = pos(target); s.shadow = { x: player.x - 30, y: player.y + 20, t: 4, tick: .15, damage, a: a.id, c,
         targetX: p.x, targetY: p.y, block: hasItem('knightarmor') };
     },
@@ -80,12 +93,7 @@
         R.blast('knights', p.x, p.y, 74, sh.damage * .45, { mark: n >= 3, kind: 'shadow' });
       }
       if (sh.t <= 0) {
-        const p = target || { x: sh.targetX, y: sh.targetY };
-        if (n >= 5) {
-          const hits = R.line('knights', sh.x, sh.y, p.x, p.y, 25, sh.damage * .6, { mark: n >= 3, kind: 'charge' });
-          finish('knights', hits, sh.damage * .6, .6, .4);
-        }
-        if (hasItem('knightbadge')) refundInk(itemV('knightbadge', 'endInk'), sh.x, sh.y, '团长军徽');
+        dischargeShadow(sh, n);
         s.shadow = null;
       }
     },
@@ -103,7 +111,9 @@
       const s = R.state('element'); if (R.count('element') >= 2) s.charge = Math.min(3, (s.charge || 0) + Math.min(1, converted));
     },
     onSurge() {
-      const s = R.state('element'), n = R.count('element'), charges = s.charge || 0; if (n < 2 || !charges) return;
+      const s = R.state('element'), n = R.count('element'); if (n < 2) return;
+      // 无灰墨也保留一层凝墨保底；擦灰仍能显著提高墨潮层数。
+      const charges = Math.max(1, s.charge || 0);
       s.charge = 0; let firstHits = [];
       for (let i = 0; i < charges; i++) {
         const angle = i * Math.PI * 2 / charges, x = player.x + Math.cos(angle) * 35, y = player.y + Math.sin(angle) * 35;
@@ -143,6 +153,12 @@
       const efficiency = hasItem('eraserboots') ? 1 + itemV('eraserboots', 'efficiency') / 100 : 1;
       s.friction = Math.min(100, (s.friction || 0) + converted * 25 * efficiency);
     },
+    update(dt, oldX, oldY) {
+      const s = R.state('eraser');
+      if (R.count('eraser') < 2 || !player.diving || Math.hypot(player.x - oldX, player.y - oldY) < .05) return;
+      const efficiency = hasItem('eraserboots') ? 1 + itemV('eraserboots', 'efficiency') / 100 : 1;
+      s.friction = Math.min(100, (s.friction || 0) + dt * 15 * efficiency);
+    },
     onHurt() {
       const s = R.state('eraser'); if (!hasItem('eraserarmor') || gameTime < (s.hurtChargeT || 0)) return;
       s.hurtChargeT = gameTime + 3; s.friction = Math.min(100, (s.friction || 0) + itemV('eraserarmor', 'charge'));
@@ -168,7 +184,10 @@
       s.hurtChargeT = gameTime + 3; s.charge = Math.min(5, (s.charge || 0) + 2);
     },
     onCast({ target, count, damage, state: s }) {
-      if (count >= 2 && (s.charge || 0) >= 5) { s.charge = 0; abyssBurst(target, damage, count); }
+      if (count < 2) return;
+      // 主动本身提供基础进度，灰墨与危险接触用于加速而非唯一入口。
+      s.charge = Math.min(5, (s.charge || 0) + 1);
+      if ((s.charge || 0) >= 5) { s.charge = 0; abyssBurst(target, damage, count); }
     },
     update(dt) {
       const s = R.state('abyss'); if (R.count('abyss') < 2 || !playerOnHostileInk()) return;
@@ -178,20 +197,31 @@
 
   R.register('author', {
     onCast({ a, target, count, damage, state: s }) {
-      // 书写进度与单件回墨不依赖两件套；只有终页爆发属于套装机制。
+      // 书写进度与单件回墨不依赖两件套；终页按当前主动数量分档，不再要求硬性四主动。
       if (s.pageReady && count >= 2) {
+        const power = s.pagePower || 1.2;
         s.pageReady = false; s.sequenceIds = []; s.sequence = 0;
-        const p = pos(target), bucket = cap(), hits = R.blast('author', p.x, p.y, 130, damage * 1.2, { mark: count >= 3, kind: 'lastPage' });
+        const p = pos(target), bucket = cap(), hits = R.blast('author', p.x, p.y, 130, damage * power, { mark: count >= 3, kind: 'lastPage' });
         for (const e of hits) reward('author', 'authorbookmark', 'hitInk', bucket);
-        finish('author', hits, damage * 1.2, .6, .4);
+        finish('author', hits, damage * power, .6, .4);
       }
+      const slots = new Set(player.actives.map(x => x.id)).size;
       if (!s.sequenceIds) s.sequenceIds = [];
+      if (slots <= 1) {
+        s.sequenceIds = [a.id]; s.sequence = 1; s.soloCasts = (s.soloCasts || 0) + 1;
+        if (s.soloCasts >= 4) { s.soloCasts = 0; s.pageReady = true; s.pagePower = .45; }
+        return;
+      }
+      s.soloCasts = 0;
       if (!s.sequenceIds.includes(a.id)) s.sequenceIds.push(a.id); else s.sequenceIds = [a.id];
       s.sequence = s.sequenceIds.length;
-      if (s.sequenceIds.length >= 4) {
-        s.pageReady = true;
-        if (hasItem('authorarmor')) R.addShield(itemV('authorarmor', 'shield'), '封面纸甲');
-        if (hasItem('authorbookmark')) refundInk(itemV('authorbookmark', 'pageInk'), player.x, player.y - 30, '作者书签');
+      const needed = Math.min(4, slots);
+      if (s.sequenceIds.length >= needed) {
+        s.pageReady = true; s.pagePower = needed * .3;
+        if (s.sequenceIds.length >= 4) {
+          if (hasItem('authorarmor')) R.addShield(itemV('authorarmor', 'shield'), '封面纸甲');
+          if (hasItem('authorbookmark')) refundInk(itemV('authorbookmark', 'pageInk'), player.x, player.y - 30, '作者书签');
+        }
       }
     }
   });

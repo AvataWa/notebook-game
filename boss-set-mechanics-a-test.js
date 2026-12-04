@@ -69,9 +69,50 @@ test('深渊万墨：灰墨充能、主动触手、减速墨域与延伸', () =>
 });
 
 test('终页作者：不同主动写页、下一主动终页、纸甲回墨与临摹', () => {
-  wear(C.byId.author); const a = enemy(), b = enemy(145, 0); const ids = ['tornado', 'ruler', 'chalk', 'arc']; casts(4, ids);
+  wear(C.byId.author); const a = enemy(), b = enemy(145, 0); const ids = ['tornado', 'ruler', 'chalk', 'arc'];
+  G.player.actives = ids.map(id => ({ id, lvl: 1, supports: [], t: 0, uc: 1 })); casts(4, ids);
   assert(R.state('author').pageReady && G.player.bossPaperShield > 0, '四次不同主动未写完一页'); cast('tornado');
   assert(!R.state('author').pageReady && a.bossSetMarks.author > 0 && b.hp < b.maxhp, '下一主动终页或临摹缺失');
+});
+
+test('优化保底：涂改带追踪延迟期间移动的原目标', () => {
+  wear(C.byId.correction); const a = enemy(); casts(4); const before = a.hp;
+  a.x = 260; a.y = 170; R.updateFx(2.1);
+  assert(a.hp < before, '目标离开原落点后涂改带仍然空爆');
+});
+
+test('优化保底：提前替换纸影会先结算消失冲锋', () => {
+  wear(C.byId.knights); enemy(120, 0); casts(4); const old = R.state('knights').shadow;
+  assert(old && !R.fx.lines.some(l => l.color === C.byId.knights.color), '纸影尚未替换就异常冲锋');
+  casts(4); assert(R.state('knights').shadow && R.state('knights').shadow !== old, '新纸影未生成');
+  assert(R.fx.lines.some(l => l.color === C.byId.knights.color), '旧纸影被覆盖且未结算冲锋');
+});
+
+test('优化保底：元素墨域没有灰墨也能引发一层墨爆', () => {
+  wear(C.byId.element); const a = enemy(60, 0); R.hooks.element.onSurge(200, true);
+  assert(R.state('element').charge === 0 && R.fx.zones.filter(z => z.id === 'element').length === 1, '无灰墨墨潮仍然空转');
+  assert(a.hp < a.maxhp, '无灰墨保底墨爆未造成伤害');
+});
+
+test('优化保底：暴走摩擦可通过潜墨移动积累并释放', () => {
+  wear(C.byId.eraser); const a = enemy(); G.player.diving = true;
+  R.hooks.eraser.update(4, G.player.x - 10, G.player.y); assert(R.state('eraser').friction === 72, '潜墨移动或跑鞋效率未提供摩擦');
+  R.hooks.eraser.update(3, G.player.x - 10, G.player.y); cast();
+  assert(R.state('eraser').friction === 0 && a.bossSetMarks.eraser > 0, '纯潜墨积满摩擦后未释放');
+});
+
+test('优化保底：深渊万墨没有灰墨也能每五主动唤醒触手', () => {
+  wear(C.byId.abyss); const a = enemy(); casts(5); R.updateFx(.1);
+  assert(R.state('abyss').charge === 0 && R.fx.zones.some(z => z.id === 'abyss') && a.bossSetMarks && a.bossSetMarks.abyss > 0, '无灰墨主动充能未形成触手或墨域');
+});
+
+test('优化保底：终页作者支持单主动与双主动分档写页', () => {
+  wear(C.byId.author); const a = enemy(); G.player.actives = []; casts(4);
+  assert(R.state('author').pageReady && R.state('author').pagePower === .45, '单主动四次写页未生效'); cast();
+  assert(!R.state('author').pageReady && a.bossSetMarks.author > 0, '单主动终页未触发');
+  wear(C.byId.author); const b = enemy(); G.player.actives = []; casts(2, ['tornado', 'ruler']);
+  assert(R.state('author').pageReady && R.state('author').pagePower === .6, '双主动轮换写页未生效'); cast('tornado');
+  assert(!R.state('author').pageReady && b.bossSetMarks.author > 0, '双主动终页未触发');
 });
 
 console.log(failed ? 'BOSS_MECHANICS_A_FAILURES: ' + failed : 'BOSS_MECHANICS_A_OK (' + passed + '/' + passed + ')'); process.exit(failed ? 1 : 0);

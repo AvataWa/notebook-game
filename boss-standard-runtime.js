@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const AI = globalThis.BossAI || (typeof require !== 'undefined' ? require('./boss-ai-runtime.js') : null);
-  const { clamp, distance, angleTo, turnToward, coneContains } = AI;
+  const { clamp, distance, angleTo, turnToward, coneContains, sweptConeContains } = AI;
   const TAU = Math.PI * 2;
   const CTX = { get player() { return player; } };
   const facePoint = (e, a, d) => ({ x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d });
@@ -294,22 +294,25 @@
       y: e.y + Math.sin(a) * (m.clawForward || 0) + Math.cos(a) * (m.clawOffset || 0) * side
     };
   }
-  function crescentContains(origin, angle, m, target, radius) {
+  function crescentContains(origin, angle, m, target, radius, arc = m.arc) {
     const dx = target.x - origin.x, dy = target.y - origin.y, d = Math.hypot(dx, dy), r = radius || 0;
     if (d + r < m.innerRange || d - r > m.range) return false;
     const pad = d > 0 ? Math.asin(Math.min(1, r / d)) : Math.PI;
-    return Math.abs(AI.norm(Math.atan2(dy, dx) - angle)) < m.arc / 2 + pad;
+    return Math.abs(AI.norm(Math.atan2(dy, dx) - angle)) < arc / 2 + pad;
   }
-  function attackContains(e, m, target, radius) {
+  function attackContains(e, m, target, radius, sweep = m.arc) {
+    const angle = (e.faceA || 0) - m.arc / 2 + clamp(sweep, 0, m.arc) / 2;
     return m.kind === 'crescent'
-      ? crescentContains(crescentOrigin(e, m), e.faceA || 0, m, target, radius)
-      : coneContains(e, e.faceA || 0, m.range, m.arc, target, radius);
+      ? crescentContains(crescentOrigin(e, m), angle, m, target, radius, sweep)
+      : sweptConeContains(e, e.faceA || 0, m.range, m.arc, sweep, target, radius);
   }
-  function resolveCone(e, m) {
+  function resolveCone(e, m, progress) {
     if (e.actionHit) return;
-    if (!m.unparryable && typeof DiveCounterRuntime !== 'undefined' && attackContains(e, m, player, DiveCounterRuntime.radius())) DiveCounterRuntime.trigger();
-    if (!m.unparryable && player.absorbT > 0 && attackContains(e, m, player, player.absorbRadius) && parry(e, m.range)) return;
-    if (attackContains(e, m, player, player.r)) {
+    const sweep = Math.max(0.12, progress * m.arc);
+    if (!m.unparryable && typeof DiveCounterRuntime !== 'undefined' && attackContains(e, m, player, DiveCounterRuntime.radius(), sweep)) DiveCounterRuntime.trigger();
+    if (!m.unparryable && player.absorbT > 0 && attackContains(e, m, player, player.absorbRadius, sweep) && parry(e, m.range)) return;
+    // 固定红色预警只判角色中心；弹反与精准潜墨仍使用各自完整判定半径。
+    if (attackContains(e, m, player, 0, sweep)) {
       e.actionHit = true;
       if (m.unparryable && player.absorbT > 0) unparryableFeedback(player.x, player.y);
       hurtPlayer(Math.round(e.dmg * m.damage), 'enemy', e);
@@ -318,7 +321,7 @@
   function resolveSlam(e, m) {
     if (e.attackResolved) return;
     e.attackResolved = true;
-    if (distance(e, player) < m.radius + player.r) hitPlayer(e, m);
+    if (distance(e, player) < m.radius) hitPlayer(e, m);
     else {
       novas.push({ x: e.x, y: e.y, t: 0.24, max: m.radius, col: warningColor(m) });
       for (let i = 0; i < 10; i++) sparks.push({ x: e.x + Math.cos(i / 10 * TAU) * m.radius * 0.65,
@@ -331,7 +334,7 @@
     e.attackResolved = true;
     for (const p of targetsFor(e, m)) {
       if (m.ink) addHostileInk(p.x, p.y, 2, m.radius, e.id);
-      if (distance(p, player) < m.radius + player.r) hitPlayer(e, m, p);
+      if (distance(p, player) < m.radius) hitPlayer(e, m, p);
       else {
         novas.push({ x: p.x, y: p.y, t: 0.24, max: m.radius, col: warningColor(m) });
         for (let i = 0; i < 5; i++) sparks.push({ x: p.x + Math.cos(i / 5 * TAU) * 30, y: p.y + Math.sin(i / 5 * TAU) * 30,
@@ -366,7 +369,7 @@
     if (e.attackResolved) return;
     e.attackResolved = true;
     const p = { x: e.targetX, y: e.targetY };
-    if (distance(p, player) < m.radius + player.r) hitPlayer(e, m, p);
+    if (distance(p, player) < m.radius) hitPlayer(e, m, p);
     else novas.push({ x: p.x, y: p.y, t: 0.24, max: m.radius, col: DARK });
     shakeT = Math.max(shakeT, 0.22);
   }
@@ -459,14 +462,14 @@
     if (e.attackResolved || progress < 0.32) return;
     e.attackResolved = true;
     const d = distance(e, player);
-    if (d + player.r >= m.innerRange && d - player.r <= m.range) hitPlayer(e, m);
+    if (d >= m.innerRange && d <= m.range) hitPlayer(e, m);
     else { novas.push({ x: e.x, y: e.y, t: 0.3, max: m.range, col: warningColor(m) }); shakeT = Math.max(shakeT, 0.22); }
   }
   function resolveClosure(e, m, progress) {
     if (e.attackResolved || progress < 0.72) return;
     e.attackResolved = true;
     const r = m.radius * (1 - progress * 0.65), p = { x: e.targetX, y: e.targetY };
-    if (distance(p, player) < r + player.r) hitPlayer(e, m, p);
+    if (distance(p, player) < r) hitPlayer(e, m, p);
     else novas.push({ x: p.x, y: p.y, t: 0.25, max: r, col: DARK });
   }
   function resolveLines(e, m, progress) {
@@ -480,7 +483,7 @@
       if (!m.unparryable && player.absorbT > 0 && AI.pointSegmentDistance(player, s.a, s.b) < s.width / 2 + player.absorbRadius) {
         parry(e, distance(e, player) + 10); return;
       }
-      if (AI.pointSegmentDistance(player, s.a, s.b) < s.width / 2 + player.r) {
+      if (AI.pointSegmentDistance(player, s.a, s.b) < s.width / 2) {
         e.actionHit = true; hitPlayer(e, m, { x: player.x, y: player.y });
       }
     });
@@ -490,7 +493,7 @@
     boxSpecs(e, m).forEach((b, i) => {
       if (e.resolvedLines.has(i) || progress < b.delay) return;
       e.resolvedLines.add(i);
-      if (Math.abs(player.x - b.x) < b.size / 2 + player.r && Math.abs(player.y - b.y) < b.size / 2 + player.r)
+      if (Math.abs(player.x - b.x) < b.size / 2 && Math.abs(player.y - b.y) < b.size / 2)
         hitPlayer(e, m, { x: b.x, y: b.y });
     });
   }
@@ -499,7 +502,7 @@
     for (const curve of curveSpecs(e, m)) {
       if (curve.fake) continue;
       for (let i = 1; i < curve.points.length; i++) {
-        if (AI.pointSegmentDistance(player, curve.points[i - 1], curve.points[i]) >= m.width / 2 + player.r) continue;
+        if (AI.pointSegmentDistance(player, curve.points[i - 1], curve.points[i]) >= m.width / 2) continue;
         if (!m.unparryable && player.absorbT > 0) { parry(e, distance(e, player) + 10); return; }
         e.actionHit = true; hitPlayer(e, m, { x: player.x, y: player.y }); return;
       }
@@ -643,7 +646,7 @@
       },
       active(e, ctx, dt, m) {
         const progress = clamp(1 - e.huntT / e.activeDuration, 0, 1);
-        if (m.kind === 'cone' || m.kind === 'crescent' || m.kind === 'flank') resolveCone(e, m);
+        if (m.kind === 'cone' || m.kind === 'crescent' || m.kind === 'flank') resolveCone(e, m, progress);
         else if (m.kind === 'slam' && progress > 0.36) resolveSlam(e, m);
         else if (m.kind === 'meteor') resolveTargets(e, m);
         else if (m.kind === 'annulus') resolveAnnulus(e, m, progress);
@@ -756,12 +759,13 @@
     controllerFor(e).update(e, CTX, dt); return true;
   }
   function drawSector(e, m, active) {
-    const a = e.faceA || 0, a0 = a - m.arc / 2, a1 = a + m.arc / 2, col = active ? RED : ENEMY_AIM;
+    const a = e.faceA || 0, a0 = a - m.arc / 2;
+    const sweep = active ? Math.max(0.12, (1 - e.huntT / e.activeDuration) * m.arc) : m.arc;
+    const a1 = a0 + sweep, col = active ? RED : ENEMY_AIM;
     ctx.save(); ctx.globalAlpha = active ? 0.16 : 0.24; ctx.fillStyle = col;
     if (active) { ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.arc(e.x, e.y, m.range, a0, a1); ctx.closePath(); ctx.fill(); }
     ctx.globalAlpha = active ? 0.92 : 0.48;
     for (const edge of [a0, a1]) jline(e.x, e.y, e.x + Math.cos(edge) * m.range, e.y + Math.sin(edge) * m.range, col, active ? 3.5 : 1.7);
-    const sweep = active ? Math.max(0.12, (1 - e.huntT / e.activeDuration) * m.arc) : m.arc;
     for (let band = 0; band < (active ? 3 : 1); band++) {
       const rr = m.range * (active ? 0.65 + band * 0.15 : 1);
       for (let i = 0; i < 16; i++) {
@@ -772,7 +776,9 @@
     ctx.restore();
   }
   function drawCrescent(e, m, active) {
-    const o = crescentOrigin(e, m), a = e.faceA || 0, a0 = a - m.arc / 2, a1 = a + m.arc / 2;
+    const o = crescentOrigin(e, m), a = e.faceA || 0, a0 = a - m.arc / 2;
+    const sweep = active ? Math.max(0.12, (1 - e.huntT / e.activeDuration) * m.arc) : m.arc;
+    const a1 = a0 + sweep;
     const col = active ? RED : ENEMY_AIM;
     ctx.save();
     if (active) {
@@ -784,7 +790,6 @@
       jline(o.x + Math.cos(edge) * m.innerRange, o.y + Math.sin(edge) * m.innerRange,
         o.x + Math.cos(edge) * m.range, o.y + Math.sin(edge) * m.range, col, active ? 3.5 : 1.8);
     }
-    const sweep = active ? Math.max(0.12, (1 - e.huntT / e.activeDuration) * m.arc) : m.arc;
     for (let band = 0; band < (active ? 3 : 2); band++) {
       const rr = active ? m.innerRange + (m.range - m.innerRange) * (0.25 + band * 0.3) : (band ? m.range : m.innerRange);
       for (let i = 0; i < 12; i++) {
@@ -889,7 +894,7 @@
       const fired = active && progress >= s.delay, col = s.fake ? '#8f8a80' : (m.unparryable ? DARK : (fired ? RED : ENEMY_AIM));
       ctx.globalAlpha = s.fake ? 0.25 : (active ? (fired ? 0.95 : 0.25) : 0.82);
       if (m.unparryable && !s.fake) drawUnparryableSegmentArea(s.a, s.b, s.width, fired);
-      jline(s.a.x, s.a.y, s.b.x, s.b.y, col, fired ? Math.max(4, s.width * 0.12) : 3.2);
+      jline(s.a.x, s.a.y, s.b.x, s.b.y, col, fired ? Math.max(4, s.width) : 3.2);
       if (m.unparryable && !s.fake) jline(s.a.x, s.a.y, s.b.x, s.b.y, WARN_YELLOW, fired ? 2.5 : 1.2);
     });
     ctx.restore();
@@ -913,7 +918,7 @@
       for (let i = 1; i < curve.points.length; i++) {
         const a = curve.points[i - 1], b = curve.points[i];
         const col = curve.fake ? '#8f8a80' : (m.unparryable ? DARK : (active ? RED : ENEMY_AIM));
-        jline(a.x, a.y, b.x, b.y, col, active ? Math.max(4, m.width * 0.12) : 3);
+        jline(a.x, a.y, b.x, b.y, col, active ? Math.max(4, m.width) : 3);
         if (m.unparryable && !curve.fake && i % 3 === 0) jline(a.x, a.y, b.x, b.y, WARN_YELLOW, 1.4);
       }
     }
@@ -981,12 +986,13 @@
       }
     }
   }
-  function drawHUD(e, bx, by) {
+  function drawHUD(e, bx, by, bw, desktop = false) {
     if (!e.huntBoss || e.bossAI !== 'standard') return;
     const labels = { chase: '观察站位', reposition: '侧向换位', windup: '前摇', active: '出手', recover: '收招破绽', comboWait: '连段蓄势', fatigue: '疲惫大破绽' };
     const m = moveOf(e);
-    ctx.textAlign = 'left'; ctx.font = 'bold 9px ' + FONT; ctx.fillStyle = e.huntMode === 'fatigue' ? PURPLE : DARK;
-    ctx.fillText((m ? m.name + ' · ' : '') + (labels[e.huntMode] || '招式重整'), bx, by + 26);
+    ctx.textAlign = desktop ? 'center' : 'left'; ctx.font = 'bold ' + (desktop ? 12 : 9) + 'px ' + FONT;
+    ctx.fillStyle = e.huntMode === 'fatigue' ? PURPLE : DARK;
+    ctx.fillText((m ? m.name + ' · ' : '') + (labels[e.huntMode] || '招式重整'), desktop ? bx + bw / 2 : bx, by + (desktop ? 34 : 26));
   }
 
   globalThis.BossStandardRuntime = {

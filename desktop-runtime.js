@@ -133,11 +133,16 @@
     txt('击杀 ' + kills + (killChain >= 5 ? ' · ' + killChain + ' 连擦' : ''), W - 30, 39, 15, killChain >= 25 ? RED : INK, 'right', true);
     if (boss) {
       const bw = 500, bx = (W - bw) / 2, by = 80;
+      const controlled = controlledBossRuntime(boss);
+      // Boss 名称、血条与部位状态必须落在纸色底衬上，不能直接压木纹桌面。
+      ctx.fillStyle = 'rgba(255,250,238,0.96)'; ctx.fillRect(bx - 14, by - 26, bw + 28, 76);
+      jrect(bx - 14, by - 26, bw + 28, 76, 'rgba(26,43,143,0.38)', 1.2);
       txt(boss.name + (boss.phase === 2 ? ' · 暴走' : ''), W / 2, by - 8, 15, RED, 'center', true);
+      ctx.fillStyle = '#e7ded1'; ctx.fillRect(bx, by, bw, 15);
       jrect(bx, by, bw, 15, RED, 2);
       const ratio = Math.max(0, boss.hp / boss.maxhp);
       if (ratio > 0) { ctx.save(); ctx.beginPath(); ctx.rect(bx + 2, by + 2, (bw - 4) * ratio, 11); ctx.clip(); scribbleFill(bx + 2, by + 2, (bw - 4) * ratio, 11, RED); ctx.restore(); }
-      const controlled = controlledBossRuntime(boss); if (controlled) controlled.drawHUD(boss, bx, by, bw);
+      if (controlled) controlled.drawHUD(boss, bx, by, bw, true);
     }
     ctx.save(); ctx.shadowColor = PAPER; ctx.shadowBlur = 5;
     player.actives.forEach((a, i) => {

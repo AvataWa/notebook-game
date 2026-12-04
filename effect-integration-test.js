@@ -65,9 +65,9 @@ function equip(key, rarity) {
   G.player.hp = G.player.maxhp = Math.max(99999, G.player.maxhp); G.player.ink = G.player.maxInk = 999;
 }
 
-test('最终运行时包含 71 条辅助和 132 件装备', () => {
+test('最终运行时包含 71 条辅助和 137 件装备', () => {
   assert(Object.keys(G.SUPPORTS).length === 71, '辅助数=' + Object.keys(G.SUPPORTS).length);
-  assert(G.ITEM_KEYS.length === 132 && Object.keys(G.ITEM_DEFS).length === 132, '装备数=' + G.ITEM_KEYS.length);
+  assert(G.ITEM_KEYS.length === 137 && Object.keys(G.ITEM_DEFS).length === 137, '装备数=' + G.ITEM_KEYS.length);
 });
 
 test('全部 71 条辅助：适配、描述、计算、施放、命中与更新均真实执行', () => {
@@ -83,7 +83,7 @@ test('全部 71 条辅助：适配、描述、计算、施放、命中与更新�
   }
 });
 
-test('全部 132 件装备：四品质描述有效，单穿基础属性与战斗更新正确', () => {
+test('全部 137 件装备：四品质描述有效，单穿基础属性与战斗更新正确', () => {
   for (const key of G.ITEM_KEYS) {
     const def = G.ITEM_DEFS[key];
     for (let rarity = 0; rarity < 4; rarity++) for (const roll of [50, 100]) {

@@ -1,4 +1,4 @@
-/* 第 11—20 页 Boss 套装：单件联动与 2／3／5 件套战斗机制。 */
+/* 第 11—21 页 Boss 套装：单件联动与 2／3／5 件套战斗机制。 */
 (() => {
   'use strict';
   const R = window.BossCollectionRuntime; if (!R) return;
@@ -34,6 +34,13 @@
     }
   });
 
+  function turtleShock(n) {
+    const s = R.state('turtle'); if (!(s.shell > 0)) return;
+    s.shell--; const bucket = cap(), hits = R.blast('turtle', player.x, player.y, 130, base() * 1.4, { mark: n >= 3, kind: 'shellShock' });
+    for (const e of hits) reward('turtle', 'turtleorb', 'hitInk', bucket);
+    if (n >= 3) player.bossStaggerImmuneT = Math.max(player.bossStaggerImmuneT || 0, .8);
+    finish('turtle', hits, base() * 1.4, .65, .5);
+  }
   R.register('turtle', {
     update(dt, oldX, oldY) {
       const s = R.state('turtle'), n = R.count('turtle');
@@ -46,12 +53,12 @@
         while (s.inkAcc >= 1) { s.inkAcc -= 1; refundInk(itemV('turtleorb', 'shellInk') * s.shell, player.x, player.y - 30, '壳心墨珠'); }
       } else s.inkAcc = 0;
     },
+    onCast({ count, state: s }) {
+      // 满壳可主动释放，不再只能依靠实际受击兑现套装伤害。
+      if (count >= 2 && (s.shell || 0) >= 3) turtleShock(count);
+    },
     onHurt() {
-      const s = R.state('turtle'), n = R.count('turtle'); if (n < 2 || !(s.shell > 0)) return;
-      s.shell--; const bucket = cap(), hits = R.blast('turtle', player.x, player.y, 130, base() * 1.4, { mark: n >= 3, kind: 'shellShock' });
-      for (const e of hits) reward('turtle', 'turtleorb', 'hitInk', bucket);
-      if (n >= 3) player.bossStaggerImmuneT = Math.max(player.bossStaggerImmuneT || 0, .8);
-      finish('turtle', hits, base() * 1.4, .65, .5);
+      const n = R.count('turtle'); if (n >= 2) turtleShock(n);
     },
     draw() {
       const s = R.state('turtle'); for (let i = 0; i < (s.shell || 0); i++) jcircle(player.x, player.y, player.r + 8 + i * 4, '#5c785a', 1.5);
@@ -64,7 +71,8 @@
       const p = pos(target); if (hasItem('flowerarmor')) R.addShield(itemV('flowerarmor', 'shield'), '花笼纸甲');
       R.zone('flower', p.x, p.y, 100, 1.25, { slow: 1 });
       R.delay('flower', 1.15, () => {
-        const bucket = cap(), hits = R.blast('flower', p.x, p.y, 108, damage, { mark: count >= 3, slow: 3, stun: 1.1, kind: 'cage' });
+        const q = target && !target.dead ? pos(target) : p, bucket = cap();
+        const hits = R.blast('flower', q.x, q.y, 108, damage, { mark: count >= 3, slow: 3, stun: 1.1, kind: 'cage' });
         for (const e of hits) reward('flower', 'flowergall', 'hitInk', bucket);
         finish('flower', hits, damage, .5, .4);
       });
@@ -76,7 +84,11 @@
       const s = R.state('rhino'), dx = player.x - oldX, dy = player.y - oldY, distance = Math.hypot(dx, dy);
       if (R.count('rhino') < 2 || distance < .05) return;
       const dir = Math.atan2(dy, dx);
-      if (s.dir !== undefined && Math.abs(Math.atan2(Math.sin(dir - s.dir), Math.cos(dir - s.dir))) > .55) { s.travel = 0; s.charge = 0; s.fullRefund = false; }
+      if (s.dir !== undefined && Math.abs(Math.atan2(Math.sin(dir - s.dir), Math.cos(dir - s.dir))) > .55) {
+        // 走位只损失一层和当前段进度，不再清空已经积累的全部冲势。
+        s.charge = Math.max(0, (s.charge || 0) - 1);
+        s.travel = (s.travel || 0) * .35; s.fullRefund = false;
+      }
       s.dir = dir; const efficiency = hasItem('rhinoboots') ? 1 + itemV('rhinoboots', 'efficiency') / 100 : 1;
       s.travel = (s.travel || 0) + distance * efficiency;
       while (s.travel >= 100 && (s.charge || 0) < 3) {
@@ -151,13 +163,21 @@
     onDiveExit() {
       const s = R.state('blind'), n = R.count('blind'), path = (s.path || []).slice(); s.path = []; if (n < 2 || !path.length) return;
       if (hasItem('blindhide')) R.addShield(itemV('blindhide', 'shield'), '回迹纸甲');
-      const bucket = cap(), damage = base() * 1.3 / path.length;
+      const target = nearestEnemy(player.x, player.y, 520), bucket = cap(), damage = base() * .9 / path.length;
       path.forEach((p, i) => R.delay('blind', i * .07, () => {
         const hits = R.blast('blind', p.x, p.y, 55, damage, { mark: n >= 3, kind: 'replay' });
         for (const e of hits) reward('blind', 'blindgall', 'hitInk', bucket);
       }));
+      // 130% 总倍率拆成 90% 路径与 40% 追踪收束，保留走位主题并提供命中保底。
+      if (target) R.delay('blind', path.length * .07 + .1, () => {
+        const q = target.dead ? nearestEnemy(player.x, player.y, 520) : target; if (!q) return;
+        const hits = R.blast('blind', q.x, q.y, 64, base() * .4, { mark: n >= 3, kind: 'echoConverge' });
+        for (const e of hits) reward('blind', 'blindgall', 'hitInk', bucket);
+        if (n >= 5 && hits.length === 1 && hits[0].boss && enemies.filter(x => !x.dead && x !== hits[0]).length === 0)
+          R.hit(hits[0], R.setDamage('blind', base() * .2), 'blind', q.x, q.y, 'bossEcho', { mark: true });
+      });
       if (n >= 5) path.slice().reverse().forEach((p, i) => R.delay('blind', path.length * .07 + .18 + i * .06, () =>
-        R.blast('blind', p.x, p.y, 48, base() * .75 / path.length, { kind: 'reverseReplay' })));
+        R.blast('blind', p.x, p.y, 48, base() * .75 / path.length, { mark: n >= 3, kind: 'reverseReplay' })));
     },
     draw() {
       const path = R.state('blind').path || []; for (let i = 1; i < path.length; i++) jline(path[i - 1].x, path[i - 1].y, path[i].x, path[i].y, '#477c78', 2);
@@ -245,6 +265,44 @@
       s.cycle = (s.cycle || 0) + 1;
       if (s.cycle % 3 === 0 && hasItem('mothercore')) refundInk(itemV('mothercore', 'cycleInk'), player.x, player.y - 30, '终页母核');
       if (count >= 5 && hits.length === 1 && hits[0].boss) R.hit(hits[0], damage * .4, 'mother', p.x, p.y, 'bossEcho');
+    }
+  });
+
+  R.register('ray', {
+    calc(c) {
+      const s = R.state('ray');
+      if (hasItem('raygrip') && (s.parryBoostT || 0) > 0) c.dmg *= 1 + itemV('raygrip', 'parryDmg') / 100;
+    },
+    onParry() {
+      const s = R.state('ray');
+      if (hasItem('raygrip')) s.parryBoostT = 3;
+      if (hasItem('rayarmor') && gameTime >= (s.shieldT || 0)) {
+        s.shieldT = gameTime + 1.5; R.addShield(itemV('rayarmor', 'shield'), '翼膜纸甲');
+      }
+      if (hasItem('raycore')) refundInk(itemV('raycore', 'parryInk'), player.x, player.y - 30, '鳐翼胶芯');
+      if (R.count('ray') >= 2) s.charges = Math.min(2, (s.charges || 0) + 1);
+    },
+    onCast({ target, count, damage, state: s }) {
+      const charges = s.charges || 0; if (count < 2 || !charges) return;
+      s.charges = 0;
+      const p = pos(target), angle = target && !target.dead ? Math.atan2(p.y - player.y, p.x - player.x) : player.faceA;
+      const length = 340, x2 = player.x + Math.cos(angle) * length, y2 = player.y + Math.sin(angle) * length;
+      const wingDamage = damage * .65 * charges, bucket = cap();
+      const hits = R.line('ray', player.x, player.y, x2, y2, 25, wingDamage,
+        { mark: count >= 3, slow: count >= 3 ? 2 : 0, kind: 'wing' });
+      for (const e of hits) reward('ray', 'raycore', 'hitInk', bucket);
+      finish('ray', hits, wingDamage, .5, .4, { mark: count >= 3 });
+    },
+    update(dt) {
+      const s = R.state('ray'); s.parryBoostT = Math.max(0, (s.parryBoostT || 0) - dt);
+    },
+    draw() {
+      const charges = R.state('ray').charges || 0;
+      for (let i = 0; i < charges; i++) {
+        const side = i ? 1 : -1;
+        jline(player.x - 8, player.y - 31 + side * 5, player.x + 9, player.y - 39 + side * 5, '#5b8fa3', 2.5);
+        jline(player.x + 9, player.y - 39 + side * 5, player.x + 16, player.y - 31 + side * 5, '#5b8fa3', 1.5);
+      }
     }
   });
 })();

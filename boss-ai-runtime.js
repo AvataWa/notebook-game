@@ -23,6 +23,11 @@
     const pad = d > 0 ? Math.asin(Math.min(1, (radius || 0) / d)) : Math.PI;
     return d < range + (radius || 0) && Math.abs(norm(Math.atan2(dy, dx) - angle)) < arc / 2 + pad;
   };
+  // 绘制与伤害共用的扫掠扇形：完整扇形左缘起笔，当前扫到哪里就只判定哪里。
+  const sweptConeContains = (e, angle, range, arc, sweep, target, radius = 0) => {
+    const shown = clamp(sweep, 0, arc);
+    return coneContains(e, angle - arc / 2 + shown / 2, range, shown, target, radius);
+  };
   const pointSegmentDistance = (p, a, b) => {
     const dx = b.x - a.x, dy = b.y - a.y, ll = dx * dx + dy * dy;
     const t = ll ? clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / ll, 0, 1) : 0;
@@ -214,6 +219,6 @@
     return { init, start, choose, update, finishMove, interrupt, candidates, moves, state };
   }
 
-  root.BossAI = { createController, norm, clamp, distance, angleTo, zoneOf, turnToward, coneContains, pointSegmentDistance };
+  root.BossAI = { createController, norm, clamp, distance, angleTo, zoneOf, turnToward, coneContains, sweptConeContains, pointSegmentDistance };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.BossAI;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

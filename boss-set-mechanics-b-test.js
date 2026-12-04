@@ -1,4 +1,4 @@
-// 第 11—20 页十套：移动、潜墨、召唤、轨迹、直线与多形态机制回归。
+// 第 11—21 页十一套：移动、潜墨、召唤、轨迹、直线、弹反与多形态机制回归。
 const fs = require('fs');
 const files = ['battle-config.js', 'enemy-config.js', 'content-config.js', 'boss-collection-config.js', 'main.js', 'build-runtime.js', 'build-view.js',
   'equipment-rework-runtime.js', 'boss-set-runtime.js', 'build-optimization-runtime.js', 'boss-collection-runtime.js', 'boss-set-mechanics-b.js', 'meta-config.js', 'meta-runtime.js'];
@@ -7,7 +7,7 @@ const fakeCtx = new Proxy({}, { get(t, k) { if (k === 'measureText') return () =
 const fakeCanvas = { getContext: () => fakeCtx, width: 0, height: 0, style: {}, addEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 375, height: 667 }) };
 global.window = { addEventListener() {}, devicePixelRatio: 1, innerWidth: 375, innerHeight: 667 }; global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 global.document = { getElementById: () => fakeCanvas, createElement: () => fakeCanvas }; global.requestAnimationFrame = () => {};
-eval(src + `;globalThis.G = { resetGame, skillCalc, fireSkill, hurtEnemy, hurtPlayer, spawnEnemy, recomputeEquip, exitDive,
+eval(src + `;globalThis.G = { resetGame, skillCalc, fireSkill, hurtEnemy, hurtPlayer, chargeParry, spawnEnemy, recomputeEquip, exitDive,
   get player() { return player; }, get enemies() { return enemies; }, get state() { return state; }, set state(v) { state = v; },
   get meta() { return window.__metaRuntime; }, collection: BOSS_SET_COLLECTION };`);
 const G = global.G, B = window.BossSetRuntime, R = window.BossCollectionRuntime, C = G.collection, M = G.meta;
@@ -69,6 +69,56 @@ test('断线残月：每三主动存线、下一主动收刀、纸甲与交叉�
 
 test('混生终稿：三联轮换、同目标混生标记、融合与循环回墨', () => {
   wear(C.byId.mother); const a = enemy(); casts(9); const s = R.state('mother'); assert(s.cycle === 3, '三次终稿未完整轮换'); assert(a.bossSetMarks.mother > 0, '三种终稿命中未触发混生标记'); assert(a.hp < a.maxhp, '终稿未实际伤害');
+});
+
+test('透明胶翼：弹反蓄翼、主动贯穿、易伤减速、纸甲回墨与背鳍回斩', () => {
+  wear(C.byId.ray); const a = enemy(90, 0), b = enemy(155, 0); G.player.ink = 0;
+  G.chargeParry(); G.chargeParry(); G.chargeParry(); const s = R.state('ray');
+  assert(s.charges === 2 && s.parryBoostT === 3, '弹反翼膜没有积累并封顶两层');
+  assert(G.player.bossPaperShield > 0 && G.player.ink === 18, '翼膜纸甲或弹反回墨未生效');
+  cast(); assert(s.charges === 0 && R.fx.lines.some(l => l.color === C.byId.ray.color), '下一主动未消耗翼膜释放翼刃');
+  assert(a.bossSetMarks.ray > 0 && a.slowT >= 2 && b.hp < b.maxhp, '翼刃易伤、减速或背鳍回斩缺失');
+});
+
+test('透明胶翼：单体 Boss 追加百分之四十且受三件易伤加成', () => {
+  wear(C.byId.ray); const boss = enemy(); boss.boss = true; const before = boss.hp;
+  G.chargeParry(); const c = cast(), wing = 15 * c.dmg * .65;
+  assert(Math.abs((before - boss.hp) - wing * 1.86) < .05, '单体 Boss 回斩倍率错误：实际 ' + (before - boss.hp) + '，预期 ' + (wing * 1.86));
+});
+
+test('优化保底：满层墨壳无需受击即可由主动释放', () => {
+  wear(C.byId.turtle); const a = enemy(); R.state('turtle').shell = 3; cast();
+  assert(R.state('turtle').shell === 2 && a.bossSetMarks.turtle > 0, '满壳主动未消耗墨壳释放壳震');
+  assert(G.player.bossStaggerImmuneT > 0, '主动壳震未保留三件抗打断');
+});
+
+test('优化保底：捕笼追踪延迟期间移动的原目标', () => {
+  wear(C.byId.flower); const a = enemy(); casts(5); const before = a.hp;
+  a.x = 250; a.y = 160; R.updateFx(1.3);
+  assert(a.hp < before && a.bossSetMarks.flower > 0, '目标移动后捕笼仍在原位空爆');
+});
+
+test('优化保底：钉角急转只损失一层而非清空冲势', () => {
+  wear(C.byId.rhino); const s = R.state('rhino');
+  for (let i = 0; i < 3; i++) { const x = G.player.x; G.player.x += 110; R.hooks.rhino.update(.2, x, G.player.y); }
+  assert(s.charge === 3, '直线冲势未积满'); const y = G.player.y; G.player.y += 10; R.hooks.rhino.update(.1, G.player.x, y);
+  assert(s.charge === 2 && s.travel > 0, '明显转向仍清空全部冲势');
+});
+
+test('优化保底：盲根收束能命中不在历史路径上的附近目标', () => {
+  wear(C.byId.blind); const a = enemy(400, 120); G.player.diving = true; const s = R.state('blind');
+  for (let i = 0; i < 4; i++) { const x = G.player.x; G.player.x += 35; R.hooks.blind.update(.1, x, G.player.y); }
+  G.player.diving = false; R.hooks.blind.onDiveExit(); R.updateFx(2);
+  assert(a.hp < a.maxhp && a.bossSetMarks.blind > 0, '追踪收束未命中路径外目标');
+});
+
+test('优化保底：盲根收束对单体 Boss 追加百分之五十且不吃空折射', () => {
+  wear(C.byId.blind); const boss = enemy(400, 120); boss.boss = true; G.player.diving = true;
+  for (let i = 0; i < 4; i++) { const x = G.player.x; G.player.x += 35; R.hooks.blind.update(.1, x, G.player.y); }
+  G.player.diving = false; const before = boss.hp, base = R.baseForSkill('__boss_set_fallback');
+  const direct = R.setDamage('blind', base * .4), echo = R.setDamage('blind', base * .2);
+  R.hooks.blind.onDiveExit(); R.updateFx(2);
+  assert(Math.abs((before - boss.hp) - (direct + echo * 1.15)) < .05, '盲根单体 Boss 收束或追加倍率错误');
 });
 
 console.log(failed ? 'BOSS_MECHANICS_B_FAILURES: ' + failed : 'BOSS_MECHANICS_B_OK (' + passed + '/' + passed + ')'); process.exit(failed ? 1 : 0);

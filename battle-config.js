@@ -3,16 +3,21 @@
    时间单位：秒；距离单位：像素；速度单位：像素/秒
    ============================================================ */
 // 所有 Boss 的额外血量倍率：1 = 原难度，1.2 = 增加 20%，0.8 = 减少 20%
-const BOSS_HP_MUL = 3;
+const BOSS_HP_MUL = 2.5;
 
 const BATTLE_CONFIG = {
   player: {
     radius: 12,             // 角色碰撞半径
     hp: 100,                // 初始生命
-    baseDamageMul: 1.15,    // 裸装基础伤害倍率；装备攻击在此基础上另算
+    baseDamageMul: 1.30,    // 裸装基础伤害倍率；装备攻击在此基础上另算
     speed: 168,             // 基础移动速度
     maxInk: 100,            // 墨水上限
     hitInvuln: 0.65         // 每次实际受击后的无敌时间，防止被围时同帧连续扣血
+  },
+
+  progression: {
+    earlyXpStages: 5,       // 前 5 页普通怪击杀经验加成；Boss 补级不受影响
+    earlyXpMul: 1.15        // 第 6 页起恢复基础经验曲线
   },
 
   feedback: {

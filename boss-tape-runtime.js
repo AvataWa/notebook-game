@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const AI = globalThis.BossAI || (typeof require !== 'undefined' ? require('./boss-ai-runtime.js') : null);
-  const { clamp, distance, angleTo, turnToward, coneContains } = AI;
+  const { clamp, distance, angleTo, turnToward, coneContains, sweptConeContains } = AI;
   const TAU = Math.PI * 2, TAPE = '#9b8257';
   const RULE = Object.freeze({
     stompRange: 180, swipeRange: 255, swipeArc: 1.9,
@@ -66,10 +66,11 @@
     controller.interrupt(e, 'recover', 1.0, CTX);
     return true;
   }
-  function resolveStomp(e) {
+  function resolveStomp(e, progress) {
     if (e.attackResolved) return;
     e.attackResolved = true;
-    if (distance(e, player) < RULE.stompRange + player.r) {
+    const radius = RULE.stompRange * Math.min(1, 0.25 + progress * 1.1);
+    if (distance(e, player) < radius) {
       if (player.absorbT > 0) unparryableFeedback(player.x, player.y);
       hurtPlayer(Math.round(e.dmg * 1.05), 'enemy', e);
     }
@@ -80,12 +81,12 @@
       sparks.push({ x: e.x + Math.cos(a) * RULE.stompRange * 0.65, y: e.y + Math.sin(a) * RULE.stompRange * 0.65, t: 0.36, color: i % 4 === 0 ? WARN_YELLOW : DARK });
     }
   }
-  function resolveSwipe(e) {
+  function resolveSwipe(e, progress) {
     if (e.actionHit) return;
-    const a = e.faceA || 0;
-    if (typeof DiveCounterRuntime !== 'undefined' && coneContains(e, a, RULE.swipeRange, RULE.swipeArc, player, DiveCounterRuntime.radius())) DiveCounterRuntime.trigger();
-    if (player.absorbT > 0 && coneContains(e, a, RULE.swipeRange, RULE.swipeArc, player, player.absorbRadius) && parry(e, RULE.swipeRange)) return;
-    if (coneContains(e, a, RULE.swipeRange, RULE.swipeArc, player, player.r)) {
+    const a = e.faceA || 0, sweep = Math.max(0.15, progress * RULE.swipeArc);
+    if (typeof DiveCounterRuntime !== 'undefined' && sweptConeContains(e, a, RULE.swipeRange, RULE.swipeArc, sweep, player, DiveCounterRuntime.radius())) DiveCounterRuntime.trigger();
+    if (player.absorbT > 0 && sweptConeContains(e, a, RULE.swipeRange, RULE.swipeArc, sweep, player, player.absorbRadius) && parry(e, RULE.swipeRange)) return;
+    if (sweptConeContains(e, a, RULE.swipeRange, RULE.swipeArc, sweep, player)) {
       e.actionHit = true; hurtPlayer(Math.round(e.dmg * 0.9), 'enemy', e);
     }
   }
@@ -108,7 +109,7 @@
     e.attackResolved = true;
     const p = { x: e.targetX, y: e.targetY };
     addHostileInk(p.x, p.y, 1, RULE.snareRadius, e.id);
-    if (distance(p, player) < RULE.snareRadius + player.r) {
+    if (distance(p, player) < RULE.snareRadius) {
       if (player.absorbT > 0) unparryableFeedback(player.x, player.y);
       hurtPlayer(Math.round(e.dmg * 0.75), 'enemy', e);
     }
@@ -163,8 +164,8 @@
       },
       active(e, ctx, dt, move) {
         const progress = clamp(1 - e.huntT / e.activeDuration, 0, 1);
-        if (move.id === 'stomp' && progress > 0.38) resolveStomp(e);
-        else if (move.id === 'swipe') resolveSwipe(e);
+        if (move.id === 'stomp' && progress > 0.38) resolveStomp(e, progress);
+        else if (move.id === 'swipe') resolveSwipe(e, progress);
         else if (move.id === 'shove') {
           const nx = clampW(e.x + e.lockDx * 620 * dt, e.r), ny = clampH(e.y + e.lockDy * 620 * dt, e.r);
           if (Math.abs(nx - e.x) < 0.001 && Math.abs(ny - e.y) < 0.001) e.huntT = 0;
@@ -230,12 +231,13 @@
   function onDamage() { /* 涂改巨灵没有乱线魔王的尖角与尾棘部位。 */ }
 
   function drawSector(e, range, arc, active) {
-    const a = e.faceA || 0, a0 = a - arc / 2, a1 = a + arc / 2;
+    const a = e.faceA || 0, a0 = a - arc / 2;
+    const sweep = active ? Math.max(0.15, (1 - e.huntT / e.activeDuration) * arc) : arc;
+    const a1 = a0 + sweep;
     ctx.save(); ctx.globalAlpha = active ? 0.14 : 0.24; ctx.fillStyle = active ? RED : ENEMY_AIM;
     if (active) { ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.arc(e.x, e.y, range, a0, a1); ctx.closePath(); ctx.fill(); }
     ctx.globalAlpha = active ? 0.9 : 0.4;
     for (const edge of [a0, a1]) jline(e.x, e.y, e.x + Math.cos(edge) * range, e.y + Math.sin(edge) * range, active ? RED : ENEMY_AIM, active ? 3 : 1.6);
-    const sweep = active ? Math.max(0.15, (1 - e.huntT / e.activeDuration) * arc) : arc;
     for (let band = 0; band < (active ? 3 : 1); band++) {
       const rr = range * (active ? 0.65 + band * 0.15 : 1);
       for (let i = 0; i < 14; i++) {
@@ -340,8 +342,18 @@
       jline(e.x, e.y, tip.x, tip.y, RED, 7);
     }
   }
-  function drawHUD(e, bx, by, bw) {
+  function drawHUD(e, bx, by, bw, desktop = false) {
     if (!e.huntBoss || e.bossAI !== 'tape') return;
+    if (desktop) {
+      ctx.textAlign = 'left'; ctx.font = 'bold 12px ' + FONT; ctx.fillStyle = e.tapeStock > 0 ? DARK : GRAY;
+      ctx.fillText((e.attack === 'reload' ? '换带中' : '涂改带 ' + e.tapeStock + '/' + e.tapeMax) + ' · 射击与封路消耗', bx, by + 34);
+      for (let i = 0; i < e.tapeMax; i++) {
+        const x = bx + bw - e.tapeMax * 28 + i * 28;
+        jrect(x, by + 24, 20, 12, i < e.tapeStock ? TAPE : GRAY, 1.5);
+        if (i < e.tapeStock) jline(x + 4, by + 27, x + 16, by + 33, TAPE, 1.6);
+      }
+      return;
+    }
     ctx.textAlign = 'left'; ctx.font = 'bold 9px ' + FONT; ctx.fillStyle = e.tapeStock > 0 ? DARK : GRAY;
     ctx.fillText(e.attack === 'reload' ? '换带中' : '涂改带 ' + e.tapeStock + '/' + e.tapeMax, bx, by + 26);
     for (let i = 0; i < e.tapeMax; i++) {
