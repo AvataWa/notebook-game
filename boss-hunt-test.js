@@ -137,6 +137,21 @@ test('爪击可弹反，玩家不受伤且 Boss 进入收招', () => {
   assert(G.player.hp === hp && e.huntMode === 'recover', '爪击弹反未生效');
   assert(e.hornHp < oldHorn && G.floats.some(f => f.txt === '弹反！'), '弹反未积累部位破坏或缺少反馈');
 });
+test('断角后同一招式连续六十帧也只弹反一次，下一招可重新弹反', () => {
+  const e = freshBoss(); e.hornBroken = true; e.hornHp = 0;
+  const beforeHp = e.hp;
+  G.player.x = 65; G.player.y = 0; G.castAbsorb();
+  H.startAttack(e, 'claw'); e.huntMode = 'active'; e.huntT = 0.2; H.update(e, 0.001);
+  assert(Number.isFinite(e.hp), '首次弹反产生了非法 Boss 生命：' + JSON.stringify({ beforeHp, afterHp: e.hp, dmg: e.dmg, dmgMul: G.player.dmgMul, eqAtk: G.player.eqAtk }));
+  const hp = e.hp, charge = G.player.special, playerHp = G.player.hp;
+  const parryFloat = G.floats.find(f => f.mergeKey === 'parry:' + G.player.absorbParryId);
+  assert(e.attackParried && e.actionHit && parryFloat && parryFloat.count === 1, '断角后的首次弹反未正确锁定招式');
+  for (let i = 0; i < 60; i++) H.update(e, 0.001);
+  assert(e.hp === hp && G.player.special === charge && G.player.hp === playerHp, '同一招式仍逐帧重复扣血、充能或伤害玩家：' + JSON.stringify({ hp, afterHp: e.hp, charge, afterCharge: G.player.special, playerHp, afterPlayerHp: G.player.hp, mode: e.huntMode, actionHit: e.actionHit }));
+  assert(parryFloat.count === 1, '同一招式连续生成了多次弹反反馈');
+  H.startAttack(e, 'claw');
+  assert(e.attackParried === false && e.actionHit === false, '下一招式没有重置弹反状态');
+});
 test('尾砸使用与预警一致的后方长条判定', () => {
   let e = freshBoss(); G.player.x = -300; G.player.y = 0; H.startAttack(e, 'tailSlam');
   let hp = G.player.hp; forceActive(e, 'tailSlam'); H.update(e, 0.01);

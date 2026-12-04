@@ -58,7 +58,7 @@
       if (!move) return false;
       const ai = ensure(e), opts = options || {};
       e.attack = id;
-      e.actionHit = false; e.attackResolved = false; e.pounceHeight = 0;
+      e.actionHit = false; e.attackResolved = false; e.attackParried = false; e.pounceHeight = 0;
       if (!opts.chained) {
         ai.combo = typeof move.combo === 'function' ? move.combo(e, ctx).slice() : (move.combo || []).slice();
         ai.comboRoot = id;
@@ -185,7 +185,7 @@
         if (e.huntT > move.lockTime) call('track', e, ctx, dt, move);
         if (e.huntT <= 0) {
           call('lock', e, ctx, move);
-          e.actionHit = false; e.attackResolved = false;
+          e.actionHit = false; e.attackResolved = false; e.attackParried = false;
           state(e, 'active', e.activeDuration);
           call('beginActive', e, ctx, move);
         }

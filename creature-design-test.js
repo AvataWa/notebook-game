@@ -3,10 +3,10 @@ const assert = require('assert');
 const PL = require('./procedural-locomotion.js');
 const { DEFS } = require('./creature-designs.js');
 const { PROFILES, createBioRig, updateBio } = require('./creature-bio-rig.js');
-assert.strictEqual(DEFS.length, 29, '总览应包含玩家与全部 28 个敌人');
+assert.strictEqual(DEFS.length, 44, '总览应包含现有角色、10 个新怪与 5 个新 Boss 外观');
 assert.strictEqual(new Set(DEFS.map(d => d.id)).size, DEFS.length, '角色 ID 不能重复');
 assert.deepStrictEqual(DEFS.reduce((n, d) => (n[d.group]++, n), { player: 0, normal: 0, elite: 0, boss: 0 }),
-  { player: 1, normal: 13, elite: 5, boss: 10 }, '角色分组数量错误');
+  { player: 1, normal: 21, elite: 7, boss: 15 }, '角色分组数量错误');
 
 // 总览蜘蛛必须直接使用原型的每一条骨骼参数。
 const spiderDef = DEFS.find(d => d.id === 'spider');
@@ -41,4 +41,4 @@ for (const d of DEFS) {
   }
   if (rig) assert(stepStarts > 0, d.name + '：独立步态没有实际产生迈步');
 }
-console.log('CREATURE_BIO_TEST_OK：29 个独立运动配置、实际迈步、蜘蛛原型一致性、玩家长支撑、IK 快速检查通过');
+console.log('CREATURE_BIO_TEST_OK：44 个独立运动配置、实际迈步、蜘蛛原型一致性、玩家长支撑、IK 快速检查通过');

@@ -37,9 +37,9 @@ function freshBoss(stage) {
 function beginActive(e) { e.huntT = 0; S.update(e, 0.001); }
 function activeAt(e, progress) { e.huntT = Math.max(0.001, e.activeDuration * (1 - progress)); S.update(e, 0.001); }
 
-test('20 只 Boss 均可生成，编号 11—20 的页码、六足外形和标准控制器完整', () => {
+test('前 20 只 Boss 均可生成，编号 11—20 的页码、六足外形和标准控制器完整', () => {
   const kinds = ['feral', 'turtle', 'flower', 'rhino', 'tree', 'blind', 'feather', 'totem', 'mantis', 'mother'];
-  assert(G.BOSS_DEFS.length === 20, 'Boss 总数不是 20');
+  assert(G.BOSS_DEFS.length === 21, '加入透明胶鳐后 Boss 总数不是 21');
   for (let stage = 1; stage <= 20; stage++) {
     const e = freshBoss(stage);
     assert(e.boss && e.stage === stage && e.hp > 0, '阶段 ' + stage + ' 生成失败');

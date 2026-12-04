@@ -75,6 +75,17 @@ test('普通近战可以弹反并进入收招', () => {
   assert(G.player.hp === hp && e.huntMode === 'recover', '近战弹反未生效');
   assert(G.floats.some(f => f.txt === '弹反！'), '缺少弹反反馈');
 });
+test('多线招式单次吸墨只结算一轮弹反与派生效果', () => {
+  const e = freshBoss(19); G.player.x = 180; G.player.y = 0; G.castAbsorb();
+  S.startAttack(e, 'mantisX'); e.huntMode = 'active'; e.huntT = e.activeDuration * 0.5;
+  S.update(e, 0.001);
+  const hp = e.hp, charge = G.player.special, playerHp = G.player.hp;
+  const parryFloat = G.floats.find(f => f.mergeKey === 'parry:' + G.player.absorbParryId);
+  assert(e.attackParried && parryFloat && parryFloat.count === 1, '多线招式没有只弹反一次');
+  for (let i = 0; i < 60; i++) S.update(e, 0.001);
+  assert(e.hp === hp && G.player.special === charge && G.player.hp === playerHp, '同一多线招式重复扣血、充能或伤害玩家');
+  assert(parryFloat.count === 1 && e.resolvedLines.size === 1, '弹反后仍继续遍历结算其他线段');
+});
 test('不可弹反震地击碎吸墨并造成真实伤害', () => {
   const e = freshBoss(3); G.player.x = 70; G.castAbsorb(); const hp = G.player.hp;
   S.startAttack(e, 'judgeSlam'); e.huntMode = 'active'; e.huntT = e.activeDuration * 0.2; S.update(e, 0.001);

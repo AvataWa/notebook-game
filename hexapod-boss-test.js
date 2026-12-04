@@ -34,7 +34,7 @@ function freshBoss() {
 function beginActive(e) { e.huntT = 0; S.update(e, 0.001); }
 
 test('扩展 Boss 定义与挑战编号 11 对应荒原六足狸', () => {
-  assert(G.BOSS_DEFS.length === 20 && G.BOSS_DEFS[10].page === 19, 'Boss 定义或展示页码错误');
+  assert(G.BOSS_DEFS.length === 21 && G.BOSS_DEFS[10].page === 19, 'Boss 定义或展示页码错误');
   const e = freshBoss();
   assert(e.name === '荒原六足狸' && e.hexapod === 'feral' && e.bossAI === 'standard', 'Boss 控制器或外形标记未接入');
   assert(Object.keys(S.PROFILES[11].moves).length === 5, '不是五种独立招式');

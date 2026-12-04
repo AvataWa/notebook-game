@@ -254,11 +254,15 @@ test('Boss 死亡实际弹出金页，不能跳过或刷新，选后返回战斗
   assert(G.state === 'play', 'Boss 选卡后没有返回战斗');
 });
 
-test('终页 Boss 仍先给金页并保留最终战利品流程', () => {
+test('第 20 关正常接续，第 21 关仍先给金页再保留最终战利品流程', () => {
   fresh('cyclone'); Math.random = () => 0.99;
-  G.spawnBoss(20); const boss = G.enemies.find(e => e.boss && !e.dead);
+  G.spawnBoss(20); let boss = G.enemies.find(e => e.boss && !e.dead);
   G.killEnemy(boss);
-  assert(G.finalRewardsPending && G.state === 'levelup' && G.cards.every(c => c.bossReward), '终页奖励顺序错误');
+  assert(!G.finalRewardsPending && G.state === 'levelup' && G.cards.every(c => c.bossReward), '第 20 关仍提前触发终局或缺少金页');
+  G.levelupPickAfter = 0; G.applyOption(0);
+  G.spawnBoss(21); boss = G.enemies.find(e => e.boss && !e.dead);
+  G.killEnemy(boss);
+  assert(G.finalRewardsPending && G.state === 'levelup' && G.cards.every(c => c.bossReward), '第 21 关奖励顺序错误');
 });
 
 test('碎步的额外移速转化按逐次品质计算并兼容旧存档', () => {

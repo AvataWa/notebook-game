@@ -41,7 +41,7 @@ function supportCap() { return window.CharacterRuntime ? CharacterRuntime.suppor
 function activeLevelCap() { return window.CharacterRuntime ? CharacterRuntime.levelCap() : MAX_LVL; }
 // 浏览器统一读取 battle-config.js；兜底仅用于未加载配置脚本的旧无头测试
 const BATTLE = typeof BATTLE_CONFIG !== 'undefined' ? BATTLE_CONFIG : {
-  player: { radius: 12, hp: 100, speed: 168, maxInk: 100, hitInvuln: 0.65 },
+  player: { radius: 12, hp: 100, baseDamageMul: 1.15, speed: 168, maxInk: 100, hitInvuln: 0.65 },
   feedback: { squash: 0.22, knockback: 150, levelupDelay: 0.5 },
   melee: { total: 0.55, active: 0.2, triggerExtra: 32 },
   enemyAttack: { earlyMin: 2.5, earlyMax: 3, lateMin: 1.5, lateMax: 2, maxStage: 10,
@@ -515,6 +515,9 @@ const INK_COUNT = INK_GW * INK_GH;
 const inkOwner = new Uint8Array(INK_COUNT);       // 0 空白 / 1 己方 / 2 敌方
 const inkAmount = new Uint8Array(INK_COUNT);      // 仅表示是否存在：0 无 / 1 有，不再积累浓度
 const inkPulse = new Uint8Array(INK_COUNT);       // 仅技能墨团产生伤害，移动与弹道路径不脉冲
+// 限时灰墨用写入序号识别归属，到期时不会擦掉之后覆盖上去的新墨迹。
+const inkStamp = new Uint32Array(INK_COUNT);
+let inkWriteSerial = 0, temporaryInkPatches = [];
 let inkPaintedCount = 0, inkFriendlyColor = INK, inkFriendlyRgb = [26, 43, 143];
 const inkHostileRgb = [154, 136, 114];
 function makeInkLayer() {
@@ -576,7 +579,8 @@ function syncInkPixel(i) {
   }
 }
 function resetInkField() {
-  inkOwner.fill(0); inkAmount.fill(0); inkPulse.fill(0); inkPaintedCount = 0;
+  inkOwner.fill(0); inkAmount.fill(0); inkPulse.fill(0); inkStamp.fill(0); inkPaintedCount = 0;
+  inkWriteSerial = 0; temporaryInkPatches = [];
   updateInkStains.dotT = 0; updateInkStains.poolT = 0;
   if (friendlyInkLayer.image) friendlyInkLayer.image.data.fill(0);
   if (hostileInkLayer.image) hostileInkLayer.image.data.fill(0);
@@ -659,6 +663,8 @@ function inkGridBounds(x1, y1, x2, y2, r) {
 }
 function paintInkSegment(x1, y1, x2, y2, r, amount, col, hostile, trail, sourceId, pathCharge = false, contains = null) {
   if (amount <= 0 || r <= 0) return 0;
+  inkWriteSerial = (inkWriteSerial + 1) >>> 0;
+  if (!inkWriteSerial) { inkStamp.fill(0); inkWriteSerial = 1; }
   const b = inkGridBounds(x1, y1, x2, y2, r), dx = x2 - x1, dy = y2 - y1;
   const len2 = dx * dx + dy * dy, r2 = r * r, nextOwner = hostile ? 2 : 1;
   let cells = 0, fresh = 0, covered = 0;
@@ -687,7 +693,7 @@ function paintInkSegment(x1, y1, x2, y2, r, amount, col, hostile, trail, sourceI
       if (previous === 0) { inkPaintedCount++; fresh++; }
       else if (previous !== nextOwner) covered++;
       // 不累计浓度：后画的无条件覆盖先画的；敌方墨迹不会因断线或来源死亡易主。
-      inkOwner[i] = nextOwner; inkAmount[i] = 1; inkPulse[i] = trail ? 0 : 1;
+      inkOwner[i] = nextOwner; inkAmount[i] = 1; inkPulse[i] = trail ? 0 : 1; inkStamp[i] = inkWriteSerial;
       syncInkPixel(i);
     }
   }
@@ -949,11 +955,11 @@ function skillCalc(a) {
 function toast(txt) { toasts.push({ txt, t: 2.8 }); if (toasts.length > 3) toasts.shift(); }
 
 /* ---------- 敌人（基础生命/攻击在 enemy-config.js 中配置） ---------- */
-/* ---------- 关卡定义：20 页作业本，每页十波 ---------- */
+/* ---------- 关卡定义：21 页作业本，每页十波 ---------- */
 const STAGE_NAMES = ['横线练习本', '数学方格本', '田字格本', '英语本', '米字格本', '作文本', '五线谱本', '点阵本', '坐标纸', '草稿纸',
-  '纸缝荒原', '墨壳山脊', '缚根花圃', '钉角车道', '百荚温室', '盲根沼泽', '折光羽林', '百眼石阵', '断线刀谱', '混生终页'];
+  '纸缝荒原', '墨壳山脊', '缚根花圃', '钉角车道', '百荚温室', '盲根沼泽', '折光羽林', '百眼石阵', '断线刀谱', '混生终页', '胶带浮洲'];
 const STAGE_PAPER = ['#f5f1e6', '#eaf2e6', '#f7efdc', '#ecf1f8', '#f6eeda', '#fdf4e8', '#f0eee8', '#efeff4', '#eaf2f6', '#eee2cc',
-  '#f2e9d8', '#e7ecdf', '#edf2df', '#f2e5d9', '#e9edda', '#e1eeea', '#e4f0f5', '#eee7f3', '#e6edef', '#f1e3eb'];
+  '#f2e9d8', '#e7ecdf', '#edf2df', '#f2e5d9', '#e9edda', '#e1eeea', '#e4f0f5', '#eee7f3', '#e6edef', '#f1e3eb', '#e9f1ed'];
 const BOSS_DEFS = [
   { name: '乱线魔王',       arch: 'charger', hp: 4200,  r: 51, dmg: 30, sp: 64 },
   { name: '涂改巨灵',       arch: 'blob',    hp: 6400,  r: 40, dmg: 32, sp: 36 },
@@ -975,17 +981,24 @@ const BOSS_DEFS = [
   { name: '折光羽蛇',       arch: 'caster',  hp: 147500, r: 57, dmg: 164, sp: 62, page: 25, hexapod: 'feather' },
   { name: '百眼图腾兽',     arch: 'caster',  hp: 164100, r: 70, dmg: 172, sp: 28, page: 26, hexapod: 'totem' },
   { name: '断线螳王',       arch: 'charger', hp: 182700, r: 63, dmg: 181, sp: 82, page: 27, hexapod: 'mantis' },
-  { name: '终页·混生母体',  arch: 'blob',    hp: 213500, r: 82, dmg: 190, sp: 58, page: 28, hexapod: 'mother' }
+  { name: '终页·混生母体',  arch: 'blob',    hp: 213500, r: 82, dmg: 190, sp: 58, page: 28, hexapod: 'mother' },
+  { name: '透明胶鳐',       arch: 'charger', hp: 235000, r: 64, dmg: 196, sp: 68, page: 29, creatureId: 'bossTapeRay' }
 ];
-function curSt() { return Math.min(20, Math.ceil(player.level / 10)); }
+function curSt() { return Math.min(BOSS_DEFS.length, Math.ceil(player.level / 10)); }
+function enemyStageBalance(stage) {
+  const bands = ENEMY_GROWTH.stageBands || [];
+  return bands.find(b => stage >= b.min && stage <= b.max) ||
+    { hp: 1, dmg: 1, bossHp: 1, bossDmg: 1 };
+}
 function scaledEnemyStats(d0) {
   const g = ENEMY_GROWTH, minutes = gameTime / 60, stage = curSt(), wave = Math.max(1, player.level);
+  const band = enemyStageBalance(stage);
   return {
-    hp: d0.hp * g.hpBase
+    hp: d0.hp * g.hpBase * band.hp
       * (1 + minutes * g.hpPerMinute)
       * (1 + (stage - 1) * g.hpPerStage)
       * (1 + (wave - 1) * g.hpPerWave),
-    dmg: Math.round(d0.dmg
+    dmg: Math.round(d0.dmg * band.dmg
       * (1 + minutes * g.dmgPerMinute)
       * (1 + (stage - 1) * g.dmgPerStage)
       * (1 + (wave - 1) * g.dmgPerWave))
@@ -1190,11 +1203,13 @@ function spawnBoss(st) {
   // Boss 登场直接撤走所有小怪与敌方弹幕，不触发击杀、经验或掉落结算。
   enemies = enemies.filter(e => e.boss && !e.dead);
   ebullets = []; hazards = [];
-  const def = BOSS_DEFS[st - 1];
+  const def = BOSS_DEFS[st - 1], band = enemyStageBalance(st);
   const a = Math.random() * Math.PI * 2;
   const e = {
-    id: nextId++, type: 'boss', boss: true, arch: def.arch, stage: st, hexapod: def.hexapod || null,
-    name: def.name, r: def.r, hp: def.hp * 1.1 * (typeof BOSS_HP_MUL !== 'undefined' ? BOSS_HP_MUL : 1), sp: def.sp, dmg: def.dmg, xp: 20 + st * 6,
+    id: nextId++, type: def.creatureId || 'boss', boss: true, arch: def.arch, stage: st, hexapod: def.hexapod || null,
+    name: def.name, r: def.r,
+    hp: def.hp * 1.1 * (typeof BOSS_HP_MUL !== 'undefined' ? BOSS_HP_MUL : 1) * band.bossHp,
+    sp: def.sp, dmg: Math.round(def.dmg * band.bossDmg + 1e-6), xp: 20 + st * 6,
     x: clampW(player.x + Math.cos(a) * 400, def.r + 20), y: clampH(player.y + Math.sin(a) * 400, def.r + 20),
     walk: 0, hitCd: 0, flash: 0, squash: 0, dotT: 0, dotDps: 0,
     vx: 0, vy: 0, kbx: 0, kby: 0,
@@ -1367,7 +1382,7 @@ function killEnemy(e) {
     // 局内不再投放装备；Boss 仅由套装系统投放永久制作材料。
     if (!bossTest && typeof BossSetRuntime !== 'undefined') BossSetRuntime.spawnBossRewards(e);
     if (bossTest) { crumpleT = 0.8; state = 'win'; }
-    else if (e.stage >= 20) { finalRewardsPending = true; toast('终页完成 · 拾取地面战利品后完成本局'); }
+    else if (e.stage >= BOSS_DEFS.length) { finalRewardsPending = true; toast('新篇章完成 · 拾取地面战利品后完成本局'); }
     else toast(e.name + ' 被涂掉了！第 ' + e.stage + ' 页通过！');
     return;
   }
@@ -2381,6 +2396,31 @@ function addInkStain(x, y, amount, r, col, hostile, trail, prevTrail, sourceId, 
 function addHostileInk(x, y, amount, r, sourceId) {
   return addInkStain(x, y, amount, r, HOSTILE_INK, true, false, null, sourceId || 0);
 }
+function addTemporaryHostileInk(x, y, duration, r, sourceId) {
+  const result = addHostileInk(x, y, 1, r, sourceId), stamp = inkWriteSerial;
+  const bounds = inkGridBounds(x, y, x, y, r), cells = [];
+  for (let gy = bounds.y0; gy <= bounds.y1; gy++) for (let gx = bounds.x0; gx <= bounds.x1; gx++) {
+    const i = gy * INK_GW + gx;
+    if (inkOwner[i] === 2 && inkStamp[i] === stamp) cells.push(i);
+  }
+  temporaryInkPatches.push({ cells, stamp, bounds, t: duration });
+  return result;
+}
+function updateTemporaryInkPatches(dt) {
+  for (let p = temporaryInkPatches.length - 1; p >= 0; p--) {
+    const patch = temporaryInkPatches[p]; patch.t -= dt;
+    if (patch.t > 0) continue;
+    for (const i of patch.cells) {
+      if (inkOwner[i] !== 2 || inkStamp[i] !== patch.stamp) continue;
+      inkOwner[i] = 0; inkAmount[i] = 0; inkPulse[i] = 0; inkPaintedCount = Math.max(0, inkPaintedCount - 1);
+      syncInkPixel(i);
+    }
+    const b = patch.bounds;
+    putInkRegion(friendlyInkLayer, b.x0, b.y0, b.x1, b.y1);
+    putInkRegion(hostileInkLayer, b.x0, b.y0, b.x1, b.y1);
+    temporaryInkPatches.splice(p, 1);
+  }
+}
 // 攻击路径提供领地与潜墨空间，不直接返还墨水
 function addAttackPath(x, y, col, hostile, prevTrail, sourceId) {
   return addInkStain(x, y, hostile ? 0.8 : 0.55, hostile ? 11 : 9,
@@ -2962,6 +3002,7 @@ canvas.addEventListener('pointercancel', endPointer);
 function update(dt) {
   if (finalRewardsPending && !drops.some(dr => dr.bossSet)) { finalRewardsPending = false; crumpleT = 0.8; state = 'win'; return; }
   gameTime += dt;
+  updateTemporaryInkPatches(dt);
   regenInkResourceBudgets(dt);
   crumpleT = Math.max(0, crumpleT - dt);
   player.noInkT = Math.max(0, player.noInkT - dt);
@@ -3376,6 +3417,8 @@ function update(dt) {
     if (eb.life > 0 && player.absorbT > 0 && playerDist < player.absorbRadius && reflectEnemyBullet(eb)) continue;
     if (eb.life > 0 && playerDist < 16) {
       eb.life = 0;
+      // 胶泡只有真正命中玩家才留下限时灰墨；被弹反或撞上地形都不留。
+      if (eb.hitInk) addTemporaryHostileInk(eb.x, eb.y, eb.hitInk.duration, eb.hitInk.radius, eb.sourceId);
       hurtPlayer(eb.dmg, 'bullet', enemies.find(e => e.id === eb.sourceId));
       if (state === 'over') return;
     }

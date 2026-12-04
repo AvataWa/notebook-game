@@ -56,9 +56,8 @@ test('不同装备保留与替换都入账，0/499ms 拒绝且 500ms 解锁', ()
 });
 
 test('本局换装共用部位等级，局外装备下局统一 Lv.1 且重铸保留配置', () => {
-  fresh(); M.recordEquipment({ item: 'glove', rarity: 0 }); M.settleRun(false); M.continueSettlement();
-  M.toggleSettlement(M.settlement.found[0].uid); M.finishSettlement();
-  assert(M.setInherited('glove', 0), '继承设置失败');
+  fresh(); M.addInventory({ key: 'glove', rarity: 0 });
+  assert(M.setInherited('glove', 0), '局外既有装备设置失败');
   M.beginRun(false);
   assert(G.player.equip.hands.key === 'glove', '下局没有穿上继承装备');
   assert(G.player.equipGrowth.hands.level === 1 && G.player.equipGrowth.hands.xp === 0, '局外装备没有统一从 Lv.1 开始');
@@ -74,14 +73,13 @@ test('本局换装共用部位等级，局外装备下局统一 Lv.1 且重铸�
   assert(G.player.equip.hands.key === next && G.player.equipGrowth.hands.level === 1 && G.player.equipGrowth.hands.xp === 0, '重铸后的装备配置或 Lv.1 规则错误');
 });
 
-test('失败结算不保留部位经验，未装订不碎纸且装订不重复经验', () => {
+test('失败结算不保留部位经验，回顾后直接完成且不入库不碎纸', () => {
   fresh(); M.recordEquipment({ item: 'glove', rarity: 1 }); M.settleRun(false);
   assert(M.settlement.growth.hands.level === 1 && M.settlement.growth.hands.xp === 0, '结算回顾没有保留本局成长');
   assert(M.data.equipment.hands.level === 0 && M.data.equipment.hands.xp === 0 && M.data.paper === 0, '失败结算保留了经验或错误碎纸');
-  M.continueSettlement(); M.toggleSettlement(M.settlement.found[0].uid);
   const before = JSON.stringify(M.data.equipment);
-  M.finishSettlement();
-  assert(JSON.stringify(M.data.equipment) === before && M.data.inventory.length === 1 && M.data.paper === 0, '装订重复发放经验或碎纸');
+  assert(M.continueSettlement() && G.state === 'metaHome' && !M.settlement, '回顾后没有直接完成结算');
+  assert(JSON.stringify(M.data.equipment) === before && M.data.inventory.length === 0 && M.data.paper === 0, '直接结算错误入库、发放经验或碎纸');
 });
 
 test('本局满级史诗溢出折算 25 碎纸，结算后局外成长归零', () => {

@@ -150,6 +150,63 @@
       case 'forkpen':
         pencil(ctx, d, false); line(ctx, -w * 0.45, -h * 0.75, -w * 0.7, -h * 1.05, c, 2.4); line(ctx, w * 0.45, -h * 0.75, w * 0.7, -h * 1.05, c, 2.4);
         circle(ctx, -w * 0.7, -h * 1.06, 1.6, a, 1.2); circle(ctx, w * 0.7, -h * 1.06, 1.6, a, 1.2); break;
+      case 'capguard':
+        // 盾在局部坐标的正前方，巨大盾沿让 120° 防守朝向无需读字也能辨认。
+        circle(ctx, 0, h * 0.12, w * 0.42, c, d.thick); eye(ctx, -w * 0.14, h * 0.05, 1.2, c); eye(ctx, w * 0.14, h * 0.05, 1.2, c);
+        poly(ctx, [[-w * 0.82, h * 0.18], [-w * 0.92, -h * 0.25], [-w * 0.62, -h * 0.6], [0, -h * 0.76], [w * 0.62, -h * 0.6], [w * 0.92, -h * 0.25], [w * 0.82, h * 0.18]], c, d.thick + 0.5);
+        line(ctx, -w * 0.72, -h * 0.28, w * 0.72, -h * 0.28, a, 2.4); line(ctx, 0, -h * 0.7, 0, h * 0.12, a, 1.6);
+        poly(ctx, [[-w * 0.42, -h * 0.48], [0, -h * 0.62], [w * 0.42, -h * 0.48]], a, 1.4, false); break;
+      case 'clipflea': {
+        const clip = [[-w * 0.18, -h * 0.53], [w * 0.3, -h * 0.48], [w * 0.48, -h * 0.22], [w * 0.4, h * 0.38], [w * 0.08, h * 0.53], [-w * 0.35, h * 0.35], [-w * 0.47, -h * 0.12], [-w * 0.3, -h * 0.35], [w * 0.05, -h * 0.3], [w * 0.2, -h * 0.12], [w * 0.13, h * 0.22], [-w * 0.08, h * 0.3], [-w * 0.24, h * 0.13], [-w * 0.18, -h * 0.08]];
+        poly(ctx, clip, c, d.thick + 0.3, false); line(ctx, -w * 0.4, h * 0.2, -w * 0.85, h * 0.48, a, 1.8); line(ctx, w * 0.38, h * 0.2, w * 0.82, h * 0.48, a, 1.8);
+        eye(ctx, -w * 0.09, -h * 0.42, 1.05, a); eye(ctx, w * 0.16, -h * 0.4, 1.05, a); break;
+      }
+      case 'bubblefloat':
+        circle(ctx, -w * 0.36, h * 0.12, w * 0.22, a, 1.5); circle(ctx, w * 0.37, -h * 0.16, w * 0.25, c, 1.6);
+        circle(ctx, 0, 0, w * 0.43, c, d.thick + 0.3); circle(ctx, -w * 0.1, -h * 0.12, w * 0.24, a, 1.1);
+        poly(ctx, [[-w * 0.27, -h * 0.2], [-w * 0.18, -h * 0.31], [-w * 0.05, -h * 0.34]], P.PAPER, 1.5, false);
+        eye(ctx, -w * 0.12, h * 0.04, 1.25, c); eye(ctx, w * 0.13, h * 0.04, 1.25, c); line(ctx, -w * 0.1, h * 0.2, w * 0.1, h * 0.2, a, 1.5); break;
+      case 'leakpen':
+        rect(ctx, -w * 0.42, -h * 0.22, w * 0.84, h * 0.68, c, d.thick); hatch(ctx, -w * 0.3, -h * 0.12, w * 0.6, h * 0.4, a, 4);
+        poly(ctx, [[0, -h * 0.72], [-w * 0.43, -h * 0.23], [0, -h * 0.08], [w * 0.43, -h * 0.23]], c, d.thick + 0.3);
+        line(ctx, 0, -h * 0.65, 0, -h * 0.31, a, 1.5); circle(ctx, 0, -h * 0.29, 1.5, a, 1.1);
+        eye(ctx, -w * 0.17, h * 0.04, 1.1, c); eye(ctx, w * 0.17, h * 0.04, 1.1, c);
+        line(ctx, w * 0.42, h * 0.24, w * 0.78, h * 0.43, a, 1.8); circle(ctx, w * 0.83, h * 0.54, 2.2, a, 1.4, true); break;
+      case 'pulppriest':
+        ctx.save(); ctx.globalAlpha = 0.34; circle(ctx, 0, 0, r * 0.96, a, 1.3); ctx.restore();
+        poly(ctx, [[-w * 0.28, -h * 0.24], [-w * 0.52, h * 0.44], [-w * 0.25, h * 0.38], [-w * 0.08, h * 0.49], [w * 0.12, h * 0.39], [w * 0.48, h * 0.45], [w * 0.27, -h * 0.24]], c, d.thick);
+        circle(ctx, 0, -h * 0.35, w * 0.29, c, d.thick); hatch(ctx, -w * 0.34, h * 0.02, w * 0.68, h * 0.28, a, 4);
+        eye(ctx, -w * 0.11, -h * 0.37, 1.25, a); eye(ctx, w * 0.11, -h * 0.37, 1.25, a);
+        line(ctx, -w * 0.13, h * 0.12, w * 0.13, h * 0.12, a, 2); line(ctx, 0, 0, 0, h * 0.24, a, 2); break;
+      case 'splitpaper':
+        poly(ctx, [[-w * 0.5, -h * 0.47], [-w * 0.08, -h * 0.42], [-w * 0.18, -h * 0.22], [-w * 0.04, -h * 0.03], [-w * 0.2, h * 0.17], [-w * 0.09, h * 0.46], [-w * 0.5, h * 0.39]], c, d.thick);
+        poly(ctx, [[w * 0.5, -h * 0.47], [w * 0.08, -h * 0.42], [w * 0.18, -h * 0.22], [w * 0.04, -h * 0.03], [w * 0.2, h * 0.17], [w * 0.09, h * 0.46], [w * 0.5, h * 0.39]], c, d.thick);
+        line(ctx, -w * 0.45, -h * 0.22, -w * 0.12, h * 0.25, a, 1.1); line(ctx, w * 0.45, -h * 0.22, w * 0.12, h * 0.25, a, 1.1);
+        eye(ctx, -w * 0.29, -h * 0.12, 1.4, c); eye(ctx, w * 0.29, -h * 0.12, 1.4, c);
+        line(ctx, -w * 0.38, h * 0.17, -w * 0.22, h * 0.2, c, 1.4); line(ctx, w * 0.22, h * 0.2, w * 0.38, h * 0.17, c, 1.4); break;
+      case 'rulersniper':
+        circle(ctx, 0, -h * 0.25, w * 0.38, c, d.thick); eye(ctx, 0, -h * 0.28, 2, a);
+        rect(ctx, -w * 1.05, -h * 0.04, w * 2.1, h * 0.25, c, d.thick + 0.3);
+        for (let i = 0; i < 8; i++) { const xx = -w * 0.9 + i * w * 0.25; line(ctx, xx, -h * 0.03, xx, h * (i % 2 ? 0.09 : 0.14), a, 1); }
+        rect(ctx, w * 0.2, -h * 0.28, w * 0.65, h * 0.16, c, 1.5); line(ctx, w * 1.03, h * 0.07, w * 1.55, h * 0.07, c, 2.4);
+        line(ctx, w * 1.5, h * 0.01, w * 1.65, h * 0.07, a, 1.5); line(ctx, w * 1.5, h * 0.13, w * 1.65, h * 0.07, a, 1.5); break;
+      case 'crevicehunter':
+        poly(ctx, [[w * 0.22, -h * 0.25], [w * 0.75, -h * 0.43], [w * 1.28, -h * 0.13], [w * 1.02, h * 0.03], [w * 1.3, h * 0.35], [w * 0.68, h * 0.28], [w * 0.2, h * 0.16]], a, 1.8);
+        poly(ctx, [[-w * 0.52, -h * 0.15], [-w * 0.28, -h * 0.45], [w * 0.3, -h * 0.36], [w * 0.48, 0], [w * 0.25, h * 0.36], [-w * 0.3, h * 0.42], [-w * 0.55, h * 0.12]], c, d.thick + 0.3);
+        hatch(ctx, -w * 0.25, -h * 0.22, w * 0.5, h * 0.42, a, 3.5); eye(ctx, -w * 0.35, -h * 0.1, 1.2, c); eye(ctx, -w * 0.15, -h * 0.18, 1.2, c);
+        poly(ctx, [[-w * 0.52, h * 0.02], [-w * 0.82, -h * 0.14], [-w * 0.7, h * 0.13]], c, 1.6, false); break;
+      case 'elitestapler':
+        poly(ctx, [[-w * 0.5, -h * 0.44], [w * 0.52, -h * 0.28], [w * 0.65, -h * 0.05], [-w * 0.48, -h * 0.13]], c, d.thick + 0.6);
+        poly(ctx, [[-w * 0.48, h * 0.12], [w * 0.61, h * 0.07], [w * 0.68, h * 0.34], [-w * 0.46, h * 0.4]], c, d.thick + 0.4);
+        circle(ctx, -w * 0.38, 0, w * 0.13, a, 2.3); circle(ctx, -w * 0.38, 0, w * 0.05, c, 1.5, true);
+        line(ctx, w * 0.45, -h * 0.02, w * 0.58, h * 0.05, a, 2); line(ctx, w * 0.25, -h * 0.05, w * 0.37, h * 0.04, a, 2);
+        eye(ctx, w * 0.14, -h * 0.28, 1.8, c); hatch(ctx, -w * 0.28, -h * 0.34, w * 0.5, h * 0.1, a, 3); break;
+      case 'elitepigment':
+        ctx.save(); ctx.globalAlpha = 0.28; circle(ctx, 0, 0, r * 0.98, a, 1.5); ctx.restore();
+        circle(ctx, 0, 0, w * 0.47, c, d.thick + 0.4); circle(ctx, w * 0.17, h * 0.12, w * 0.1, a, 1.6);
+        circle(ctx, -w * 0.23, -h * 0.2, 2.8, P.RED, 1.3, true); circle(ctx, 0, -h * 0.29, 2.6, P.OCHRE, 1.3, true); circle(ctx, w * 0.24, -h * 0.14, 2.6, P.BLUEGRAY, 1.3, true);
+        eye(ctx, -w * 0.15, h * 0.02, 1.4, c); eye(ctx, w * 0.02, h * 0.06, 1.4, c); line(ctx, -w * 0.12, h * 0.25, w * 0.05, h * 0.23, c, 1.6);
+        line(ctx, w * 0.35, -h * 0.02, w * 1.05, -h * 0.65, c, 2.3); poly(ctx, [[w * 1.05, -h * 0.65], [w * 0.91, -h * 0.55], [w * 1.13, -h * 0.51]], a, 1.6, false); break;
       case 'elitePencil': pencil(ctx, d, true); break;
       case 'eliteCrossbow':
         eraser(ctx, d); poly(ctx, [[-w * 0.85, -h * 0.35], [0, 0], [w * 0.85, -h * 0.35]], c, 2.4, false);
@@ -158,6 +215,39 @@
       case 'eliteEye':
         poly(ctx, [[-w * 0.55, 0], [-w * 0.25, -h * 0.38], [w * 0.25, -h * 0.38], [w * 0.55, 0], [w * 0.25, h * 0.38], [-w * 0.25, h * 0.38]], c, 2.7);
         circle(ctx, 0, 0, w * 0.2, a, 2.5); circle(ctx, 0, 0, w * 0.075, c, 1.5, true); break;
+      case 'bossTapeRay':
+        poly(ctx, [[0, -h * 0.48], [w * 0.22, -h * 0.26], [w * 0.98, -h * 0.02], [w * 0.55, h * 0.22], [w * 0.18, h * 0.14], [0, h * 0.35], [-w * 0.18, h * 0.14], [-w * 0.55, h * 0.22], [-w * 0.98, -h * 0.02], [-w * 0.22, -h * 0.26]], c, d.thick);
+        line(ctx, 0, -h * 0.2, -w * 0.78, 0, a, 1.7); line(ctx, 0, -h * 0.2, w * 0.78, 0, a, 1.7);
+        line(ctx, -w * 0.45, h * 0.08, -w * 0.2, -h * 0.25, a, 1.1); line(ctx, w * 0.45, h * 0.08, w * 0.2, -h * 0.25, a, 1.1);
+        circle(ctx, 0, -h * 0.16, w * 0.16, a, 2.4); circle(ctx, 0, -h * 0.16, w * 0.065, c, 1.8);
+        eye(ctx, -w * 0.12, h * 0.04, 2, c); eye(ctx, w * 0.12, h * 0.04, 2, c);
+        line(ctx, 0, h * 0.31, 0, h * 0.75, c, 2.3); poly(ctx, [[0, h * 0.75], [-w * 0.1, h * 0.62], [w * 0.1, h * 0.62]], a, 1.5, false); break;
+      case 'bossCompass':
+        circle(ctx, 0, -h * 0.12, w * 0.3, c, d.thick + 0.5); circle(ctx, 0, -h * 0.12, w * 0.15, a, 2.2);
+        for (let i = 0; i < 8; i++) { const an = i / 8 * TAU; line(ctx, Math.cos(an) * w * 0.31, -h * 0.12 + Math.sin(an) * w * 0.31, Math.cos(an) * w * 0.47, -h * 0.12 + Math.sin(an) * w * 0.47, a, 1.7); }
+        eye(ctx, -w * 0.1, -h * 0.14, 1.8, c); eye(ctx, w * 0.1, -h * 0.14, 1.8, c);
+        line(ctx, -w * 0.12, h * 0.1, -w * 0.3, h * 0.28, c, 3); line(ctx, w * 0.12, h * 0.1, w * 0.3, h * 0.28, c, 3);
+        poly(ctx, [[-w * 0.56, h * 0.38], [-w * 0.32, h * 0.26], [0, h * 0.22], [w * 0.32, h * 0.26], [w * 0.56, h * 0.38]], a, 2, false); break;
+      case 'bossBookmarkGecko':
+        poly(ctx, [[-w * 0.15, h * 0.35], [-w * 0.2, h * 0.78], [0, h * 0.65], [w * 0.2, h * 0.78], [w * 0.15, h * 0.35]], a, 2.2);
+        poly(ctx, [[0, -h * 0.48], [w * 0.27, -h * 0.24], [w * 0.3, h * 0.22], [w * 0.13, h * 0.47], [-w * 0.13, h * 0.47], [-w * 0.3, h * 0.22], [-w * 0.27, -h * 0.24]], c, d.thick);
+        circle(ctx, 0, -h * 0.32, w * 0.28, c, 2.4); eye(ctx, -w * 0.12, -h * 0.36, 2.2, a); eye(ctx, w * 0.12, -h * 0.36, 2.2, a);
+        for (let i = 0; i < 4; i++) line(ctx, 0, -h * 0.1 + i * h * 0.12, w * 0.12, -h * 0.04 + i * h * 0.12, a, 1.5);
+        line(ctx, -w * 0.1, -h * 0.22, w * 0.1, -h * 0.22, c, 1.8); break;
+      case 'bossPenSwordsman':
+        humanoid(ctx, d, false); hatch(ctx, -w * 0.45, -h * 0.05, w * 0.9, h * 0.35, a, 5);
+        poly(ctx, [[0, -h * 0.98], [-w * 0.27, -h * 0.58], [0, -h * 0.66], [w * 0.27, -h * 0.58]], a, 2.8);
+        line(ctx, 0, -h * 0.91, 0, -h * 0.72, c, 1.5);
+        line(ctx, w * 0.5, -h * 0.1, w * 1.3, h * 0.48, c, 3.4); poly(ctx, [[w * 1.3, h * 0.48], [w * 1.12, h * 0.38], [w * 1.23, h * 0.27]], a, 1.8, false);
+        line(ctx, w * 0.35, -h * 0.02, w * 0.72, -h * 0.19, a, 2.4); line(ctx, -w * 0.4, h * 0.22, -w * 0.62, h * 0.55, c, 2.5); break;
+      case 'bossBottleWhale':
+        rect(ctx, -w * 0.12, -h * 0.64, w * 0.24, h * 0.13, a, 2.5);
+        poly(ctx, [[-w * 0.12, -h * 0.51], [-w * 0.16, -h * 0.35], [-w * 0.43, -h * 0.15], [-w * 0.5, h * 0.25], [-w * 0.34, h * 0.5], [w * 0.34, h * 0.5], [w * 0.5, h * 0.25], [w * 0.43, -h * 0.15], [w * 0.16, -h * 0.35], [w * 0.12, -h * 0.51]], c, d.thick);
+        poly(ctx, [[0, -h * 0.34], [w * 0.24, -h * 0.17], [w * 0.31, h * 0.12], [w * 0.15, h * 0.31], [0, h * 0.35], [-w * 0.15, h * 0.31], [-w * 0.31, h * 0.12], [-w * 0.24, -h * 0.17]], a, 2.4);
+        poly(ctx, [[-w * 0.26, 0], [-w * 0.45, h * 0.08], [-w * 0.28, h * 0.18]], c, 2); poly(ctx, [[w * 0.26, 0], [w * 0.45, h * 0.08], [w * 0.28, h * 0.18]], c, 2);
+        poly(ctx, [[0, h * 0.3], [-w * 0.23, h * 0.43], [0, h * 0.4], [w * 0.23, h * 0.43]], c, 2.2, false);
+        eye(ctx, -w * 0.11, -h * 0.13, 2.1, c); eye(ctx, w * 0.11, -h * 0.13, 2.1, c);
+        rect(ctx, -w * 0.13, h * 0.02, w * 0.26, h * 0.16, P.PAPER, 1.4); poly(ctx, [[-w * 0.13, h * 0.02], [0, h * 0.11], [w * 0.13, h * 0.02]], a, 1.2, false); break;
       case 'bossScribble':
         for (let i = 0; i < 6; i++) circle(ctx, (rnd() - 0.5) * w * 0.4, (rnd() - 0.5) * h * 0.4, w * (0.2 + rnd() * 0.18), c, 2);
         eye(ctx, -w * 0.16, -h * 0.08, 2.4, a); eye(ctx, w * 0.16, -h * 0.08, 2.4, a); horns(ctx, w * 0.4, -h * 0.5, c); break;
@@ -217,6 +307,11 @@
       drawFoot(ctx, p.leg, p.foot.x, p.foot.y, d);
     }
     const motion = body.motion || {};
+    if (d.shape === 'bubblefloat' || d.shape === 'bossTapeRay' || d.shape === 'bossBottleWhale') {
+      // 投影固定在纸面，不跟随悬浮身体上下浮动，真实位置与悬浮高度因此可同时读出。
+      ctx.save(); ctx.globalAlpha = 0.16;
+      circle(ctx, body.x, body.y + d.r * 0.7, d.r * 0.55, d.accent, 1, true); ctx.restore();
+    }
     const bob = motion.bob || (poses.length ? poses.reduce((n, p) => n + p.leg.lift, 0) / poses.length * 0.12 : Math.sin(time * 5) * 1.5);
     ctx.save(); ctx.translate(body.x + (motion.swayX || 0), body.y - bob);
     if (rig) ctx.rotate(rig.angle - Math.PI / 2 + (motion.roll || 0) + (motion.lean || 0));

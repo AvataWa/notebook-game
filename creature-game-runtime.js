@@ -23,6 +23,8 @@
 
   function resolveEnemyId(body) {
     if (!body) return null;
+    // 新 Boss 预览使用显式 type；旧 Boss 未配置新 ID 时仍按原有关卡顺序映射。
+    if (body.boss && designMap.has(body.type)) return body.type;
     if (body.boss) return BOSS_IDS[Math.max(0, Math.min(BOSS_IDS.length - 1, (body.stage || 1) - 1))];
     return designMap.has(body.type) ? body.type : null;
   }
@@ -156,6 +158,9 @@
     if (body.creatureKind === 'biped') drawBiped(ctx, body, color);
     else {
       const def = displayDef(id, color);
+      // 胶鳐没有腿部骨架，不能直接沿用飞行素材的默认朝上；绘制必须实时跟随战斗朝向。
+      // faceA 同时服务追击、前摇锁定、滑翔与背鳍回斩，避免身体和实际判定脱节。
+      if (id === 'bossTapeRay' && Number.isFinite(body.faceA)) body.locomotionAngle = body.faceA + Math.PI / 2;
       renderer.draw(ctx, def, body, body.creatureRig, body.creatureTime || 0,
         body.x, body.y, 0, 0, { scale: body.r / Math.max(1, designMap.get(id).r) });
     }

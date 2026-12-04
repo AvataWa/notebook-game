@@ -223,9 +223,8 @@
       actives: clone(player.actives), passives: clone(player.passiveCounts || {}),
       affixes: clone(player.affixes), taken: clone(player.taken), equip: clone(player.equip)
     };
-    settlement = { win, mode: run.mode, earned, base, firstBonus, found: clone(run.found), selected: [], build,
+    settlement = { win, mode: run.mode, earned, base, firstBonus, build,
       stage: curSt(), level: player.level, kills, time: gameTime, damage: clone(damageStats), growth: clone(run.growth), overflowPaper: run.overflowPaper,
-      slots: 1 + (run.bossStages.some(st => st >= 5) ? 1 : 0) + (win ? 1 : 0),
       score, depthScore: waves, flawlessBosses: run.flawlessBosses, rankScores: clone(meta.rankScores),
       rankAverage: rankAverage(), previousRankAverage, nextRankScore: progress.requiredScore, nextRankTarget: progress.target,
       needsClear: progress.needsClear, promoted, oldRank, newRank: meta.rank, page: 0 };
@@ -239,33 +238,11 @@
   }
   function continueSettlement() {
     if (!settlement || state !== 'metaRunSummary') return false;
-    metaPage = 0; state = 'metaSettlement'; return true;
-  }
-  function toggleSettlement(uid) {
-    if (!settlement) return false;
-    const at = settlement.selected.indexOf(uid);
-    if (at >= 0) settlement.selected.splice(at, 1);
-    else if (settlement.selected.length < settlement.slots && settlement.found.some(x => x.uid === uid)) settlement.selected.push(uid);
-    return true;
-  }
-  function settlementSalvage() {
-    const result = { count: 0, paper: 0 };
-    if (!settlement) return result;
-    const owned = new Set(meta.inventory.map(eq => eq.key + ':' + eq.rarity));
-    for (const eq of settlement.found) {
-      // Boss 金装只可通过制作和重描培养，不参与普通散件碎纸循环。
-      if (ITEM_DEFS[eq.key].bossSet) continue;
-      const id = eq.key + ':' + eq.rarity, selected = settlement.selected.includes(eq.uid);
-      if (selected && !owned.has(id)) { owned.add(id); continue; }
-      result.count++; result.paper += C.scrapByRarity[eq.rarity] || 0;
-    }
-    return result;
+    // 局内不产装备：构筑回顾后直接完成结算，不再进入装备装订或回收页。
+    return finishSettlement();
   }
   function finishSettlement() {
     if (!settlement) return false;
-    const salvage = settlementSalvage();
-    for (const eq of settlement.found) if (settlement.selected.includes(eq.uid)) addInventory(eq);
-    meta.paper += salvage.paper;
     save(); settlement = null; goHome(); return true;
   }
   function setInherited(key, rarity) {
@@ -650,29 +627,7 @@
     }
     if (!shown.length) text(summaryTab === 'skills' ? '本局没有主动技能' : (summaryTab === 'affixes' ? '本局没有选择词条' : (summaryTab === 'damage' ? '本局尚未造成伤害' : '本局没有装备')), W / 2, 330, 12, GRAY, 'center');
     const pg = pager(entries.length, per, summaryTab === 'damage' ? 576 : 520); drawSummary.pg = pg;
-    button({ x: 62, y: summaryTab === 'damage' ? 615 : 602, w: 251, h: summaryTab === 'damage' ? 38 : 40 }, '下一步');
-  }
-  function drawSettlement() {
-    if (!settlement) return;
-    panel('装备装订', '墨点 +' + settlement.earned);
-    text('等级下局重置 · 装订仅继承装备', W / 2, 84, 13, INK, 'center', true);
-    text('基础 ' + settlement.base + '　首次 +' + settlement.firstBonus, W / 2, 108, 11, DARK, 'center');
-    text('装订 ' + settlement.selected.length + ' / ' + settlement.slots, W / 2, 130, 11, PURPLE, 'center');
-    const per = 3, shown = settlement.found.slice(metaPage * per, metaPage * per + per);
-    shown.forEach((eq, i) => {
-      const y = 148 + i * 122, def = ITEM_DEFS[eq.key], rarity = RARITY_LIST[eq.rarity], selected = settlement.selected.includes(eq.uid), stats = equipmentBaseStats(eq, settlement.growth);
-      ctx.fillStyle = 'rgba(255,250,238,0.94)'; ctx.fillRect(24, y, 327, 116); jrect(24, y, 327, 116, rarity.color, selected ? 2.8 : 1.5);
-      text(def.name, 36, y + 23, 13, rarity.color, 'left', true);
-      text(rarity.name + '·' + SLOT_NAME[def.slot] + '·' + equipmentLevelText(eq, settlement.growth) + '　攻 +' + stats.atk + '%　生 +' + stats.hp, 36, y + 43, 10, GRAY);
-      ctx.font = '10px ' + FONT; ctx.fillStyle = DARK; ctx.textAlign = 'left'; wrap(window.UICopy ? window.UICopy.itemShort(eq.key, eq.rarity, eq.roll) : itemDescription(eq.key, eq.rarity, eq.roll), 36, y + 63, 299, 14, 2);
-      text('部位经验 +' + eq.xp + (eq.paper ? ' · 溢出碎纸 +' + eq.paper : ''), 36, y + 102, 10, GRAY);
-      text('详情 ›', 250, y + 102, 9, GRAY, 'right');
-      button({ x: 263, y: y + 12, w: 74, h: 32 }, selected ? '已装订' : '装订', selected || settlement.selected.length < settlement.slots, selected);
-    });
-    if (!shown.length) text('本局没有新装备', W / 2, 285, 12, GRAY, 'center');
-    const salvage = settlementSalvage(), pg = pager(settlement.found.length, per, 526); drawSettlement.pg = pg;
-    text('未装订／重复普通装备回收 ' + salvage.count + ' 件 · 碎纸 +' + salvage.paper, W / 2, 563, 10, salvage.count ? PURPLE : GRAY, 'center');
-    button({ x: 62, y: 583, w: 251, h: 43 }, '完成结算');
+    button({ x: 62, y: summaryTab === 'damage' ? 615 : 602, w: 251, h: summaryTab === 'damage' ? 38 : 40 }, '完成结算');
   }
   function testEndRects() { return { retry: { x: 75, y: 292, w: 225, h: 40 }, select: { x: 75, y: 344, w: 225, h: 40 }, home: { x: 75, y: 396, w: 225, h: 40 } }; }
   function drawTestEnd() {
@@ -691,7 +646,6 @@
     else if (state === 'metaTalents') drawTalents();
     else if (state === 'metaInventory') drawInventory();
     else if (state === 'metaRunSummary') drawSummary();
-    else if (state === 'metaSettlement') drawSettlement();
     else if ((state === 'over' || state === 'win') && run && run.mode === 'bossTest') drawTestEnd();
   }
   const baseRender = render;
@@ -724,7 +678,7 @@
       else if (hit(p, r.home)) goHome();
       return;
     }
-    if (!['metaHome', 'metaRankDetails', 'metaBossChallenge', 'metaTalents', 'metaInventory', 'metaRunSummary', 'metaSettlement'].includes(state)) return;
+    if (!['metaHome', 'metaRankDetails', 'metaBossChallenge', 'metaTalents', 'metaInventory', 'metaRunSummary'].includes(state)) return;
     e.preventDefault(); e.stopImmediatePropagation(); const p = toLogical(e); uiMessage = '';
     if (state === 'metaHome') {
       const r = homeRects();
@@ -811,18 +765,6 @@
       if (hit(p, { x: 62, y: 602, w: 251, h: 40 })) continueSettlement();
       return;
     }
-    if (state === 'metaSettlement') {
-      const per = 3, shown = settlement.found.slice(metaPage * per, metaPage * per + per);
-      for (let i = 0; i < shown.length; i++) {
-        const y = 148 + i * 122;
-        if (hit(p, { x: 263, y: y + 12, w: 74, h: 32 })) { toggleSettlement(shown[i].uid); return; }
-        if (hit(p, { x: 24, y, w: 230, h: 116 })) { if (window.UICopy) window.UICopy.itemDetail(shown[i], ITEM_DEFS[shown[i].key].slot, settlement.growth); return; }
-      }
-      const pg = drawSettlement.pg;
-      if (pg && hit(p, pg.prev)) { metaPage = Math.max(0, metaPage - 1); return; }
-      if (pg && hit(p, pg.next)) { metaPage = Math.min(pg.pages - 1, metaPage + 1); return; }
-      if (hit(p, { x: 62, y: 583, w: 251, h: 43 })) finishSettlement();
-    }
   }, true);
   window.addEventListener('keydown', e => {
     if (window.UIDetail && window.UIDetail.isOpen) return;
@@ -835,7 +777,7 @@
   }, true);
 
   window.__metaRuntime = {
-    beginRun, beginBossTest, openBossChallenge, settleRun, confirmDefeat, recordEquipment, continueSettlement, finishSettlement, toggleSettlement, settlementSalvage, upgradeTalent, resetTalents,
+    beginRun, beginBossTest, openBossChallenge, settleRun, confirmDefeat, recordEquipment, continueSettlement, finishSettlement, upgradeTalent, resetTalents,
     setInherited, reforge, chooseReforge, cancelReforge, addInventory, rankInfo, rankAverage, rankForScores, rankProgress, nextRankText, applyPlayer, save, goHome,
     get data() { return meta; }, get run() { return run; }, get settlement() { return settlement; }, get reforgeOffers() { return reforgeOffers; },
     get tab() { return metaTab; }, set tab(v) { metaTab = v; metaPage = 0; },

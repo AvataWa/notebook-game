@@ -3,6 +3,7 @@ release/
 release-*/
 .desktop-validation/
 .steam-capture/
+preview-assets/
 .electron-dist-win/
 *.log
 .DS_Store

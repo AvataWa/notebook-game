@@ -223,6 +223,22 @@
         unparryable: true, damage: 1.1 }),
       motherX: shape('最终交叉', 'lines', { phases: [3], pattern: 'x', range: 570,
         width: 42, centerGap: 70, damage: 1, trackTarget: true })
+    } },
+    21: { style: 'charger', moves: {
+      raySweep: cone('翼缘横扫', { range: 280, arc: 2, damage: 0.9,
+        windup: 0.55, active: 0.30, recover: 0.45, lockTime: 0.20, maxRange: 340 }),
+      rayCharge: charge('滑翔切页', { range: 680, width: 64, speed: 800, damage: 1,
+        windup: 0.70, active: 0.85, recover: 0.50, lockTime: 0.25,
+        combo: e => e.phase === 2 ? ['rayBackslash'] : [] }),
+      rayBubbles: volley('三枚胶泡', { count: 3, speed: 190, damage: 0.55,
+        windup: 0.72, active: 0.25, recover: 0.50, phaseCountBonus: 0,
+        hitInk: { duration: 2, radius: 40 } }),
+      rayPressure: shape('穹翼风压', 'annulus', { innerRange: 80, range: 220,
+        damage: 0.85, unparryable: true, windup: 0.85, active: 0.40, recover: 0.65 }),
+      // 只由二阶段滑翔派生；available 防止它进入普通随机候选池。
+      rayBackslash: cone('背鳍回斩', { behind: true, phases: [2], available: () => false,
+        zones: ['any'], range: 240, arc: 2.4, damage: 0.80, maxRange: 300,
+        windup: 0.38, active: 0.24, recover: 0.42, lockTime: 0.12 })
     } }
   };
 
@@ -236,7 +252,9 @@
     return (r.min + Math.random() * (r.max - r.min)) * (e.phase === 2 ? 0.82 : 1);
   }
   function parry(e, range) {
-    if (player.absorbT <= 0 || distance(e, player) > range + player.absorbRadius) return false;
+    if (e.attackParried || player.absorbT <= 0 || distance(e, player) > range + player.absorbRadius) return false;
+    // 多线、多段几何仍属于同一招式；先锁定结算，再触发伤害与铺墨，避免同帧重入。
+    e.attackParried = true; e.actionHit = true;
     hitStopT = Math.max(hitStopT, ABSORB_RULE.hitStop);
     hurtEnemy(e, e.dmg * 1.5 * (player.metaAbsorbMul || 1), 0, player.x, player.y, 0, 0, 0, inkFriendlyColor, false, 'absorb');
     rewardAbsorb(ABSORB_RULE.meleeInk); chargeParry();
@@ -322,13 +340,17 @@
     }
     shakeT = Math.max(shakeT, 0.2);
   }
+  function projectileCount(e, m) {
+    const phaseBonus = m.phaseCountBonus === undefined ? 2 : m.phaseCountBonus;
+    return m.count + (e.phase === 2 && m.kind === 'volley' ? phaseBonus : 0);
+  }
   function fireProjectiles(e, m) {
-    const count = m.count + (e.phase === 2 && m.kind === 'volley' ? 2 : 0);
+    const count = projectileCount(e, m);
     for (let i = 0; i < count; i++) {
       const a = m.kind === 'ring' ? i / count * TAU + e.walk * 0.1 : (e.faceA || 0) + (i - (count - 1) / 2) * 0.16;
       ebullets.push({ x: e.x + Math.cos(a) * (e.r + 10), y: e.y + Math.sin(a) * (e.r + 10),
         vx: Math.cos(a) * m.speed, vy: Math.sin(a) * m.speed, dmg: Math.round(e.dmg * m.damage),
-        life: 3.4, sourceId: e.id, reflectable: true });
+        life: 3.4, sourceId: e.id, reflectable: true, hitInk: m.hitInk || null });
     }
     shakeT = Math.max(shakeT, 0.12);
   }
@@ -452,7 +474,7 @@
     if (!e.resolvedLines) e.resolvedLines = new Set();
     const specs = lineSpecs(e, m, progress);
     specs.forEach((s, i) => {
-      if (e.actionHit || s.fake || progress + 0.0001 < s.delay || e.resolvedLines.has(i)) return;
+      if (e.actionHit || e.attackParried || s.fake || progress + 0.0001 < s.delay || e.resolvedLines.has(i)) return;
       e.resolvedLines.add(i);
       if (!m.unparryable && typeof DiveCounterRuntime !== 'undefined' && AI.pointSegmentDistance(player, s.a, s.b) < s.width / 2 + DiveCounterRuntime.radius()) DiveCounterRuntime.trigger();
       if (!m.unparryable && player.absorbT > 0 && AI.pointSegmentDistance(player, s.a, s.b) < s.width / 2 + player.absorbRadius) {
@@ -531,8 +553,10 @@
       aim(e, ctx, m, opts) {
         const previousDx = e.lockDx, previousDy = e.lockDy;
         const previousFaceA = Number.isFinite(e.faceA) ? e.faceA : angleTo(e, player);
-        if (!['slam', 'ring', 'summon'].includes(m.kind)) e.faceA = angleTo(e, player);
+        if (!['slam', 'ring', 'summon'].includes(m.kind) && !m.behind) e.faceA = angleTo(e, player);
         if (opts.chained && m.chainRotate) e.faceA = previousFaceA + m.chainRotate;
+        // 背鳍类招式保留滑翔结束时的身体朝向，攻击它真正的后方。
+        if (m.behind) e.faceA = AI.norm(previousFaceA + Math.PI);
         e.targetX = player.x; e.targetY = player.y;
         e.attackStartX = e.x; e.attackStartY = e.y;
         e.lockDx = Math.cos(e.faceA || 0); e.lockDy = Math.sin(e.faceA || 0);
@@ -585,7 +609,7 @@
           e.x = clampW(e.flankTargetX + Math.cos(a) * e.flankRadius, e.r);
           e.y = clampH(e.flankTargetY + Math.sin(a) * e.flankRadius, e.r);
           turnToward(e, angleTo(e, { x: e.flankTargetX, y: e.flankTargetY }), dt * 5);
-        } else if (!(m.kind === 'charge' && e.chargeFixed)) {
+        } else if (!m.behind && !(m.kind === 'charge' && e.chargeFixed)) {
           turnToward(e, angleTo(e, player), dt * (m.kind === 'charge' ? 1.9 : 2.6));
         }
         e.lockDx = Math.cos(e.faceA || 0); e.lockDy = Math.sin(e.faceA || 0);
@@ -704,11 +728,11 @@
       shouldReposition(e, ctx, m) { return m && !['slam', 'summon'].includes(m.kind) && Math.random() < 0.3; },
       nextDelay(e, ctx, m) { return phaseRest(e, m); },
       shouldFatigue: (e, ctx, count) => count >= (e.stage === 10 ? 7 : 5),
-      fatigueDuration: e => e.stage === 10 ? 2.4 : 2.8,
+      fatigueDuration: e => e.stage === 10 ? 2.4 : e.stage === 21 ? 2.6 : 2.8,
       fatigued(e) { toast(e.name + ' 招式用尽，露出了破绽！'); shakeT = Math.max(shakeT, 0.18); },
       beforeUpdate(e, ctx, dt) {
         if (e.phase === 1 && e.hp < e.maxhp * (player.metaBossPhaseAt || 0.5)) {
-          e.phase = 2; e.sp *= 1.12; crumpleT = 0.7; shakeT = 0.45;
+          e.phase = 2; if (e.stage !== 21) e.sp *= 1.12; crumpleT = 0.7; shakeT = 0.45;
           toast(e.name + ' 暴走了：招式派生与攻击节奏强化！');
         } else if (e.stage === 20 && e.phase === 2 && e.hp < e.maxhp * 0.33) {
           e.phase = 3; e.sp *= 1.08; crumpleT = 0.8; shakeT = 0.5;
@@ -813,7 +837,7 @@
     ctx.restore();
   }
   function drawProjectiles(e, m, active) {
-    const count = m.count + (e.phase === 2 && m.kind === 'volley' ? 2 : 0);
+    const count = projectileCount(e, m);
     ctx.save(); ctx.globalAlpha = active ? 0.85 : 0.38;
     for (let i = 0; i < count; i++) {
       const a = m.kind === 'ring' || m.kind === 'spiral' ? i / count * TAU + (m.kind === 'ring' ? e.walk * 0.1 : e.faceA || 0)

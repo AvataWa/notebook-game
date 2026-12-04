@@ -36,7 +36,7 @@ test('19 套共 95 件，五部位完整且全部金色制作，普通池严格�
     assert(set.all.every(k => G.ITEM_DEFS[k].bossSet === set.id && G.ITEM_DEFS[k].bossStage === set.stage && G.ITEM_DEFS[k].craftOnly), set.id + ' 来源错误');
   }
   fresh(); for (let i = 0; i < 300; i++) { const dr = G.makeEquipmentDrop(0, 0); assert((dr.rarity === 0 || dr.rarity === 1) && !G.ITEM_DEFS[dr.item].bossSet, '普通池出现专属或紫金'); }
-  assert(G.stages === 20, '主线不是二十页');
+  assert(G.stages === 21, '主线不是二十一页');
 });
 
 test('普通装备第 5 页开放紫装、第 10 页开放金装，品质边界正确且始终排除 Boss 套装', () => {
@@ -169,11 +169,13 @@ test('全部 Boss 练习始终无专属装备、材料及奖励进度', () => {
   }
 });
 
-test('最终 Boss 等待地面战利品实际拾取后才结算胜利', () => {
+test('第 20 关拾取旧战利品后继续，第 21 关才结算篇章胜利', () => {
   fresh(); G.spawnBoss(20); const boss = G.enemies[G.enemies.length - 1]; boss.hp = 1; G.killEnemy(boss);
-  assert(G.state === 'play' && G.drops.some(dr => dr.bossSet === 'mother'), '终页未等待地面奖励');
+  assert(G.state === 'play' && G.drops.some(dr => dr.bossSet === 'mother'), '第 20 关旧战利品丢失');
   for (const dr of G.drops.slice()) { if (dr.kind === 'material') B.collectMaterial(dr); else G.collectEquipment(dr); }
-  G.update(.01); assert(G.state === 'win', '战利品拾取后未完成胜利结算');
+  G.update(.01); assert(G.state === 'play', '第 20 关拾取战利品后仍提前结算');
+  G.spawnBoss(21); G.killEnemy(G.enemies[G.enemies.length - 1]);
+  G.update(.01); assert(G.state === 'win', '第 21 关完成后没有结算胜利');
 });
 
 test('专属材料连续两次空掉后第三次必掉', () => {

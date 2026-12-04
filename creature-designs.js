@@ -32,11 +32,31 @@
   add('pencilthrower', '铅笔投手', 'normal', 2, 'pencilthrower', 12, '铅笔杆身体，射击前站定并后仰投掷。', { accent: OCHRE, bodyW: 10, bodyLen: 24, legLen: 11, spread: 10, speed: 62, horns: true, foot: 'shoe' });
   add('forkpen', '分叉笔头', 'normal', 3, 'forkpen', 14, '三条圆规支架腿，射击前张开成为炮台。', { accent: RED, bodyW: 18, bodyLen: 23, legLen: 12, spread: 19, speed: 56, foot: 'claw', thick: 1.9 });
 
+  // 第 21—25 关第一批新怪：仅注册正式渲染外观，不加入 ENEMY_DEFS 刷怪池。
+  add('capguard', '笔帽盾兵', 'normal', 2, 'capguard', 17, '宽笔帽盾遮住正面，盾沿与面部共同标明防守朝向。', { accent: BLUEGRAY, bodyW: 19, bodyLen: 25, legLen: 12, spread: 13, speed: 42, foot: 'block', thick: 2.2 });
+  add('clipflea', '回形针跳蚤', 'normal', 4, 'clipflea', 12, '回形针绕成身体，两对长腿以夸张折线蓄力。', { accent: OCHRE, bodyW: 17, bodyLen: 19, legLen: 16, spread: 18, speed: 78, foot: 'claw', thick: 1.8 });
+  add('bubblefloat', '墨泡浮灵', 'normal', 0, 'bubblefloat', 13, '无足悬浮的大小墨泡，纸面投影与身体分离。', { accent: PURPLE, bodyW: 23, bodyLen: 23, speed: 50, thick: 1.8 });
+  add('leakpen', '漏墨钢笔', 'normal', 3, 'leakpen', 14, '钢笔尖与开裂笔舌构成头部，三足支架接住滴墨。', { accent: HOSTILE, bodyW: 15, bodyLen: 27, legLen: 12, spread: 15, speed: 50, foot: 'claw', thick: 1.9 });
+  add('pulppriest', '纸浆祭司', 'normal', 2, 'pulppriest', 15, '撕裂纸袍、纸浆面具与一次性治疗脉冲符号。', { accent: OCHRE, bodyW: 25, bodyLen: 29, legLen: 10, spread: 13, speed: 45, foot: 'block', thick: 2 });
+  add('splitpaper', '分纸人', 'normal', 2, 'splitpaper', 13, '两片纸身中间留着贯通裂缝，各自长出一眼。', { accent: BLUEGRAY, bodyW: 24, bodyLen: 27, legLen: 10, spread: 15, speed: 68, foot: 'claw', thick: 1.9 });
+  add('rulersniper', '长尺狙击手', 'normal', 4, 'rulersniper', 13, '刻度长尺、单眼与长瞄准器组成横向剪影。', { accent: RED, bodyW: 18, bodyLen: 23, legLen: 13, spread: 17, speed: 42, foot: 'block', thick: 1.9 });
+  add('crevicehunter', '夹缝猎手', 'normal', 6, 'crevicehunter', 14, '六足压低贴地，书签状分叉尾部暗示洞口穿行。', { accent: PURPLE, bodyW: 30, bodyLen: 15, legLen: 11, spread: 22, speed: 74, foot: 'claw', thick: 1.8 });
+
+  add('elitestapler', '订书机猎手', 'elite', 4, 'elitestapler', 24, '厚重上下钳口、后置铰链与粗足组成精英剪影。', { accent: RED, bodyW: 43, bodyLen: 31, legLen: 14, spread: 25, speed: 62, foot: 'block', thick: 3 });
+  add('elitepigment', '颜料指挥家', 'elite', 4, 'elitepigment', 22, '调色盘身体、指挥笔和扩散脉冲圈，不画持续连线。', { accent: PURPLE, bodyW: 37, bodyLen: 31, legLen: 14, spread: 24, speed: 55, foot: 'claw', thick: 2.8 });
+
   add('elitePencil', '铅笔统领', 'elite', 2, 'elitePencil', 20, '装甲长腿与笔帽王冠，慢步后突然大步追击。', { accent: RED, bodyW: 17, bodyLen: 37, legLen: 16, spread: 14, speed: 88, foot: 'block', thick: 2.3 });
   add('inkthief', '舔墨精英', 'elite', 8, 'inkthief', 19, '八只吸盘触手，前两对伸长抓向墨迹。', { accent: PURPLE, bodyW: 30, bodyLen: 22, legLen: 12, spread: 27, speed: 82, foot: 'suction', thick: 2.1 });
   add('eliteCrossbow', '橡皮弩手', 'elite', 4, 'eliteCrossbow', 21, '双主腿加两根射击支架，三连射时压低身体。', { accent: BLUEGRAY, bodyW: 22, bodyLen: 27, legLen: 13, spread: 19, speed: 58, foot: 'block', thick: 2.5 });
   add('eliteEraser', '橡皮霸主', 'elite', 4, 'eliteEraser', 25, '四条粗短腿扛起矩形橡皮，重踏擦出纸屑。', { accent: BLUEGRAY, bodyW: 38, bodyLen: 29, legLen: 7, spread: 23, speed: 24, foot: 'block', thick: 3 });
   add('eliteEye', '红笔魔眼', 'elite', 6, 'eliteEye', 22, '六条踮脚细足，身体转动时瞳孔仍盯住玩家。', { accent: RED, bodyW: 31, bodyLen: 22, legLen: 15, spread: 28, speed: 52, foot: 'claw', thick: 1.8 });
+
+  // 第 21—25 关 Boss：仅供外观预览，旧有关卡与 BOSS_IDS 顺序不变。
+  add('bossTapeRay', '透明胶鳐', 'boss', 0, 'bossTapeRay', 64, '透明胶带铺成宽大鳐翼，胶带卷轴与细长尾部保持清楚剪影。', { accent: BLUEGRAY, bodyW: 102, bodyLen: 104, speed: 68, thick: 3, wings: true });
+  add('bossCompass', '圆规星官', 'boss', 2, 'bossCompass', 58, '星形铰链连接两条圆规长腿，针尖与铅笔脚分工明确。', { accent: OCHRE, bodyW: 45, bodyLen: 50, legLen: 64, spread: 48, speed: 32, foot: 'blade', thick: 3 });
+  add('bossBookmarkGecko', '书签壁虎', 'boss', 4, 'bossBookmarkGecko', 55, '长纸身贴地爬行，四足书签爪与分叉缎带尾构成壁虎轮廓。', { accent: RED, bodyW: 57, bodyLen: 91, legLen: 30, spread: 49, speed: 86, foot: 'claw', thick: 2.8 });
+  add('bossPenSwordsman', '钢笔剑圣', 'boss', 2, 'bossPenSwordsman', 48, '钢笔尖头盔、收笔袍与一柄长剑，双足保持剑客站姿。', { accent: RED, bodyW: 36, bodyLen: 66, legLen: 34, spread: 27, speed: 82, foot: 'claw', thick: 2.8 });
+  add('bossBottleWhale', '漂流瓶鲸', 'boss', 0, 'bossBottleWhale', 82, '瓶颈、瓶塞与宽尾鲸身相互嵌合，腹中藏着一封折叠信纸。', { accent: BLUEGRAY, bodyW: 126, bodyLen: 122, speed: 44, thick: 3.4, wings: true });
 
   add('bossScribble', '乱线魔王', 'boss', 7, 'bossScribble', 34, '七条不对称乱线腿，冲刺前突然收拢成束。', { accent: RED, bodyW: 50, bodyLen: 46, legLen: 24, spread: 46, speed: 64, foot: 'claw', thick: 2.4 });
   add('bossTape', '涂改巨灵', 'boss', 6, 'bossTape', 40, '六根粗柱腿，侧面纸带仓负责释放小怪。', { accent: OCHRE, bodyW: 62, bodyLen: 48, legLen: 17, spread: 43, speed: 36, foot: 'block', thick: 4 });

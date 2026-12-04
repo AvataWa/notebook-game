@@ -18,7 +18,8 @@
    dmgPerMinute  = 每分钟增加的攻击比例，0.15 = +15%
    dmgPerStage   = 每个关卡增加的攻击比例，0.12 = +12%
    dmgPerWave    = 每一波增加的攻击比例，0.01 = +1%（默认 0，不影响原难度）
-   时间、关卡、波数三种成长分别计算后相乘；第 1 波不会获得波数加成。 */
+   时间、关卡、波数三种成长分别计算后相乘；第 1 波不会获得波数加成。
+   stageBands    = 分关强度修正；hp/dmg 用于普通怪与精英，bossHp/bossDmg 用于 Boss。 */
 const ENEMY_GROWTH = {
   hpBase: 1.2,
   hpPerMinute: 0.38,
@@ -26,7 +27,17 @@ const ENEMY_GROWTH = {
   hpPerWave: 0.03,
   dmgPerMinute: 0.15,
   dmgPerStage: 0.12,
-  dmgPerWave: 0
+  dmgPerWave: 0,
+  stageBands: [
+    // 首关没有装备：优先降低裸装期压力，Boss 也避免无装备硬磨。
+    { min: 1,  max: 1,  hp: 0.78, dmg: 0.75, bossHp: 0.90, bossDmg: 0.80 },
+    { min: 2,  max: 2,  hp: 0.90, dmg: 0.85, bossHp: 0.95, bossDmg: 0.90 },
+    { min: 3,  max: 5,  hp: 1.00, dmg: 1.00, bossHp: 1.00, bossDmg: 1.00 },
+    { min: 6,  max: 10, hp: 1.05, dmg: 1.05, bossHp: 1.00, bossDmg: 1.00 },
+    { min: 11, max: 15, hp: 1.10, dmg: 1.10, bossHp: 1.05, bossDmg: 1.10 },
+    { min: 16, max: 20, hp: 1.15, dmg: 1.15, bossHp: 1.10, bossDmg: 1.15 },
+    { min: 21, max: 25, hp: 1.20, dmg: 1.20, bossHp: 1.15, bossDmg: 1.20 }
+  ]
 };
 
 const ENEMY_DEFS = {

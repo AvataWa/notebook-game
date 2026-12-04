@@ -80,27 +80,23 @@ test('开局实际应用生命、墨水、移速、笔锋、冷却与专精', ()
   assert(near(e.maxhp - e.hp, 115), '笔锋没有正确放大实际伤害');
 });
 
-test('普通失败保留构筑与表现分，未装订紫装自动回收碎纸', () => {
+test('普通失败保留构筑与表现分，回顾后直接完成且不再装订回收', () => {
   M.resetAll(); M.beginRun(); G.state = 'play'; G.player.level = 3;
   const keys = firstItems();
-  assert(M.recordEquipment({ item: keys[0], rarity: 1 }), '第一件装备未记录');
-  assert(M.recordEquipment({ item: keys[1], rarity: 2 }), '第二件装备未记录');
+  assert(M.recordEquipment({ item: keys[0], rarity: 1 }), '兼容记录入口异常');
+  assert(M.recordEquipment({ item: keys[1], rarity: 2 }), '兼容记录入口异常');
   assert(M.settleRun(false), '失败没有进入结算');
   assert(G.state === 'metaRunSummary', '失败后没有先进入构筑回顾');
-  assert(M.settlement.earned === 13, '失败基础与首次到关奖励错误：' + M.settlement.earned);
-  assert(M.settlement.score === 3 && M.settlement.depthScore === 3 && M.settlement.flawlessBosses === 0, '失败局表现分错误');
+  const snapshot = M.settlement;
+  assert(snapshot.earned === 13, '失败基础与首次到关奖励错误：' + snapshot.earned);
+  assert(snapshot.score === 3 && snapshot.depthScore === 3 && snapshot.flawlessBosses === 0, '失败局表现分错误');
   assert(M.data.rankScores.length === 1 && M.data.rankScores[0] === 3, '失败局没有进入成绩席');
-  assert(M.settlement.slots === 1, '普通失败装订次数错误');
-  assert(M.continueSettlement() && G.state === 'metaSettlement', '无法从构筑回顾进入装订');
+  assert(snapshot.growth.head.level === 2 && snapshot.growth.head.xp === 0, '构筑回顾没有保留本局成长快照');
+  assert(M.continueSettlement() && G.state === 'metaHome' && !M.settlement, '回顾后没有直接完成结算');
   drawTexts.length = 0; G.render();
-  assert(drawTexts.includes('装备装订') && drawTexts.some(t => t.includes('攻 +')) && drawTexts.some(t => t.includes('部位经验 +')), '装订页缺少标题、属性或经验');
-  const uid = M.settlement.found[0].uid; M.toggleSettlement(uid);
-  assert(M.settlement.growth.head.level === 2 && M.settlement.growth.head.xp === 0, '本局两件头部装备没有累计 5 点经验并升至 2 级');
-  assert(M.finishSettlement(), '无法完成结算');
-  assert(M.data.inventory.length === 1 && M.data.inventory[0].key === keys[0] && M.data.inventory[0].rarity === 1, '装订装备未入库');
+  assert(!drawTexts.some(t => t.includes('装订') || t.includes('回收')), '仍出现装订或回收流程');
+  assert(M.data.inventory.length === 0 && M.data.paper === 0, '无装备产出时仍发生装订或回收');
   assert(M.data.equipment.head.level === 0 && M.data.equipment.head.xp === 0, '部位经验错误保留到局外');
-  assert(M.data.paper === 12, '未装订紫装没有回收为 12 碎纸：' + M.data.paper);
-  assert(G.state === 'metaHome', '结算后未返回手账');
 });
 
 test('构筑回顾保存主动辅助、词条、装备和认证信息', () => {
@@ -151,16 +147,15 @@ test('普通局 Boss 无伤增加表现分，装备成长仍仅本局有效', ()
   G.spawnBoss(1); const boss = G.enemies[G.enemies.length - 1]; G.killEnemy(boss);
   assert(M.run.bossStages.includes(1) && M.run.flawlessBosses === 1, 'Boss 击杀或无痛记录错误');
   M.settleRun(false);
-  assert(M.settlement.score === 11 && M.settlement.depthScore === 10 && M.settlement.flawlessBosses === 1, 'Boss 无伤没有正确加分');
-  assert(M.settlement.slots === 1 && M.continueSettlement() && G.state === 'metaSettlement', '普通局结算流程错误');
-  assert(M.settlement.growth.hands.level === 1 && M.settlement.growth.hands.xp === 0, '结算回顾未保留本局部位成长');
-  M.finishSettlement();
+  const snapshot = M.settlement;
+  assert(snapshot.score === 11 && snapshot.depthScore === 10 && snapshot.flawlessBosses === 1, 'Boss 无伤没有正确加分');
+  assert(snapshot.growth.hands.level === 1 && snapshot.growth.hands.xp === 0, '结算回顾未保留本局部位成长');
+  assert(M.continueSettlement() && G.state === 'metaHome' && !M.settlement, '普通局回顾后没有直接完成');
   assert(M.data.equipment.hands.level === 0 && M.data.equipment.hands.xp === 0, '部位经验错误带入局外');
 });
 
 test('继承装备进入下局统一 Lv.1，局内替换不修改仓库', () => {
-  M.resetAll(); M.beginRun(); M.recordEquipment({ item: 'glove', rarity: 1 }); M.settleRun(false); M.continueSettlement();
-  M.toggleSettlement(M.settlement.found[0].uid); M.finishSettlement();
+  M.resetAll(); M.addInventory({ key: 'glove', rarity: 1 });
   const eq = M.data.inventory[0], slot = G.ITEM_DEFS[eq.key].slot;
   assert(M.setInherited(eq.key, eq.rarity), '无法设置继承装备');
   M.beginRun();
@@ -198,14 +193,14 @@ test('Boss 战实际扣血取消无伤奖励，修正带不参与额外扣分', 
   M.continueSettlement(); M.finishSettlement();
 });
 
-test('第 5 关 Boss 与通关增加装订次数，Boss 记录来自实际击杀', () => {
+test('第 5 关 Boss 与通关保留击杀记录，结算不再生成装订次数', () => {
   M.resetAll(); M.beginRun(); G.state = 'play';
   G.spawnBoss(5); G.killEnemy(G.enemies[G.enemies.length - 1]);
   assert(M.run.bossStages.includes(5), 'Boss 击杀未记录');
-  M.settleRun(false); assert(M.settlement.slots === 2, '第 5 关 Boss 未增加装订次数');
+  M.settleRun(false); assert(M.settlement.win === false && !('slots' in M.settlement), '失败结算仍生成装订次数');
   M.continueSettlement(); M.finishSettlement(); M.beginRun();
   G.spawnBoss(5); G.killEnemy(G.enemies[G.enemies.length - 1]);
-  M.settleRun(true); assert(M.settlement.slots === 3, 'Boss 加通关装订次数不是 3');
+  M.settleRun(true); assert(M.settlement.win === true && !('slots' in M.settlement), '通关结算仍生成装订次数');
   M.continueSettlement(); M.finishSettlement();
 });
 
@@ -226,19 +221,17 @@ test('墨点收益计到 200 级，表现分仍截到 100 级', () => {
   M.continueSettlement(); M.finishSettlement();
 });
 
-test('重复装订与未装订普通装自动回收，Boss 金装不回收且结算只入账一次', () => {
+test('旧局内装备记录不入库不回收，回顾只完成一次并保留局外装备', () => {
   M.resetAll(); const keys = firstItems(), bossKey = Object.keys(G.ITEM_DEFS).find(key => G.ITEM_DEFS[key].bossSet);
   M.addInventory({ key: keys[0], rarity: 2 }); M.beginRun(); G.state = 'play';
   M.recordEquipment({ item: keys[0], rarity: 2 });
   M.recordEquipment({ item: keys[1], rarity: 1 });
   M.recordEquipment({ item: bossKey, rarity: 3 });
-  M.settleRun(false); M.continueSettlement(); M.toggleSettlement(M.settlement.found[0].uid);
-  const preview = M.settlementSalvage();
-  assert(preview.count === 2 && preview.paper === 17, '回收预览应为重复紫 12 + 未装订蓝 5，实际：' + JSON.stringify(preview));
-  drawTexts.length = 0; G.render(); assert(drawTexts.some(t => t.includes('回收 2 件') && t.includes('碎纸 +17')), '结算页未展示回收预览');
-  assert(M.finishSettlement() && M.data.paper === 17, '回收碎纸未正确入账');
-  assert(M.data.inventory.length === 1 && !M.data.inventory.some(eq => eq.key === bossKey), 'Boss 金装被错误回收或入库');
-  assert(!M.finishSettlement() && M.data.paper === 17, '重复完成结算导致碎纸重复入账');
+  M.settleRun(false);
+  assert(M.continueSettlement() && G.state === 'metaHome' && !M.settlement, '回顾后没有直接回到主界面');
+  assert(M.data.paper === 0 && M.data.inventory.length === 1 && M.data.inventory[0].key === keys[0], '旧记录错误入库、回收或覆盖局外装备');
+  assert(!M.data.inventory.some(eq => eq.key === bossKey), 'Boss 金装记录被错误入库');
+  assert(!M.finishSettlement() && M.data.paper === 0 && M.data.inventory.length === 1, '重复完成结算导致重复入账');
 });
 
 test('重铸最多三件未持有候选，生成与取消不扣费，选定后才替换并同步配置', () => {

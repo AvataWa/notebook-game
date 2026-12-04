@@ -373,29 +373,7 @@
     });
     if (!shown.length) txt('本局暂无记录', W / 2, 350, 17, GRAY, 'center');
     pager(entries.length, per, 590);
-    button({ x: W / 2 - 150, y: 638, w: 300, h: 46 }, '下一步', () => m.continueSettlement(), { size: 16 });
-  }
-
-  function drawSettlement() {
-    const m = meta(), s = m.settlement; if (!s) return;
-    panel('装备装订', '墨点 +' + s.earned + ' · 装订 ' + s.selected.length + '/' + s.slots);
-    txt('装备经验已全部入账，装订装备可在后续局继承。', 48, 98, 14, DARK);
-    const per = 4, shown = s.found.slice(page * per, page * per + per);
-    shown.forEach((eq, i) => {
-      const col = i % 2, row = Math.floor(i / 2), r = { x: 48 + col * 602, y: 138 + row * 218, w: 570, h: 190 };
-      const def = ITEM_DEFS[eq.key], rarity = RARITY_LIST[eq.rarity], selected = s.selected.includes(eq.uid);
-      ctx.fillStyle = 'rgba(255,250,238,0.95)'; ctx.fillRect(r.x, r.y, r.w, r.h); jrect(r.x, r.y, r.w, r.h, rarity.color, selected ? 2.8 : 1.6);
-      txt(def.name, r.x + 18, r.y + 34, 18, rarity.color, 'left', true);
-      txt(rarity.name + ' · ' + SLOT_NAME[def.slot] + ' · ' + equipmentLevelText(eq, s.growth), r.x + 18, r.y + 60, 12, GRAY);
-      ctx.font = '13px ' + FONT; ctx.fillStyle = DARK; lines(window.UICopy ? window.UICopy.itemShort(eq.key, eq.rarity, eq.roll) : itemDescription(eq.key, eq.rarity, eq.roll), r.x + 18, r.y + 92, 350, 20, 3);
-      txt('部位经验 +' + eq.xp, r.x + 18, r.y + 158, 12, GRAY);
-      button({ x: r.x + 410, y: r.y + 70, w: 130, h: 46 }, selected ? '已装订' : '装订', () => m.toggleSettlement(eq.uid), { enabled: selected || s.selected.length < s.slots, active: selected });
-    });
-    if (!shown.length) txt('本局没有新装备', W / 2, 340, 17, GRAY, 'center');
-    const salvage = m.settlementSalvage();
-    txt('未装订／重复普通装备回收 ' + salvage.count + ' 件 · 碎纸 +' + salvage.paper, W / 2, 120, 13, salvage.count ? PURPLE : GRAY, 'center');
-    pager(s.found.length, per, 590);
-    button({ x: W / 2 - 150, y: 648, w: 300, h: 44 }, '完成结算', () => m.finishSettlement(), { size: 16 });
+    button({ x: W / 2 - 150, y: 638, w: 300, h: 46 }, '完成结算', () => m.continueSettlement(), { size: 16 });
   }
 
   function drawTestEnd() {
@@ -410,7 +388,7 @@
 
   function drawMeta() {
     if (!active()) return false;
-    const owned = ['metaHome', 'metaRankDetails', 'metaBossChallenge', 'metaTalents', 'metaInventory', 'metaRunSummary', 'metaSettlement'].includes(state)
+    const owned = ['metaHome', 'metaRankDetails', 'metaBossChallenge', 'metaTalents', 'metaInventory', 'metaRunSummary'].includes(state)
       || ((state === 'over' || state === 'win') && meta().run && meta().run.mode === 'bossTest');
     // 战斗、三选一和装备弹窗会继续复用各自点击区域，不能在这里清空。
     if (!owned) return false;
@@ -421,7 +399,6 @@
     else if (state === 'metaTalents') drawTalents();
     else if (state === 'metaInventory') drawInventory();
     else if (state === 'metaRunSummary') drawSummary();
-    else if (state === 'metaSettlement') drawSettlement();
     else if ((state === 'over' || state === 'win') && meta().run && meta().run.mode === 'bossTest') drawTestEnd();
     else return false;
     return true;
@@ -544,7 +521,7 @@
   function handleMetaPointer(e) {
     if (!active()) return false;
     if (meta().confirmDefeat()) return true;
-    const states = ['metaHome', 'metaRankDetails', 'metaBossChallenge', 'metaTalents', 'metaInventory', 'metaRunSummary', 'metaSettlement'];
+    const states = ['metaHome', 'metaRankDetails', 'metaBossChallenge', 'metaTalents', 'metaInventory', 'metaRunSummary'];
     if (!states.includes(state) && !((state === 'over' || state === 'win') && meta().run && meta().run.mode === 'bossTest')) return false;
     runHit(e); return true;
   }

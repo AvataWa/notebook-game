@@ -134,6 +134,9 @@ test('愤怒挥击执行双挥，近战挥击可以弹反', () => {
   T.startAttack(e, 'swipe'); e.huntMode = 'active'; e.huntT = 0.1; T.update(e, 0.001);
   assert(G.player.hp === hp && e.huntMode === 'recover', '挥击弹反未生效');
   assert(G.floats.some(f => f.txt === '弹反！'), '挥击弹反缺少反馈');
+  assert(e.attackParried && e.actionHit, '挥击弹反没有锁定本次招式');
+  T.startAttack(e, 'swipe');
+  assert(e.attackParried === false && e.actionHit === false, '下一次挥击没有重置弹反状态');
 });
 test('涂改带弹体可以被吸墨弹反', () => {
   const e = freshBoss(); G.player.x = 70; G.castAbsorb();

@@ -52,11 +52,17 @@ function checkPose(e) {
   }
 }
 
-test('设计表与正式实体映射覆盖主角、普通怪、精英和 10 个 Boss', () => {
+const NEW_PREVIEW_IDS = ['capguard', 'clipflea', 'bubblefloat', 'leakpen', 'pulppriest',
+  'splitpaper', 'rulersniper', 'crevicehunter', 'elitestapler', 'elitepigment'];
+const NEW_BOSS_PREVIEW_IDS = ['bossTapeRay', 'bossCompass', 'bossBookmarkGecko', 'bossPenSwordsman', 'bossBottleWhale'];
+
+test('设计表覆盖现有角色与全部新外观，新怪不进入正式刷怪池', () => {
   const normalIds = Object.keys(G.enemyDefs);
-  const ids = new Set(['player', ...normalIds, ...G.runtime.BOSS_IDS]);
-  assert(ids.size === CreatureDesigns.DEFS.length && ids.size === 29, '角色覆盖数量不是 29');
+  const ids = new Set(['player', ...normalIds, ...G.runtime.BOSS_IDS, ...NEW_PREVIEW_IDS, ...NEW_BOSS_PREVIEW_IDS]);
+  assert(ids.size === CreatureDesigns.DEFS.length && ids.size === 44, '角色覆盖数量不是 44');
   for (const id of ids) assert(CreatureDesigns.DEFS.some(d => d.id === id), '缺少角色定义：' + id);
+  for (const id of NEW_PREVIEW_IDS) assert(!G.enemyDefs[id], '预览怪被提前加入刷怪池：' + id);
+  for (const id of NEW_BOSS_PREVIEW_IDS) assert(!G.runtime.BOSS_IDS.includes(id), '新 Boss 被提前加入旧关卡映射：' + id);
 });
 
 test('全部普通怪与精英在正式更新和绘制后坐标有限，蜘蛛保留原始 rig', () => {
@@ -70,6 +76,40 @@ test('全部普通怪与精英在正式更新和绘制后坐标有限，蜘蛛�
     else assert(e.creatureId === e.type, '正式角色 ID 映射错误：' + e.type);
     checkPose(e); G.drawEnemyFull(e);
   }
+});
+
+test('10 个新怪预览全部经过正式运动与绘制入口，碰撞半径保持不变', () => {
+  fresh();
+  NEW_PREVIEW_IDS.forEach((id, i) => {
+    const d = CreatureDesigns.DEFS.find(item => item.id === id);
+    const e = { id: 31000 + i, type: id, name: d.name, elite: d.group === 'elite',
+      x: 40 + i * 4, y: 20, r: d.r, hp: 100, maxhp: 100, sp: d.speed, dmg: 0,
+      walk: 0, hitCd: 0, flash: 0, squash: 0, dotT: 0, dotDps: 0,
+      vx: 0, vy: 0, kbx: 0, kby: 0, ink: 0, shade: false, swingT: 0, shotWindup: 0,
+      locomotionAngle: d.legs ? Math.PI / 2 : 0 };
+    G.runtime.updateEnemy(e, 1 / 60, 0, true);
+    assert(e.creatureId === id, '新怪正式映射错误：' + id);
+    checkPose(e); G.drawEnemyFull(e);
+    assert(e.r === d.r && Number.isFinite(e.x) && Number.isFinite(e.y), '新怪预览改变碰撞或产生无效坐标：' + id);
+  });
+});
+
+test('5 个新 Boss 预览按显式 ID 使用正式绘制，不改变旧 Boss 顺序', () => {
+  fresh();
+  NEW_BOSS_PREVIEW_IDS.forEach((id, i) => {
+    const d = CreatureDesigns.DEFS.find(item => item.id === id);
+    const e = { id: 41000 + i, type: id, name: d.name, boss: true, stage: 21 + i,
+      arch: 'preview', mode: 'chase', modeT: 0, phase: 1,
+      x: 60 + i * 8, y: 20, r: d.r, hp: 100, maxhp: 100, sp: d.speed, dmg: 0,
+      walk: 0, hitCd: 0, flash: 0, squash: 0, dotT: 0, dotDps: 0,
+      vx: 0, vy: 0, kbx: 0, kby: 0, ink: 0, shade: false, swingT: 0, shotWindup: 0,
+      locomotionAngle: d.legs ? Math.PI / 2 : 0 };
+    G.runtime.updateEnemy(e, 1 / 60, 0, true);
+    assert(e.creatureId === id, '新 Boss 显式映射错误：' + id);
+    checkPose(e); G.drawEnemyFull(e);
+    assert(e.r === d.r && Number.isFinite(e.x) && Number.isFinite(e.y), '新 Boss 预览改变碰撞或产生无效坐标：' + id);
+  });
+  assert(G.runtime.BOSS_IDS.length === 10 && G.runtime.BOSS_IDS[0] === 'bossScribble' && G.runtime.BOSS_IDS[9] === 'bossNotebook', '旧 Boss 顺序被修改');
 });
 
 test('10 个 Boss 全部使用各自新造型，红笔判官使用独立双足', () => {
@@ -130,5 +170,20 @@ test('主角绘制放大 1.5 倍，人形怪绘制放大 1.3 倍且不改碰撞'
   assert(e.r === radius, '外观放大修改了怪物碰撞半径');
 });
 
-console.log(failed ? 'CREATURE_GAME_TEST_FAILURES: ' + failed : 'CREATURE_GAME_TEST_OK (7/7)');
+test('透明胶鳐身体实时跟随战斗朝向，四方向与攻击判定一致', () => {
+  fresh(); G.spawnBoss(21); const e = G.enemies[G.enemies.length - 1];
+  G.runtime.attachEnemy(e);
+  assert(e.creatureId === 'bossTapeRay' && !e.creatureRig, '胶鳐不应依赖腿部骨架转向');
+  const radius = e.r;
+  for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    e.faceA = angle;
+    G.runtime.drawEnemyBody(fakeCtx, e, '#252b38');
+    const visualAngle = e.locomotionAngle - Math.PI / 2;
+    const delta = Math.atan2(Math.sin(visualAngle - angle), Math.cos(visualAngle - angle));
+    assert(Math.abs(delta) < 0.000001, '胶鳐身体朝向与 faceA 不一致：' + angle);
+  }
+  assert(e.r === radius, '转向修改了碰撞半径');
+});
+
+console.log(failed ? 'CREATURE_GAME_TEST_FAILURES: ' + failed : 'CREATURE_GAME_TEST_OK (10/10)');
 process.exit(failed ? 1 : 0);
