@@ -11,13 +11,15 @@
   });
   const QUALITY_IDS = Object.keys(QUALITY);
   const CORE_KINDS = new Set(['support', 'passive', 'opaffix']);
-  const GENERIC_MULTIPASSIVES = new Set(['dmg', 'haste', 'spd', 'hpup', 'magnet', 'crit']);
+  const GENERIC_MULTIPASSIVES = STAT_AFFIX_IDS;
+  const QUALITY_ORDER = ['green', 'blue', 'purple', 'gold'];
   const ENTRY_BY_KEY = new Map();
   for (const entry of DATA.entries) ENTRY_BY_KEY.set(entry.kind + ':' + entry.name, entry);
 
   const S = {
     coreMisses: 0,
     pityCount: 0,
+    statMisses: 0,
     pendingStage: 0,
     rewards: [],
     lastReward: null
@@ -102,21 +104,40 @@
   function describeSupport(sp) {
     return supportDescription(sp.id, sp.lvl, qualityForSupport(sp));
   }
+  function isStatAffix(card) {
+    return !!(card && card.kind === 'passive' && GENERIC_MULTIPASSIVES.has(card.id) && !card.skill && !card.form && !card.shield);
+  }
+  function statValue(id, quality) {
+    const values = STAT_AFFIX_VALUES[id];
+    return values ? values[Math.max(0, QUALITY_ORDER.indexOf(validQuality(quality)))] : 0;
+  }
+  function statDescription(id, value) {
+    const v = fmt(value);
+    switch (id) {
+      case 'dmg': return '全部伤害 +' + v + '%';
+      case 'haste': return '全部技能释放频率 +' + v + '%，墨潮蓄力速度 +' + v + '%';
+      case 'spd': return '移动速度 +' + v + '%';
+      case 'hpup': return '最大生命 +' + v + ' 并回复 ' + v;
+      case 'magnet': return '普通怪物击杀经验 +' + v + '%';
+      case 'crit': return '暴击率 +' + v + '%';
+      case 'absorbdmg': return '吸墨／弹反伤害 +' + v + '%';
+      case 'surgedmg': return '墨潮伤害 +' + v + '%';
+      case 'inkmax': return '墨水上限 +' + v + ' 并回复 ' + v;
+      case 'range': return '全部主动与吸墨范围 +' + v + '%';
+      default: return '';
+    }
+  }
+  function statSummary(id) {
+    const total = player && player.statAffixTotals && player.statAffixTotals[id] || 0;
+    return total > 0 ? statDescription(id, total) : (PASSIVES.find(p => p.id === id) || {}).desc || '';
+  }
   function passiveDescription(card, quality) {
     const passive = PASSIVES.find(p => p.id === card.id);
     if (!passive) return card.desc || '';
     const entry = entryFor(card);
     if (!entry || entry.rule !== 'multi') return passive.desc;
-    const m = QUALITY[validQuality(quality)].mul;
-    switch (card.id) {
-      case 'dmg': return '全部伤害 +' + fmt(10 * m) + '%';
-      case 'haste': return '全部技能释放频率提升 ' + fmt(6 * m) + '%，墨潮蓄力时间 -' + fmt(6 * m) + '%';
-      case 'spd': return '移动速度 +' + fmt(6 * m) + '%';
-      case 'hpup': return '最大生命 +' + fmt(20 * m) + ' 并回复 ' + fmt(20 * m);
-      case 'magnet': return '普通怪物击杀经验 +' + fmt(15 * m) + '%';
-      case 'crit': return '暴击率 +' + fmt(10 * m) + '%（双倍伤害）';
-      default: return passive.desc;
-    }
+    if (isStatAffix(card)) return statDescription(card.id, statValue(card.id, quality));
+    return passive.desc;
   }
   function descriptionForCard(card, quality) {
     if (card.kind === 'support') return supportDescription(card.sup, 1, quality);
@@ -245,20 +266,58 @@
   }
 
   function applyGenericPassive(id, quality) {
-    const m = QUALITY[validQuality(quality)].mul;
-    if (id === 'dmg') player.dmgMul *= 1 + 0.10 * m;
-    else if (id === 'haste') player.cdMul *= 1 - 0.06 * m;
-    else if (id === 'spd') player.speed *= 1 + 0.06 * m;
+    const amount = statValue(id, quality);
+    player.statAffixTotals ||= {};
+    const before = player.statAffixTotals[id] || 0, after = before + amount;
+    player.statAffixTotals[id] = after;
+    // 同名百分比先加法汇总，再通过前后倍率差应用到角色；其他系统仍保持原乘算关系。
+    const scaleRatio = () => (100 + after) / (100 + before);
+    if (id === 'dmg') player.dmgMul *= scaleRatio();
+    else if (id === 'haste') player.cdMul *= (100 + before) / (100 + after);
+    else if (id === 'spd') player.speed *= scaleRatio();
     else if (id === 'hpup') {
-      player.maxhp += 20 * m;
-      player.hp = Math.min(player.maxhp, player.hp + 20 * m);
-    } else if (id === 'magnet') player.xpMul *= 1 + 0.15 * m;
-    else if (id === 'crit') player.crit += 0.10 * m;
+      player.bonusHp = (player.bonusHp || 0) + amount;
+      player.maxhp += amount;
+      player.hp = Math.min(player.maxhp, player.hp + amount);
+    } else if (id === 'magnet') player.xpMul *= scaleRatio();
+    else if (id === 'crit') player.crit += amount / 100;
+    else if (id === 'absorbdmg') player.absorbDmgMul = 1 + after / 100;
+    else if (id === 'surgedmg') player.surgeDmgMul = 1 + after / 100;
+    else if (id === 'inkmax') {
+      player.bonusInk = (player.bonusInk || 0) + amount;
+      player.maxInk += amount;
+      player.ink = Math.min(player.maxInk, player.ink + amount);
+    } else if (id === 'range') player.radMul *= scaleRatio();
+  }
+
+  function allSupportsFull() {
+    return !!(player.actives.length && player.actives.every((a, i) => a.supports.length >= supportCap(i)));
+  }
+  function ensureStatOption(picks) {
+    if (state !== 'levelup' || !picks.length || picks.some(c => c.bossReward)) return picks;
+    const result = picks.slice(), hasStat = result.some(isStatAffix);
+    const required = buildStage() <= 3 || allSupportsFull() || S.statMisses >= 2;
+    if (required && !hasStat) {
+      const candidates = buildOptionPool().filter(isStatAffix);
+      const wrapped = candidates.map(card => ({
+        card, weight: window.OptionDirectorRuntime ? OptionDirectorRuntime.score(card) : (card.weight || 1)
+      }));
+      const picked = weightedOptionPicks(wrapped, 1)[0];
+      // 扩容保底在上一轮导演之后执行；属性卡只能替换普通槽，绝不能吃掉新槽位奖励。
+      let index = -1;
+      for (let i = result.length - 1; i >= 0; i--) {
+        if (!result[i].slotGuarantee && !result[i].core) { index = i; break; }
+      }
+      if (picked && index >= 0) result[index] = picked.card;
+    }
+    S.statMisses = result.some(isStatAffix) ? 0 : S.statMisses + 1;
+    return result;
   }
 
   const baseBuildOptions = buildOptions;
   buildOptions = function() {
     const result = baseBuildOptions();
+    cards = ensureStatOption(cards);
     cards.forEach(card => decorateCard(card, { boss: false }));
     layoutCards(cards.length);
     return result;
@@ -281,7 +340,7 @@
     finally { if (originalFx) passive.fx = originalFx; }
     if (result === false) return false;
 
-    if (card.kind === 'support' && !card.acquire) {
+    if (card.kind === 'support') {
       const active = getActive(card.skill);
       const sp = active && active.supports.find(support => support.id === card.sup);
       if (sp) sp.quality = card.quality;
@@ -324,7 +383,7 @@
   const baseResetGame = resetGame;
   resetGame = function() {
     const result = baseResetGame();
-    S.coreMisses = 0; S.pityCount = 0; S.pendingStage = 0; S.rewards.length = 0; S.lastReward = null;
+    S.coreMisses = 0; S.pityCount = 0; S.statMisses = 0; S.pendingStage = 0; S.rewards.length = 0; S.lastReward = null;
     if (state === 'start') {
       cards.forEach(card => decorateCard(card, { boss: false }));
       layoutCards(cards.length);
@@ -357,8 +416,8 @@
     };
     const coreCount = DATA.entries.filter(entry => entry.core).length;
     return {
-      ok: counts.support === 71 && counts.passive === 89 && counts.operation === 63
-        && actual.length === 223 && DATA.entries.length === 223 && coreCount === 44
+      ok: counts.support === 71 && counts.passive === 93 && counts.operation === 63
+        && actual.length === 227 && DATA.entries.length === 227 && coreCount === 44
         && !missing.length && !unknown.length && !bossErrors.length,
       counts, total: actual.length, coreCount, missing, unknown, bossErrors
     };
@@ -369,6 +428,7 @@
   window.AffixQualityRuntime = {
     data: DATA, qualities: QUALITY, state: S, validation,
     entryFor, rawName, isCore, isActiveBound, effectiveLevel, qualityForSupport,
+    isStatAffix, statValue, statDescription, statSummary, ensureStatOption,
     describeSupport, supportDescription, passiveDescription, decorateCard,
     rollQuality, chooseCore, coreWeight, buildBossOptions, openBossReward,
     validateCatalog

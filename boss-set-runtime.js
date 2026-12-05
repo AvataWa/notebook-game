@@ -31,6 +31,7 @@
     // 五件金装全部改为制作，Boss 只掉落通用与专属制作材料。
     const cores = 2 + (enemy.bossTookHit ? 0 : 1);
     drops.push({ kind: 'material', bossSet: SET, material: 'cores', amount: cores, x: enemy.x - 34, y: enemy.y + 24, bob: 1.7 });
+    ensureCoreDropReachable(drops[drops.length - 1]);
     const horn = !d.firstHorn || d.hornDry >= 2 || Math.random() < 0.35;
     d.kills++;
     if (horn) {

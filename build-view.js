@@ -21,6 +21,7 @@
     joy.active = false; joy.dx = 0; joy.dy = 0;
     for (const key of Object.keys(keys)) keys[key] = false;
     buildPage = 0; state = 'build';
+    if (window.SlotProgressionRuntime) SlotProgressionRuntime.acknowledge();
     return true;
   }
   function closeBuildView() {
@@ -91,12 +92,12 @@
   function drawSkillEntry(a, rect) {
     const def = SKILL_DEFS[a.id], icons = window.SkillIconRuntime;
     buildCard(rect, attrOf(a.id));
-    if (icons) icons.draw(a.id, 'active', rect.x + 12, rect.y + 13, 54, { level: a.lvl, state: a.supports.length + '/' + supportCap() });
+    if (icons) icons.draw(a.id, 'active', rect.x + 12, rect.y + 13, 54, { level: a.lvl, state: a.supports.length + '/' + supportCap(player.actives.indexOf(a)) });
     const textX = rect.x + (icons ? 76 : 14), textW = rect.w - (icons ? 90 : 28);
     ctx.textAlign = 'left'; ctx.fillStyle = attrOf(a.id); ctx.font = 'bold 15px ' + FONT;
     ctx.fillText(def.name + (icons ? '' : '  Lv.' + a.lvl), textX, rect.y + 23, textW - 60);
     ctx.textAlign = 'right'; ctx.fillStyle = PURPLE; ctx.font = 'bold 11px ' + FONT;
-    ctx.fillText('辅 ' + a.supports.length + '/' + supportCap(), rect.x + rect.w - 14, rect.y + 22);
+    ctx.fillText('辅 ' + a.supports.length + '/' + supportCap(player.actives.indexOf(a)), rect.x + rect.w - 14, rect.y + 22);
     drawTagChip('主动 · ' + skillTagText(a.id), textX, rect.y + 30, attrOf(a.id), 10, textW);
     ctx.fillStyle = DARK; ctx.font = '11px ' + FONT; ctx.textAlign = 'left';
     buildWrap(window.UICopy ? window.UICopy.skillShort(a.id) : def.desc, textX, rect.y + 65, textW - 45, 15, 2);
@@ -112,7 +113,9 @@
     ctx.textAlign = 'right'; ctx.fillStyle = GRAY; ctx.font = '10px ' + FONT;
     ctx.fillText(title, rect.x + rect.w - 14, rect.y + 21);
     ctx.textAlign = 'left'; ctx.fillStyle = DARK; ctx.font = '11px ' + FONT;
-    buildWrap(window.UICopy ? window.UICopy.affixShort(def) : def.desc, rect.x + 14, rect.y + 43, rect.w - 28, 15, 2);
+    const desc = isPassive && STAT_AFFIX_IDS.has(def.id) && window.AffixQualityRuntime
+      ? AffixQualityRuntime.statSummary(def.id) : (window.UICopy ? window.UICopy.affixShort(def) : def.desc);
+    buildWrap(desc, rect.x + 14, rect.y + 43, rect.w - 28, 15, 2);
   }
   function drawEquipmentEntry(entry, rect) {
     const eq = entry.eq, def = ITEM_DEFS[eq.key], ri = rarityIndex(eq), rarity = RARITY_LIST[ri], stats = equipmentBaseStats(eq);

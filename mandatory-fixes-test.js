@@ -48,6 +48,9 @@ eval(src + `\n;globalThis.G = {
   set spawnAcc(v) { spawnAcc = v; }, set nextHordeT(v) { nextHordeT = v; }
 };`);
 
+// 这些用例只验证供卡与子弹命中去重；关闭随机关卡地形，避免纸卷在命中前挡弹造成偶发零伤害。
+if (global.TerrainRuntime) global.TerrainRuntime.active = () => false;
+
 let passed = 0, failed = 0;
 const realRandom = Math.random;
 function test(name, fn) {
@@ -57,6 +60,10 @@ function test(name, fn) {
 }
 function assert(ok, msg) { if (!ok) throw new Error(msg); }
 function near(a, b, eps = 0.001) { return Math.abs(a - b) < eps; }
+function sceneDebug(e) {
+  return JSON.stringify({ state: G.state, terrain: global.TerrainRuntime && global.TerrainRuntime.active(), enemy: { x: e.x, y: e.y, r: e.r, dead: !!e.dead, stunT: e.stunT },
+    bullets: G.bullets.map(b => ({ kind: b.kind, x: b.x, y: b.y, life: b.life, hits: b.hits, hitTargetIds: b.hitTargetIds })) });
+}
 function seeded(seed) {
   let state = seed >>> 0;
   return () => {
@@ -73,6 +80,8 @@ function fresh(actives = []) {
   G.player.level = 1; G.player.xpNext = 999999; G.player.hp = G.player.maxhp = 99999;
   G.player.actives = actives.map(id => ({ id, lvl: 1, supports: [], t: 999, uc: 0 }));
   G.spawnAcc = -9999; G.nextHordeT = 9999;
+  // 先完成首次翻页初始化，再放置测试目标，避免目标被安全位置校正移离静止子弹。
+  G.update(0);
   return G.player;
 }
 function target(x = 100, y = 0, r = 60) {
@@ -122,15 +131,15 @@ test('同一颗穿透子弹对同一目标只结算一次', () => {
   fresh(); const e = target();
   G.fireBullet(e.x, e.y, 0, 0, 30, 'ice', { hits: 3, life: 1 });
   for (let i = 0; i < 5; i++) G.update(0.033);
-  assert(near(e.maxhp - e.hp, 30), '同一目标被重复结算，伤害为 ' + (e.maxhp - e.hp));
+  assert(near(e.maxhp - e.hp, 30), '同一目标伤害错误，实际为 ' + (e.maxhp - e.hp) + '，场景 ' + sceneDebug(e));
 });
 
 test('穿透子弹仍可分别命中不同目标', () => {
   fresh(); const first = target(100, 0, 40), second = target(100, 0, 40);
   G.fireBullet(100, 0, 0, 0, 30, 'ice', { hits: 3, life: 1 });
   for (let i = 0; i < 5; i++) G.update(0.033);
-  assert(near(first.maxhp - first.hp, 30), '第一个目标伤害错误');
-  assert(near(second.maxhp - second.hp, 30), '第二个目标伤害错误');
+  assert(near(first.maxhp - first.hp, 30), '第一个目标伤害错误，实际为 ' + (first.maxhp - first.hp) + '，场景 ' + sceneDebug(first));
+  assert(near(second.maxhp - second.hp, 30), '第二个目标伤害错误，实际为 ' + (second.maxhp - second.hp));
 });
 
 test('纸飞机同一条分裂链不会回打已经命中的目标', () => {
@@ -138,7 +147,8 @@ test('纸飞机同一条分裂链不会回打已经命中的目标', () => {
   G.fireBullet(e.x, e.y, 0, 0, 30, 'torn', { hits: 1, gen: 1, extra: 0, life: 1 });
   G.update(0.033);
   const parentDamage = e.maxhp - e.hp;
-  assert(near(parentDamage, 30) && G.bullets.length > 0, '纸飞机没有正常分裂');
+  assert(near(parentDamage, 30), '纸飞机父弹伤害错误，实际为 ' + parentDamage + '，场景 ' + sceneDebug(e));
+  assert(G.bullets.length > 0, '纸飞机父弹命中后没有留下分裂子弹');
   for (let i = 0; i < 12; i++) G.update(0.033);
   assert(near(e.maxhp - e.hp, parentDamage), '分裂子弹回打原目标，伤害为 ' + (e.maxhp - e.hp));
 });

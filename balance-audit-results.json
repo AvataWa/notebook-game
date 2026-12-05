@@ -1,91 +1,66 @@
 {
   "meta": {
-    "started": "2026-11-30T09:02:19.696Z",
+    "started": "2026-12-05T18:17:53.793Z",
     "baseSeed": 20261130,
     "dt": 0.033,
-    "mode": "runs",
+    "mode": "smoke",
     "assumptions": "角色局外 Lv1；无天赋、无局外装备；正式战斗公式；固定随机种子。机器人数值不代表真人胜率。",
+    "variant": {
+      "playerDamage": 1,
+      "playerHp": 1,
+      "xp": 1,
+      "enemyHp": 1,
+      "enemyDmg": 1,
+      "bossHp": 1,
+      "bossDmg": 1,
+      "earlyHp": 1,
+      "earlyDmg": 1,
+      "earlyBossHp": 1,
+      "earlyBossDmg": 1
+    },
     "note": "木桩为隔离生存的 45 秒单体测试；完整局不使用锁血或增伤。"
   },
-  "smoke": [],
-  "dps": [],
-  "buildDps": [],
-  "groupDps": [],
-  "runs": [
+  "smoke": [
     {
-      "character": "summon",
-      "seed": 20266130,
+      "character": "draft",
+      "seed": 20261130,
       "tier": "high",
-      "outcome": "timeout",
-      "time": 3600.033,
-      "level": 29,
-      "page": 3,
-      "kills": 1790,
+      "outcome": "smoke-ok",
+      "time": 60.033,
+      "level": 4,
+      "page": 1,
+      "kills": 62,
       "hp": 100,
       "maxhp": 100,
       "damage": {
-        "absorb": 3061104.906,
-        "icespear": 1015195.93,
-        "volcanic": 769733.047,
-        "other": 576619.029,
-        "candle": 371722.695,
-        "shieldrush": 261182.304,
-        "surge": 64695.707,
-        "dive": 22828.545
+        "cyclone": 3822.895,
+        "ink": 810.273,
+        "shieldrush": 644.669,
+        "other": 607.972,
+        "dive": 234.925
       },
-      "bosses": [
-        {
-          "id": 295,
-          "stage": 1,
-          "name": "乱线魔王",
-          "hp": 13860,
-          "start": 122.533,
-          "startLevel": 10,
-          "startDamage": 33628.726,
-          "ttk": 51.067,
-          "dps": 271.41,
-          "endLevel": 10
-        },
-        {
-          "id": 826,
-          "stage": 2,
-          "name": "涂改巨灵",
-          "hp": 21120,
-          "start": 284.633,
-          "startLevel": 20,
-          "startDamage": 158327.803,
-          "ttk": 88.4,
-          "dps": 238.914,
-          "endLevel": 20
-        }
-      ],
+      "bosses": [],
       "hitsTaken": 0,
       "hpLost": 0,
       "damageByKind": {},
       "lastHit": null,
       "death": null,
-      "noInkTime": 0.033,
-      "maxEnemies": 40,
+      "noInkTime": 0,
+      "maxEnemies": 14,
       "stalled": false,
+      "offers": {
+        "support": 3,
+        "active": 1,
+        "passive": 4,
+        "opaffix": 1
+      },
       "actives": [
         {
-          "id": "icespear",
+          "id": "cyclone",
           "lvl": 1,
           "supports": [
             {
-              "id": "onkill",
-              "lvl": 2
-            },
-            {
-              "id": "multi",
-              "lvl": 2
-            },
-            {
-              "id": "heavynib",
-              "lvl": 1
-            },
-            {
-              "id": "homing",
+              "id": "core",
               "lvl": 1
             }
           ]
@@ -93,74 +68,14 @@
         {
           "id": "shieldrush",
           "lvl": 1,
-          "supports": [
-            {
-              "id": "swift",
-              "lvl": 1
-            },
-            {
-              "id": "physvuln",
-              "lvl": 1
-            }
-          ]
-        },
-        {
-          "id": "volcanic",
-          "lvl": 1,
-          "supports": [
-            {
-              "id": "areagravity",
-              "lvl": 1
-            },
-            {
-              "id": "fireburn",
-              "lvl": 1
-            },
-            {
-              "id": "areastack",
-              "lvl": 1
-            },
-            {
-              "id": "firecrit",
-              "lvl": 2
-            }
-          ]
-        },
-        {
-          "id": "candle",
-          "lvl": 1,
-          "supports": [
-            {
-              "id": "ondive",
-              "lvl": 1
-            },
-            {
-              "id": "unleash",
-              "lvl": 1
-            },
-            {
-              "id": "areadeath",
-              "lvl": 1
-            },
-            {
-              "id": "stain",
-              "lvl": 1
-            }
-          ]
+          "supports": []
         }
       ],
       "taken": {
-        "fulldamage": true,
-        "inkpower": true,
-        "chargeparry": true,
-        "fastabsorb": true,
-        "reflectpierce": true,
-        "freeentry": true,
-        "shield_charge": true,
-        "fastcharge": true
+        "form_cyclone": true
       },
       "passives": {
-        "dmgMul": 1,
+        "dmgMul": 1.625,
         "cdMul": 1,
         "crit": 0,
         "speed": 168,
@@ -168,11 +83,204 @@
       },
       "noInkRatio": 0,
       "finalRewardsPending": false,
-      "remainingEnemies": 40,
+      "remainingEnemies": 14,
       "state": "play",
       "pickSummary": {
-        "count": 28
+        "count": 3
+      }
+    },
+    {
+      "character": "colors",
+      "seed": 20261131,
+      "tier": "high",
+      "outcome": "smoke-ok",
+      "time": 60.033,
+      "level": 5,
+      "page": 1,
+      "kills": 76,
+      "hp": 82,
+      "maxhp": 100,
+      "damage": {
+        "colorSlash": 2591.626,
+        "arc": 2227.579,
+        "colorSword": 701.792,
+        "ink": 664.031,
+        "surge": 212.647,
+        "surgeThunder": 136.744,
+        "other": 77.189
+      },
+      "bosses": [],
+      "hitsTaken": 3,
+      "hpLost": 18,
+      "damageByKind": {
+        "enemy": 5,
+        "bullet": 6,
+        "hazard": 7
+      },
+      "lastHit": {
+        "kind": "hazard",
+        "source": "喷墨涂鸦",
+        "damage": 7,
+        "hpLost": 7,
+        "time": 54.867,
+        "page": 1
+      },
+      "death": null,
+      "noInkTime": 0,
+      "maxEnemies": 14,
+      "stalled": false,
+      "offers": {
+        "support": 3,
+        "opaffix": 2,
+        "passive": 4,
+        "active+": 2,
+        "active": 1
+      },
+      "actives": [
+        {
+          "id": "arc",
+          "lvl": 3,
+          "supports": [
+            {
+              "id": "thunderchain",
+              "lvl": 1
+            },
+            {
+              "id": "focus",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {},
+      "passives": {
+        "dmgMul": 1.625,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 6,
+      "state": "play",
+      "pickSummary": {
+        "count": 4
       }
     }
-  ]
+  ],
+  "dps": [],
+  "buildDps": [],
+  "groupDps": [],
+  "characterDps": [],
+  "bossCurve": [],
+  "optionSim": [],
+  "runs": [],
+  "summary": {
+    "runs": [
+      {
+        "character": "draft",
+        "seed": 20261130,
+        "tier": "high",
+        "outcome": "smoke-ok",
+        "page": 1,
+        "level": 4,
+        "minutes": 1.001,
+        "kills": 62,
+        "hp": 100,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "cyclone",
+            3822.895
+          ],
+          [
+            "ink",
+            810.273
+          ],
+          [
+            "shieldrush",
+            644.669
+          ],
+          [
+            "other",
+            607.972
+          ]
+        ],
+        "actives": [
+          {
+            "id": "cyclone",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "core",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "shieldrush",
+            "lvl": 1,
+            "supports": []
+          }
+        ]
+      },
+      {
+        "character": "colors",
+        "seed": 20261131,
+        "tier": "high",
+        "outcome": "smoke-ok",
+        "page": 1,
+        "level": 5,
+        "minutes": 1.001,
+        "kills": 76,
+        "hp": 82,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "colorSlash",
+            2591.626
+          ],
+          [
+            "arc",
+            2227.579
+          ],
+          [
+            "colorSword",
+            701.792
+          ],
+          [
+            "ink",
+            664.031
+          ]
+        ],
+        "actives": [
+          {
+            "id": "arc",
+            "lvl": 3,
+            "supports": [
+              {
+                "id": "thunderchain",
+                "lvl": 1
+              },
+              {
+                "id": "focus",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "medianDps": {
+      "1": null,
+      "5": null
+    }
+  }
 }

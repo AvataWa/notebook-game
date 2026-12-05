@@ -23,7 +23,7 @@
       chain: `连锁/分裂/弹射 +${n}`,
       homing: `子弹追踪，转向 +${n} 档`,
       blast: `命中溅射 ${30 * n}% 伤害`,
-      wide: `范围 +${22 * n}%`,
+      wide: `范围/线长 +${15 * n}%`,
       saturate: `范围伤害 +${20 * n}%`,
       soak: `范围内受伤 +${8 * n}%`,
       sheath: `范围技能释放频率提升 ${10 * n}%`,
@@ -70,9 +70,9 @@
     show({ title: card.name, subtitle, tag: category + (role ? '｜' + role : ''), body, color: cardTypeColor(card),
       icon: window.SkillIconRuntime ? SkillIconRuntime.cardMeta(card) : null });
   }
-  function skillDetail(a) {
-    const def = SKILL_DEFS[a.id];
-    const lines = [def.desc, `等级 Lv.${a.lvl}`, `辅助 ${a.supports.length}/${supportCap()}`];
+  function skillDetail(a, slotIndex = player.actives.indexOf(a), stage = buildStage()) {
+    const def = SKILL_DEFS[a.id], activeIndex = Math.max(0, slotIndex);
+    const lines = [def.desc, `等级 Lv.${a.lvl}`, `辅助 ${a.supports.length}/${supportCap(activeIndex, stage)}`];
     if (!a.supports.length) lines.push('尚未镶嵌辅助技能');
     for (const sp of a.supports) {
       const quality = window.AffixQualityRuntime ? AffixQualityRuntime.qualities[AffixQualityRuntime.qualityForSupport(sp)] : null;
@@ -80,7 +80,7 @@
       lines.push(`◆ ${window.CharacterRuntime ? CharacterRuntime.supportName(sp.id) : SUPPORTS[sp.id].name} Lv.${sp.lvl}${quality ? ' · ' + quality.label : ''} · ${supportTagText(sp.id)}`, description);
     }
     show({ title: def.name, subtitle: '完整机制', tag: '主动 · ' + skillTagText(a.id), body: lines.join('\n'), color: attrOf(a.id),
-      icon: window.SkillIconRuntime ? { id: a.id, kind: 'active', level: a.lvl, state: a.supports.length + '/' + supportCap() } : null });
+      icon: window.SkillIconRuntime ? { id: a.id, kind: 'active', level: a.lvl, state: a.supports.length + '/' + supportCap(activeIndex, stage) } : null });
   }
   function affixDetail(entry) {
     const def = entry.def || entry;

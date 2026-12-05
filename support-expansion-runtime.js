@@ -28,7 +28,7 @@
     switch (id) {
       case 'areastorm': return '每 ' + Math.max(0.45, 0.8 - 0.05 * (l - 1)).toFixed(2) + ' 秒雷击范围内 1 敌，造成 ' + (30 + 15 * (l - 1)) + '% 技能伤害';
       case 'areaspikes': return '每秒生成 ' + (1 + l) + ' 根墨刺，每根造成 25% 技能伤害';
-      case 'areaouter': return '每 0.7 秒对外侧 35% 环带造成 ' + (25 + 15 * (l - 1)) + '% 技能伤害';
+      case 'areaouter': return '每 0.7 秒伤害外缘 35%（连笔为线段两端），造成 ' + (25 + 15 * (l - 1)) + '% 技能伤害';
       case 'areagravity': return '牵引普通怪，每秒造成 ' + (15 + 10 * (l - 1)) + '% 技能伤害';
       case 'areadeath': return '范围内敌人死亡时溅射 2 敌，造成 ' + (45 + 20 * (l - 1)) + '% 技能伤害';
       case 'areastack': return '每停留 0.5 秒受伤 +' + (6 + 3 * (l - 1)) + '%，最多 5 层';
@@ -118,11 +118,25 @@
     w.t = gameTime;
     return w;
   }
-  function inside(e, z) { return !e.dead && Math.hypot(e.x - z.x, e.y - z.y) <= z.r + e.r; }
+  function lineAxial(e, z) {
+    const dx = z.x2 - z.x1, dy = z.y2 - z.y1;
+    return ((e.x - z.x1) * dx + (e.y - z.y1) * dy) / (z.length || 1) - z.length * 0.5;
+  }
+  function lineDistance(e, z) {
+    const dx = z.x2 - z.x1, dy = z.y2 - z.y1, l2 = dx * dx + dy * dy;
+    const t = l2 ? Math.max(0, Math.min(1, ((e.x - z.x1) * dx + (e.y - z.y1) * dy) / l2)) : 0;
+    return Math.hypot(e.x - z.x1 - dx * t, e.y - z.y1 - dy * t);
+  }
+  function inside(e, z) {
+    if (e.dead) return false;
+    if (z.shape === 'line') return lineDistance(e, z) <= z.width + e.r;
+    return Math.hypot(e.x - z.x, e.y - z.y) <= z.r + e.r;
+  }
   function candidates(z, outer) {
     return enemies.filter(e => {
       if (!inside(e, z)) return false;
       if (!outer) return true;
+      if (z.shape === 'line') return Math.abs(lineAxial(e, z)) >= z.length * 0.15 - e.r;
       const d = Math.hypot(e.x - z.x, e.y - z.y);
       return d >= z.r * 0.65 - e.r;
     });
@@ -135,18 +149,31 @@
   const baseFireSkill = fireSkill;
   fireSkill = function(a, c) {
     const oldC = S.castC, oldId = S.castId;
+    const previousBlades = a.id === 'cyclone' && hasAreaExpansion(c) ? new Set(blades) : null;
     S.castC = c; S.castId = a.id;
     try {
       const result = baseFireSkill(a, c);
       if (result !== false && hasAreaExpansion(c) && ZONE_DEFS[a.id]) {
         const d = ZONE_DEFS[a.id];
-        const target = d.target ? nearestEnemy(player.x, player.y, d.target) : null;
-        const radius = (a.id === 'cola' ? BATTLE.skills.colaRadius : d.r) * c.rad;
-        cap(S.zones, {
-          x: target ? target.x : player.x, y: target ? target.y : player.y,
-          r: radius, follow: !!d.follow, t: d.duration * (1 + (c.lingerT || 0)), base: d.base,
-          c, skill: a.id, stormT: 0.2, spikesT: 0.3, outerT: 0.25, gravityT: 0.2
-        }, 28);
+        if (a.id === 'cyclone') {
+          for (const bl of blades) {
+            if (bl.kind !== 'scribble' || previousBlades.has(bl)) continue;
+            cap(S.zones, {
+              shape: 'line', x: bl.x, y: bl.y, x1: bl.points[0].x, y1: bl.points[0].y,
+              x2: bl.points[1].x, y2: bl.points[1].y, length: bl.length, width: bl.width,
+              r: bl.length * 0.5, follow: false, t: d.duration * (1 + (c.lingerT || 0)), base: d.base,
+              c, skill: a.id, stormT: 0.2, spikesT: 0.3, outerT: 0.25, gravityT: 0.2
+            }, 28);
+          }
+        } else {
+          const target = d.target ? nearestEnemy(player.x, player.y, d.target) : null;
+          const radius = (a.id === 'cola' ? BATTLE.skills.colaRadius : d.r) * c.rad;
+          cap(S.zones, {
+            x: target ? target.x : player.x, y: target ? target.y : player.y,
+            r: radius, follow: !!d.follow, t: d.duration * (1 + (c.lingerT || 0)), base: d.base,
+            c, skill: a.id, stormT: 0.2, spikesT: 0.3, outerT: 0.25, gravityT: 0.2
+          }, 28);
+        }
       }
       return result;
     } finally { S.castC = oldC; S.castId = oldId; }
@@ -233,7 +260,8 @@
         if (z.gravityT <= 0) {
           z.gravityT += 1;
           for (const e of candidates(z)) deal(e, z.base * z.c.dmg * (0.05 + 0.1 * z.c.areaGravity), z.c, z.x, z.y);
-          addFx('gravity', z.x, z.y, z.r, z.c.col, 0.5);
+          if (z.shape === 'line') addFx('line', z.x1, z.y1, 0, z.c.col, 0.5, { x2: z.x2, y2: z.y2 });
+          else addFx('gravity', z.x, z.y, z.r, z.c.col, 0.5);
         }
       }
       if (z.c.areaStack) {
@@ -263,9 +291,16 @@
           const list = candidates(z), count = 1 + z.c.areaSpikes;
           for (let i = 0; i < count; i++) {
             const e = list.length ? list[i % list.length] : null;
-            const a = Math.random() * Math.PI * 2, d = Math.random() * z.r;
-            const x = e ? e.x + (Math.random() - 0.5) * 18 : z.x + Math.cos(a) * d;
-            const y = e ? e.y + (Math.random() - 0.5) * 18 : z.y + Math.sin(a) * d;
+            let x, y;
+            if (e) { x = e.x + (Math.random() - 0.5) * 18; y = e.y + (Math.random() - 0.5) * 18; }
+            else if (z.shape === 'line') {
+              const t = Math.random(), offset = (Math.random() - 0.5) * z.width * 2;
+              const nx = -(z.y2 - z.y1) / (z.length || 1), ny = (z.x2 - z.x1) / (z.length || 1);
+              x = z.x1 + (z.x2 - z.x1) * t + nx * offset; y = z.y1 + (z.y2 - z.y1) * t + ny * offset;
+            } else {
+              const a = Math.random() * Math.PI * 2, d = Math.random() * z.r;
+              x = z.x + Math.cos(a) * d; y = z.y + Math.sin(a) * d;
+            }
             for (const other of enemies) if (!other.dead && Math.hypot(other.x - x, other.y - y) < 22 + other.r) {
               deal(other, z.base * z.c.dmg * 0.25, z.c, x, y);
               if (window.AffixDedupRuntime) AffixDedupRuntime.spikeHit(other, z.c);
@@ -279,7 +314,9 @@
         if (z.outerT <= 0) {
           z.outerT += 0.7;
           for (const e of candidates(z, true)) deal(e, z.base * z.c.dmg * (0.1 + 0.15 * z.c.areaOuter), z.c, z.x, z.y);
-          addFx('outer', z.x, z.y, z.r, z.c.col, 0.32);
+          addFx('outer', z.x, z.y, z.r, z.c.col, 0.32, z.shape === 'line' ? {
+            shape: 'line', x1: z.x1, y1: z.y1, x2: z.x2, y2: z.y2
+          } : null);
         }
       }
     }
@@ -306,7 +343,7 @@
   const baseKillEnemy = killEnemy;
   killEnemy = function(e) {
     const x = e.x, y = e.y;
-    const zones = S.inDeath ? [] : S.zones.filter(z => z.c.areaDeath && Math.hypot(x - z.x, y - z.y) <= z.r + e.r);
+    const zones = S.inDeath ? [] : S.zones.filter(z => z.c.areaDeath && inside(e, z));
     baseKillEnemy(e);
     if (!zones.length) return;
     S.inDeath = true;
@@ -448,16 +485,30 @@
     if (state === 'play') postUpdate(dt);
   };
 
+  function drawOuterStroke(f, col, width) {
+    const dx = f.x2 - f.x1, dy = f.y2 - f.y1;
+    jline(f.x1, f.y1, f.x1 + dx * 0.35, f.y1 + dy * 0.35, col, width);
+    jline(f.x1 + dx * 0.65, f.y1 + dy * 0.65, f.x2, f.y2, col, width);
+  }
   function draw() {
     for (const z of S.zones) {
-      if (z.c.areaGravity) { ctx.globalAlpha = 0.16; jcircle(z.x, z.y, z.r * 0.7, z.c.col || INK, 1.5); }
-      if (z.c.areaOuter) { ctx.globalAlpha = 0.12; jcircle(z.x, z.y, z.r * 0.825, z.c.col || INK, 4); }
+      if (z.c.areaGravity) {
+        ctx.globalAlpha = 0.16;
+        if (z.shape === 'line') jline(z.x1, z.y1, z.x2, z.y2, z.c.col || INK, 1.5);
+        else jcircle(z.x, z.y, z.r * 0.7, z.c.col || INK, 1.5);
+      }
+      if (z.c.areaOuter) {
+        ctx.globalAlpha = 0.12;
+        if (z.shape === 'line') drawOuterStroke(z, z.c.col || INK, 4);
+        else jcircle(z.x, z.y, z.r * 0.825, z.c.col || INK, 4);
+      }
     }
     ctx.globalAlpha = 1;
     for (const f of S.fx) {
       const p = 1 - f.t / f.total;
       ctx.globalAlpha = Math.max(0, 1 - p);
       if (f.type === 'line') jline(f.x, f.y, f.x2, f.y2, f.col, 3 * (1 - p) + 1);
+      else if (f.type === 'outer' && f.shape === 'line') drawOuterStroke(f, f.col, 5 * (1 - p) + 1);
       else if (f.type === 'spike') {
         jline(f.x - 5, f.y + 8, f.x, f.y - f.r * (1 - p * 0.4), f.col, 3);
         jline(f.x + 5, f.y + 8, f.x, f.y - f.r * (1 - p * 0.4), f.col, 2);

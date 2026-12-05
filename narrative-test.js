@@ -8,7 +8,7 @@ const files = [
   'meta-config.js', 'character-config.js', 'dive-counter-runtime.js', 'combat-feel-runtime.js',
   'equipment-rework-runtime.js', 'meta-runtime.js', 'character-runtime.js', 'idle-runtime.js',
   'ui-copy.js', 'ui-detail-runtime.js', 'settings-runtime.js', 'desktop-runtime.js', 'loadout-runtime.js',
-  'acquisition-runtime.js', 'option-director-runtime.js', 'narrative-copy-v2.js', 'narrative-runtime.js'
+  'option-director-runtime.js', 'narrative-copy-v2.js', 'narrative-runtime.js'
 ];
 const src = files.map(f => fs.readFileSync(__dirname + '/' + f, 'utf8').replace("'use strict';", '')).join('\n');
 const drawTexts = [];

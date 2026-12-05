@@ -24,7 +24,7 @@ eval(src + `
   get player() { return player; }, get enemies() { return enemies; }, get bullets() { return bullets; }, get ebullets() { return ebullets; },
   get totems() { return totems; }, get erupts() { return erupts; }, get minions() { return minions; },
   get brands() { return brands; }, get novas() { return novas; }, get fields() { return fields; }, get lightnings() { return lightnings; },
-  get state() { return state; }, set state(v) { state = v; }, get gameTime() { return gameTime; },
+  get state() { return state; }, set state(v) { state = v; }, set hitStopT(v) { hitStopT = v; }, get gameTime() { return gameTime; },
   get W() { return window.__weaponRuntime; }
 };`);
 let passed = 0, failed = 0;
@@ -131,13 +131,15 @@ test('钉页旋枪造成真实 20% 减速，原目标死亡提前返回', () => 
   G.update(0.1); assert(near(mover.x, 92, 0.05), '旋枪减速未进入怪物移动结算：' + mover.x);
 });
 
-test('三层盾印存在时不重复耗墨，真实格挡会累积盾震强化', () => {
-  fresh('shieldrush'); target(60, 0); cast(); const ink = G.player.ink;
+test('三层盾印存在时不重复耗墨，真实敌弹命中会累积盾震强化', () => {
+  fresh('shieldrush'); const e = target(60, 0); cast(); const ink = G.player.ink;
   G.player.actives[0].t = 0; G.updateSkills(0.01);
   assert(G.player.ink === ink && G.player.actives[0].t === 0.2, '旧盾印存在时仍重复耗墨');
-  G.player.hurtT = 0; G.player.goldT = 0; G.hurtPlayer(20, 'enemy', G.enemies[0]);
+  G.player.hurtT = 0; G.player.goldT = 0; G.hurtPlayer(20, 'enemy', e);
   G.ebullets.push({ x: 40, y: 0, life: 2 }); G.W.updateShieldRush(0.01);
-  assert(G.W.state.shieldRush.counters >= 2, '受击与敌弹格挡没有累计强化');
+  assert(G.ebullets[0].life === 2 && G.W.state.shieldRush.counters === 1, '未命中敌弹仍被格挡或累计强化');
+  G.player.hurtT = 0; G.hitStopT = 0; G.hurtPlayer(20, 'bullet', e);
+  assert(G.W.state.shieldRush.counters === 2, '真实敌弹命中没有累计盾震强化');
 });
 
 test('折跃飞盾单目标也能连续回弹，重复命中按 45% 结算', () => {

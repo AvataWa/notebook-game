@@ -1,4 +1,4 @@
-// 局内备用库与拖动交换：数据完整性、适配限制和角色槽位专项测试
+// 局内主动与辅助拖动交换：数据完整性、适配限制、特殊角色和无备用库界面
 const fs = require('fs');
 const files = [
   'battle-config.js', 'enemy-config.js', 'content-config.js', 'main.js', 'build-runtime.js',
@@ -53,20 +53,11 @@ function fresh(id = 'draft') {
 }
 const A = i => ({ type: 'active', index: i });
 const S = (a, s) => ({ type: 'support', activeIndex: a, supportIndex: s });
-const R = i => ({ type: 'reserve', index: i });
 
-test('主动进入空备用格，等级、冷却和辅助对象完整保留', () => {
-  const p = fresh(), original = p.actives[0];
-  assert(G.L.move(A(0), R(0)) && p.actives.length === 1 && p.actives[0].id === 'cyclone', '主动移出后场上顺序错误');
-  assert(G.L.readSlot(R(0)).value === original && original.lvl === 3 && original.t === 1.25 && original.uc === 4, '主动等级或冷却状态丢失');
-  assert(original.supports.length === 1 && original.supports[0].id === 'wide' && original.supports[0].lvl === 2, '主动携带辅助丢失');
-});
-
-test('备用主动回到场上，以及已装备主动互换位置', () => {
+test('已装备主动互换位置，等级、冷却和辅助对象完整保留', () => {
   const p = fresh(), ruler = p.actives[0], cyclone = p.actives[1];
-  G.L.move(A(0), R(0)); assert(G.L.move(R(0), A(1)), '备用主动无法回到空主动位');
-  assert(p.actives[0] === cyclone && p.actives[1] === ruler, '备用主动回场位置错误');
-  assert(G.L.move(A(0), A(1)) && p.actives[0] === ruler && p.actives[1] === cyclone, '两个主动没有互换');
+  assert(G.L.move(A(0), A(1)) && p.actives[0] === cyclone && p.actives[1] === ruler, '两个主动没有互换');
+  assert(ruler.lvl === 3 && ruler.t === 1.25 && ruler.uc === 4 && ruler.supports[0].id === 'wide', '主动状态或辅助丢失');
 });
 
 test('主动落到目标卡的辅助区域仍交换两个主动', () => {
@@ -85,7 +76,7 @@ test('辅助落到主动卡标题或空白处时进入第一个空辅助槽', ()
   assert(G.L.resolveDropTarget(S(1, 0), A(1)).type === 'active', '辅助栏已满时落点规则异常');
 });
 
-test('辅助跨主动移动与交换均保留等级', () => {
+test('辅助跨主动移动与同主动交换均保留等级', () => {
   const p = fresh();
   assert(G.L.move(S(0, 0), S(1, 1)), '辅助无法移到另一主动的空槽');
   assert(p.actives[0].supports.length === 0 && p.actives[1].supports[1].id === 'wide' && p.actives[1].supports[1].lvl === 2, '辅助移动或等级保留错误');
@@ -95,8 +86,7 @@ test('辅助跨主动移动与交换均保留等级', () => {
 });
 
 test('不适配、重复辅助与主动辅助类型错配均安全拒绝', () => {
-  const p = fresh();
-  p.actives[1].supports = [{ id: 'wide', lvl: 1 }];
+  const p = fresh(); p.actives[1].supports = [{ id: 'wide', lvl: 1 }];
   assert(!G.L.move(S(0, 0), S(1, 1)) && p.actives[0].supports[0].lvl === 2 && p.actives[1].supports.length === 1, '同名辅助被重复镶嵌');
   p.actives[0].supports = [{ id: 'sharpen', lvl: 4 }];
   assert(!G.L.move(S(0, 0), S(1, 1)) && p.actives[0].supports[0].id === 'sharpen', '不适配辅助被移动');
@@ -105,42 +95,20 @@ test('不适配、重复辅助与主动辅助类型错配均安全拒绝', () =>
   assert(!G.L.move(S(0, 0), A(3)) && JSON.stringify(p.actives) === before, '辅助被塞入主动位');
 });
 
-test('备用库满时拖到已有格执行互换，不覆盖吞掉技能', () => {
-  const p = fresh(), ruler = p.actives[0], arc = active('arc', 4);
-  p.reserve = [
-    { kind: 'active', value: arc },
-    { kind: 'support', value: { id: 'swift', lvl: 3 } },
-    { kind: 'active', value: active('cola', 2) },
-    { kind: 'support', value: { id: 'onkill', lvl: 1 } }
-  ];
-  assert(G.L.move(A(0), R(0)), '满备用库不能互换');
-  assert(p.reserve[0].kind === 'active' && p.reserve[0].value === ruler, '备用格没有获得场上主动');
-  assert(p.actives.length === 2 && p.actives[0] === arc && p.actives[1].id === 'cyclone', '换入主动未回到场上');
-  assert(p.reserve[0].value.lvl === 3 && p.reserve[0].value.supports[0].id === 'wide', '换出主动的等级或辅助丢失');
-});
-
-test('备用库中的辅助可镶嵌，场上辅助也可存入备用格', () => {
-  const p = fresh();
-  p.reserve[0] = { kind: 'support', value: { id: 'brutal', lvl: 5 } };
-  assert(G.L.move(R(0), S(0, 1)) && !p.reserve[0], '备用辅助无法镶嵌');
-  assert(p.actives[0].supports[1].id === 'brutal' && p.actives[0].supports[1].lvl === 5, '备用辅助等级丢失');
-  assert(G.L.move(S(0, 1), R(2)) && p.reserve[2].value.id === 'brutal' && p.actives[0].supports.length === 1, '场上辅助无法存入备用库');
-});
-
-test('一笔到底仍限制一个主动并开放八个辅助槽', () => {
+test('一笔到底仍限制一个主动并逐步开放八个辅助槽', () => {
   const p = fresh('single');
+  assert(G.C.supportCap() === 6, '一笔到底开局不是六辅助');
+  p.level = 91;
   p.actives = [active('ruler', 8, Array.from({ length: 7 }, () => ({ id: 'wide', lvl: 1 })))];
-  const original = p.actives[0];
-  assert(!G.L.canMove(R(0), A(1)), '一笔到底出现第二个主动槽');
-  assert(G.L.move(A(0), R(0)) && p.actives.length === 0 && G.L.move(R(0), A(0)), '唯一主动不能移出并放回');
-  assert(p.actives[0] === original && G.L.canAccept(S(0, 7), { kind: 'support', value: { id: 'onkill', lvl: 2 } }), '八辅助上限未生效');
+  assert(!G.L.canMove(A(0), A(1)), '一笔到底出现第二个主动槽');
+  assert(G.L.canAccept(S(0, 7), { kind: 'support', value: { id: 'onkill', lvl: 2 } }), '八辅助上限未生效');
 });
 
-test('普通新局与 Boss 新局都会清空备用库', () => {
-  const p = fresh(); p.reserve[0] = { kind: 'active', value: p.actives[0] };
-  G.M.beginRun(false); assert(G.player.reserve.length === 4 && G.player.reserve.every(x => x === null), '普通新局继承备用库');
-  G.player.reserve[1] = { kind: 'support', value: { id: 'wide', lvl: 1 } };
-  G.M.beginBossTest(2); assert(G.player.reserve.every(x => x === null), 'Boss 新局继承备用库');
+test('普通新局与 Boss 新局都不会创建或继承备用库', () => {
+  const p = fresh(); p.reserve = [{ kind: 'active', value: p.actives[0] }];
+  G.M.beginRun(false); assert(!Array.isArray(G.player.reserve), '普通新局继承了备用库');
+  G.player.reserve = [{ kind: 'support', value: { id: 'wide', lvl: 1 } }];
+  G.M.beginBossTest(2); assert(!Array.isArray(G.player.reserve), 'Boss 新局继承了备用库');
 });
 
 function prepareMobileSkills() {
@@ -158,7 +126,7 @@ function mobilePointer(type, point, pointerId = 7) {
 
 test('手机拖动只交换一次，兼容鼠标事件不会追加打开详情或锁死界面', () => {
   const p = prepareMobileSkills(), from = slotPoint(A(0)), to = slotPoint(A(1));
-  const downEvent = mobilePointer('pointerdown', from); assert(G.L.dragging, '手机按下没有开始拖动：' + JSON.stringify({ state: G.state, tab: __buildView.tab, from, prevented: downEvent.defaultPrevented, read: G.L.readSlot(A(0)), listeners: (windowListeners.pointerdown || []).length, pointer: typeof window.PointerEvent, detail: UIDetail.isOpen }));
+  const downEvent = mobilePointer('pointerdown', from); assert(G.L.dragging, '手机按下没有开始拖动：' + JSON.stringify({ state: G.state, prevented: downEvent.defaultPrevented }));
   mobilePointer('pointermove', to); mobilePointer('pointerup', to);
   assert(p.actives[0].id === 'cyclone' && p.actives[1].id === 'ruler', '手机拖动没有交换主动');
   assert(!G.L.dragging && !UIDetail.isOpen && fakeCanvas.capturedPointer === null, '拖动结束后状态或指针捕获未清理');
@@ -179,18 +147,18 @@ test('手机轻点打开说明，取消拖动后下一次点击仍响应', () =>
   assert(UIDetail.isOpen && p.actives[0].id === 'ruler', '取消拖动后点击失效或技能被误交换');
 });
 
-test('落雷批注详情最后绘制且关闭后可继续拖动', () => {
+test('辅助详情最后绘制，关闭后可继续交换且界面无仓库文案', () => {
   const p = prepareMobileSkills();
-  p.actives[0].supports = [{ id: 'areastorm', lvl: 1 }];
-  G.render();
+  p.actives[0].supports = [{ id: 'areastorm', lvl: 1 }, { id: 'brutal', lvl: 2 }];
+  fillTextLog.length = 0; G.render();
+  assert(!fillTextLog.some(t => /备用|入库|仓库/.test(t)), '技能页仍绘制仓库概念');
   const from = slotPoint(S(0, 0));
   mobilePointer('pointerdown', from); mobilePointer('pointerup', from);
   assert(UIDetail.isOpen && UIDetail.current.title === '落雷批注 Lv.1', '落雷批注轻点没有打开详情');
   fillTextLog.length = 0; G.render();
   assert(fillTextLog.includes('落雷批注 Lv.1') && fillTextLog.join('').includes('每 0.80 秒雷击范围内 1 敌，造成 30% 技能伤害'), '落雷批注详情没有实际绘制');
-  assert(!fillTextLog.includes('拖动交换 · 轻点详情 · 备用库不跨局保留'), '技能页在详情之后绘制并盖住详情');
   UIDetail.close(); G.render();
-  assert(G.L.move(S(0, 0), R(0)) && p.reserve[0].value.id === 'areastorm' && p.actives[0].supports.length === 0, '关闭详情后落雷批注无法拖动');
+  assert(G.L.move(S(0, 0), S(0, 1)) && p.actives[0].supports[0].id === 'brutal' && p.actives[0].supports[1].id === 'areastorm', '关闭详情后辅助无法交换');
 });
 
 console.log(failed ? 'LOADOUT_TEST_FAILURES: ' + failed : 'LOADOUT_TEST_OK (' + passed + '/' + passed + ')');

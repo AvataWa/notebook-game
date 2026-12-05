@@ -3,9 +3,11 @@ const fs = require('fs');
 const files = ['battle-config.js', 'enemy-config.js', 'content-config.js', 'main.js', 'build-runtime.js', 'build-view.js', 'meta-config.js', 'meta-runtime.js', 'ui-copy.js', 'ui-detail-runtime.js'];
 const src = files.map(f => fs.readFileSync(__dirname + '/' + f, 'utf8').replace("'use strict';", '')).join('\n');
 const drawTexts = [];
+const drawCurves = [];
 const fakeCtx = new Proxy({}, { get(t, k) {
   if (k === 'measureText') return txt => ({ width: String(txt).length * 10 });
   if (k === 'fillText') return txt => { drawTexts.push(String(txt)); };
+  if (k === 'bezierCurveTo') return (...args) => { drawCurves.push(args); };
   return () => {};
 }, set() { return true; } });
 const fakeCanvas = { getContext: () => fakeCtx, width: 0, height: 0, style: {}, addEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 375, height: 667 }) };
@@ -27,8 +29,8 @@ function test(name, fn) { try { fn(); passed++; console.log('OK  ' + name); } ca
 function assert(ok, msg) { if (!ok) throw new Error(msg); }
 function near(a, b, eps = 0.001) { return Math.abs(a - b) < eps; }
 function firstItems() { return Object.keys(G.ITEM_DEFS).slice(0, 2); }
-function playScore(score, win = false) {
-  M.beginRun(); G.state = 'play'; G.player.level = score; M.settleRun(win);
+function playLevel(level, win = false, flawless = 0) {
+  M.beginRun(); G.state = 'play'; G.player.level = level; M.run.flawlessBosses = flawless; M.settleRun(win);
   const result = M.settlement; M.continueSettlement(); M.finishSettlement(); return result;
 }
 
@@ -52,7 +54,7 @@ test('段位手账集中展示最佳三局、晋升目标与历史统计', () =>
   assert(drawTexts.includes('段位手账') && drawTexts.includes('最佳三局认证'), '段位手账标题或认证信息缺失');
   assert(drawTexts.includes('82') && drawTexts.includes('47') && drawTexts.includes('41'), '三席成绩未完整展示');
   assert(drawTexts.some(s => s.includes('三席平均')) && drawTexts.includes('9') && drawTexts.includes('第 7 页'), '平均分或历史统计缺失');
-  assert(drawTexts.some(s => s.includes('表现分＝到达波数＋Boss 无伤数')), '表现分规则缺失');
+  assert(drawTexts.some(s => s.includes('等级前段加权，通关 +5，Boss 无伤至多 +5')), '表现分规则缺失');
   G.state = 'metaHome';
 });
 
@@ -89,8 +91,8 @@ test('普通失败保留构筑与表现分，回顾后直接完成且不再装�
   assert(G.state === 'metaRunSummary', '失败后没有先进入构筑回顾');
   const snapshot = M.settlement;
   assert(snapshot.earned === 13, '失败基础与首次到关奖励错误：' + snapshot.earned);
-  assert(snapshot.score === 3 && snapshot.depthScore === 3 && snapshot.flawlessBosses === 0, '失败局表现分错误');
-  assert(M.data.rankScores.length === 1 && M.data.rankScores[0] === 3, '失败局没有进入成绩席');
+  assert(snapshot.score === 5 && snapshot.depthScore === 5 && snapshot.flawlessBosses === 0, '失败局表现分错误');
+  assert(M.data.rankScores.length === 1 && M.data.rankScores[0] === 5, '失败局没有进入成绩席');
   assert(snapshot.growth.head.level === 2 && snapshot.growth.head.xp === 0, '构筑回顾没有保留本局成长快照');
   assert(M.continueSettlement() && G.state === 'metaHome' && !M.settlement, '回顾后没有直接完成结算');
   drawTexts.length = 0; G.render();
@@ -99,7 +101,7 @@ test('普通失败保留构筑与表现分，回顾后直接完成且不再装�
   assert(M.data.equipment.head.level === 0 && M.data.equipment.head.xp === 0, '部位经验错误保留到局外');
 });
 
-test('构筑回顾保存主动辅助、词条、装备和认证信息', () => {
+test('老师判卷保存构筑，以红笔双线分数和评语替代密集公式', () => {
   M.resetAll(); M.beginRun(); G.state = 'play';
   G.player.actives = [{ id: 'cyclone', lvl: 3, supports: [{ id: 'wide', lvl: 2 }], t: 0, uc: 0 }];
   G.player.passiveCounts = { dmg: 2 }; G.player.affixes.dive.fastdive = true;
@@ -107,9 +109,11 @@ test('构筑回顾保存主动辅助、词条、装备和认证信息', () => {
   M.settleRun(false);
   assert(M.settlement.build.actives[0].supports[0].id === 'wide' && M.settlement.build.passives.dmg === 2, '构筑快照不完整');
   assert(M.summaryTab === 'damage', '构筑回顾没有默认展示伤害统计');
-  M.summaryTab = 'skills'; drawTexts.length = 0; G.render();
-  assert(drawTexts.some(t => t.includes('挑战失败')) && drawTexts.some(t => t.includes('Lv.3')) && drawTexts.includes('辅 1/4'), '失败结果或主动辅助回顾缺失');
-  assert(drawTexts.some(t => t.includes('本局表现 1')) && drawTexts.some(t => t.includes('认证 1 / -- / --')), '结算认证信息缺失');
+  M.summaryTab = 'skills'; drawTexts.length = 0; drawCurves.length = 0; G.render();
+  assert(drawTexts.some(t => t.includes('挑战失败')) && drawTexts.some(t => t.includes('Lv.3')) && drawTexts.includes('辅 1/2'), '失败结果或开局两辅助槽的主动回顾缺失');
+  assert(drawTexts.includes('当前 2 分') && drawTexts.includes('想象力不错，下次把结局画完整！') && drawTexts.includes('收下批改'), '老师评分、评语或按钮缺失');
+  assert(drawCurves.length === 2, '分数下方不是两条手写曲线：' + drawCurves.length);
+  assert(!drawTexts.some(t => t.includes('本局表现') || t.includes('认证 ')), '首屏仍显示详细分数公式或认证记录');
   M.summaryTab = 'affixes'; drawTexts.length = 0; G.render(); assert(drawTexts.some(t => t.includes('×2')) && drawTexts.includes('潜墨'), '三选一词条回顾缺失');
   M.summaryTab = 'equipment'; drawTexts.length = 0; G.render(); assert(drawTexts.includes(G.ITEM_DEFS.glove.name) && drawTexts.some(t => t.includes('攻击 +')), '装备回顾缺失');
   M.continueSettlement(); M.finishSettlement();
@@ -125,7 +129,8 @@ test('伤害统计按实际扣血记录来源、排序占比并随新局清空',
   M.settleRun(false);
   assert(near(M.settlement.damage.cyclone, 40) && near(M.settlement.damage.surge, 25), '结算没有保存伤害快照');
   M.summaryTab = 'damage'; drawTexts.length = 0; G.render();
-  assert(drawTexts.some(t => t.startsWith('伤害统计 ')) && drawTexts.some(t => t.includes('1. 连笔蜡笔')) && drawTexts.includes('61.5%'), '伤害统计页排序或占比错误：' + drawTexts.join(' | '));
+  assert(drawTexts.some(t => t.includes('1. 连笔蜡笔')) && drawTexts.includes('61.5%'), '伤害统计页排序或占比错误：' + drawTexts.join(' | '));
+  assert(!drawTexts.some(t => t.startsWith('伤害统计 ')), '伤害榜上方仍挤入额外统计标题');
   M.continueSettlement(); M.finishSettlement(); M.beginRun();
   assert(Object.keys(G.damageStats).length === 0, '新局没有清空伤害统计');
 });
@@ -148,7 +153,7 @@ test('普通局 Boss 无伤增加表现分，装备成长仍仅本局有效', ()
   assert(M.run.bossStages.includes(1) && M.run.flawlessBosses === 1, 'Boss 击杀或无痛记录错误');
   M.settleRun(false);
   const snapshot = M.settlement;
-  assert(snapshot.score === 11 && snapshot.depthScore === 10 && snapshot.flawlessBosses === 1, 'Boss 无伤没有正确加分');
+  assert(snapshot.score === 19 && snapshot.depthScore === 18 && snapshot.flawlessScore === 1 && snapshot.flawlessBosses === 1, 'Boss 无伤没有正确加分');
   assert(snapshot.growth.hands.level === 1 && snapshot.growth.hands.xp === 0, '结算回顾未保留本局部位成长');
   assert(M.continueSettlement() && G.state === 'metaHome' && !M.settlement, '普通局回顾后没有直接完成');
   assert(M.data.equipment.hands.level === 0 && M.data.equipment.hands.xp === 0, '部位经验错误带入局外');
@@ -168,15 +173,15 @@ test('继承装备进入下局统一 Lv.1，局内替换不修改仓库', () => 
 
 test('最佳三局平均认证：空席计零、低分不晋升、刷新第三席晋升', () => {
   M.resetAll();
-  playScore(82);
+  playLevel(45, false, 1);
   assert(M.data.rankScores.join('/') === '82' && M.data.rank === 5, '单局高分或空席平均规则错误：' + M.data.rank);
-  playScore(47); const third = playScore(41);
+  playLevel(26); const third = playLevel(23);
   assert(M.data.rankScores.join('/') === '82/47/41', '三席排序错误');
   assert(near(M.rankAverage(), (82 + 47 + 41) / 3) && M.data.rank === 11 && third.promoted, '三局平均或段位计算错误');
   assert(M.rankProgress().requiredScore === 51, '下一席目标不是 51 分');
-  const low = playScore(40);
+  const low = playLevel(22);
   assert(M.data.rankScores.join('/') === '82/47/41' && M.data.rank === 11 && !low.promoted, '重复低分错误推进段位');
-  const promoted = playScore(51);
+  const promoted = playLevel(28, false, 1);
   assert(M.data.rankScores.join('/') === '82/51/47' && near(M.rankAverage(), 60) && M.data.rank === 12 && promoted.promoted, '刷新第三席没有正确晋升');
 });
 
@@ -184,11 +189,11 @@ test('Boss 战实际扣血取消无伤奖励，修正带不参与额外扣分', 
   M.resetAll(); M.beginRun(); G.state = 'play';
   G.spawnBoss(1); let boss = G.enemies[G.enemies.length - 1]; G.hurtPlayer(5); G.killEnemy(boss);
   assert(M.run.flawlessBosses === 0, 'Boss 战实际受击仍获得无伤');
-  M.settleRun(false); assert(M.settlement.score === 1 && M.settlement.flawlessBosses === 0, '受击局成绩错误');
+  M.settleRun(false); assert(M.settlement.score === 2 && M.settlement.flawlessBosses === 0, '受击局成绩错误');
   M.continueSettlement(); M.finishSettlement();
   M.beginRun(); G.state = 'play'; G.spawnBoss(1); boss = G.enemies[G.enemies.length - 1]; G.killEnemy(boss);
   M.settleRun(false);
-  assert(M.settlement.score === 2 && M.settlement.flawlessBosses === 1, '无伤局没有获得深度加一');
+  assert(M.settlement.score === 3 && M.settlement.flawlessScore === 1 && M.settlement.flawlessBosses === 1, '无伤局没有获得深度加一');
   assert(!('revivePenalty' in M.settlement), '结算仍包含免死或复活惩罚');
   M.continueSettlement(); M.finishSettlement();
 });
@@ -204,6 +209,26 @@ test('第 5 关 Boss 与通关保留击杀记录，结算不再生成装订次�
   M.continueSettlement(); M.finishSettlement();
 });
 
+test('新版评分覆盖前段加权、中后期高分与通关 95～100 分', () => {
+  const cases = [
+    [10, false, 0, 18], [26, false, 0, 47], [40, false, 2, 74], [50, false, 3, 93],
+    [100, true, 0, 95], [100, true, 3, 98], [100, true, 5, 100]
+  ];
+  for (const [level, win, flawless, expected] of cases) {
+    M.resetAll(); const s = playLevel(level, win, flawless);
+    assert(s.score === expected, `Lv.${level}／通关 ${win}／无伤 ${flawless}：应为 ${expected}，实际 ${s.score}`);
+    assert(s.depthScore === Math.min(90, Math.round(level * 1.8)) && s.flawlessScore === Math.min(5, flawless) && s.clearScore === (win ? 5 : 0), '评分分项记录错误');
+  }
+});
+
+test('老师评语按低分、良、准优秀、优秀和满分分档', () => {
+  assert(M.teacherComment({ score: 47, win: false }) === '想象力不错，下次把结局画完整！', '低分评语错误');
+  assert(M.teacherComment({ score: 75, win: false }) === '这页很精彩，再补几笔就更完整！', '良好评语错误');
+  assert(M.teacherComment({ score: 94, win: false }) === '就差最后一笔，下次把结局画完整！', '准优秀评语错误');
+  assert(M.teacherComment({ score: 95, win: true }) === '幻想完整，这页可以贴进优秀作业！', '优秀评语错误');
+  assert(M.teacherComment({ score: 100, win: true }) === '满分！这份涂鸦幻想值得贴上小红花！', '满分评语错误');
+});
+
 test('段位阈值与大师完整通关条件正确', () => {
   M.resetAll(); M.data.rankScores = [82, 47, 41];
   assert(near(M.rankAverage(), 56.666666, 0.001) && M.rankForScores() === 11, '马克笔段位阈值错误');
@@ -213,11 +238,11 @@ test('段位阈值与大师完整通关条件正确', () => {
   M.data.stats.wins = 1; assert(M.rankForScores() === 18, '平均九十且通关后未成为大师');
 });
 
-test('墨点收益计到 200 级，表现分仍截到 100 级', () => {
+test('墨点收益计到 200 级，失败局表现分封顶 94', () => {
   M.resetAll(); M.data.firstStages = Array.from({ length: 20 }, (_, i) => i + 1); M.beginRun(); G.state = 'play'; G.player.level = 200;
-  M.settleRun(false);
+  M.run.flawlessBosses = 5; M.settleRun(false);
   assert(M.settlement.earned === 200 && M.settlement.base === 200, '200 级墨点收益错误：' + M.settlement.earned);
-  assert(M.settlement.score === 100 && M.settlement.depthScore === 100, '表现分没有保持 100 上限');
+  assert(M.settlement.score === 94 && M.settlement.depthScore === 90 && M.settlement.flawlessScore === 5, '失败局没有保持 94 上限');
   M.continueSettlement(); M.finishSettlement();
 });
 

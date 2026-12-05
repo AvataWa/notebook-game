@@ -93,8 +93,19 @@
     return task.kind === 'boss' ? meta().beginBossTest(task.stage) : meta().beginRun();
   }
 
-  function activeCap() { return is('single') ? 1 : MAX_ACTIVES; }
-  function supportCap() { return is('single') ? 8 : MAX_SUPPORTS; }
+  function activeCap(stage = buildStage()) {
+    if (window.SlotProgressionRuntime) return SlotProgressionRuntime.capacities(stage, player && player.characterId).active;
+    if (is('single')) return 1;
+    const rule = BATTLE.progression.slotProgression;
+    return rule.activeStages.filter(unlockStage => unlockStage <= stage).length;
+  }
+  function supportCap(activeIndex = 0, stage = buildStage()) {
+    if (window.SlotProgressionRuntime) return SlotProgressionRuntime.capacities(stage, player && player.characterId).supports[activeIndex] || 0;
+    const rule = BATTLE.progression.slotProgression;
+    if (is('single')) return rule.singleSupportBase + rule.singleSupportUnlocks.filter(s => s <= stage).length;
+    const index = Math.max(0, Math.min(MAX_ACTIVES - 1, Math.floor(activeIndex) || 0));
+    return rule.supportBase[index] + rule.supportUnlocks[index].filter(s => s <= stage).length;
+  }
   function levelCap() { return is('single') ? (lvl() >= 5 ? 12 : 10) : MAX_LVL; }
   function extraChoice() {
     if (!is('draft') || lvl() < 2 || S.extraUsed) return false;
@@ -583,8 +594,8 @@
     if (!e || e.dead) return 0;
     const count = colors.length, spec = COLOR_COMBO[stage - 1];
     const power = player.dmgMul * (1 + player.eqAtk / 100);
-    const swordBoost = 1 + count * (0.25 + (lvl() >= 2 ? 0.08 : 0));
-    let damage = 40 * power * spec.damage * swordBoost * damageMul * (finale ? 2.5 : 1);
+    const swordBoost = 1 + count * (0.20 + (lvl() >= 2 ? 0.05 : 0));
+    let damage = 32 * power * spec.damage * swordBoost * damageMul * (finale ? 2.5 : 1);
     if (hasAffix('absorb', 'reflectdamage')) damage *= 1.3;
     if (hasAffix('absorb', 'reflecthoming') && (e.boss || e.elite)) damage *= 1.25;
     const wasDead = e.dead, angle = Math.atan2(e.y - player.y, e.x - player.x);
@@ -626,7 +637,7 @@
       const radius = 46 * (hasAffix('absorb', 'surgegrowth') ? 1.2 : 1);
       S.colorFx.push({ kind: 'fire', x: primary.x, y: primary.y, r: radius, t: 0.32, total: 0.32 });
       const blast = damage * 0.7 * (hasAffix('absorb', 'surgegrowth') ? 1.5 : 1);
-      for (const other of enemies) if (!other.dead && Math.hypot(other.x - primary.x, other.y - primary.y) <= radius + other.r)
+      for (const other of enemies) if (!other.dead && other !== primary && Math.hypot(other.x - primary.x, other.y - primary.y) <= radius + other.r)
         colorExtraHit(other, blast, ATTR_COLOR.fire);
     }
     if (colors.includes('thunder')) {
@@ -668,7 +679,7 @@
     const spec = COLOR_COMBO[stage - 1], aim = colorSlashAim(), colors = colorSwordKeys();
     player.absorbT = 0; player.absorbRadius = 0;
     player.colorMoveUnlockT = gameTime + 0.1;
-    player.absorbCd = spec.recovery * player.cdMul / (hasAffix('absorb', 'fastabsorb') ? 1.2 : 1);
+    player.absorbCd = spec.recovery * 1.15 * player.cdMul / (hasAffix('absorb', 'fastabsorb') ? 1.2 : 1);
     S.colorNext = stage === 4 ? 1 : stage + 1;
     S.colorComboUntil = stage === 4 ? 0 : gameTime + player.absorbCd + COLOR_CHAIN_WINDOW;
     const hits = colorSlashTargets(stage, aim, colors);
@@ -699,10 +710,10 @@
     if (stage === 4) {
       S.colorSurgeBase = primaryDamage;
       chargeColorSurge(100 / 3); // 每次环斩命中只充能一次，三次恰好充满。
-      const refund = count === 4 ? 2 : 1;
+      const refund = 1, fourColor = count === 4;
       for (const a of player.actives) a.t = Math.max(0, a.t - refund);
-      floats.push({ x: player.x, y: player.y - 58, txt: (refund === 2 ? '四色收笔' : '彩墨收笔') + ' · 主动冷却 -' + refund + ' 秒',
-        t: 0.85, color: refund === 2 ? PURPLE : INK, crit: refund === 2 });
+      floats.push({ x: player.x, y: player.y - 58, txt: (fourColor ? '四色收笔' : '彩墨收笔') + ' · 主动冷却 -' + refund + ' 秒',
+        t: 0.85, color: fourColor ? PURPLE : INK, crit: fourColor });
     }
     if (count === 4) floats.push({ x: primary.x, y: primary.y - primary.r - 24,
       txt: finale ? '四色终式 · 环斩 ×2.5！' : '四剑收笔！', t: 0.8, color: PURPLE, crit: true });
@@ -804,9 +815,9 @@
     const radius = BATTLE.surge.radius * player.radMul * 1.3 * (hasAffix('surge', 'surgewide') ? 1.18 : 1);
     let power = player.dmgMul * (1 + player.eqAtk / 100) * (player.metaSurgeMul || 1);
     if (hasAffix('surge', 'surgedamage')) power *= 1.3;
-    // 直击总预算严格取最近一次第四段主目标伤害的四倍；其他倍率只保留给属性副击。
-    const fourthDamage = S.colorSurgeBase || 40 * COLOR_COMBO[3].damage * player.dmgMul * (1 + player.eqAtk / 100);
-    const direct = fourthDamage * 4 / power;
+    // 直击总预算严格取最近一次第四段主目标伤害的三倍；其他倍率只保留给属性副击。
+    const fourthDamage = S.colorSurgeBase || 32 * COLOR_COMBO[3].damage * player.dmgMul * (1 + player.eqAtk / 100);
+    const direct = fourthDamage * 3 / power;
     S.colorSurgeBase = 0;
     S.colorSurgeWaves = [];
     for (let i = 0; i < COLOR_SURGE_HITS; i++) {

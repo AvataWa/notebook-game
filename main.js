@@ -36,8 +36,18 @@ if (typeof Image !== 'undefined') {
 }
 function imgReady(im) { return !!im && im.complete && im.naturalWidth > 0; }
 const MAX_ACTIVES = 4, MAX_SUPPORTS = 4, MAX_LVL = 5;
-function activeCap() { return window.CharacterRuntime ? CharacterRuntime.activeCap() : MAX_ACTIVES; }
-function supportCap() { return window.CharacterRuntime ? CharacterRuntime.supportCap() : MAX_SUPPORTS; }
+function buildStage() { return Math.max(1, curStage || (typeof curSt === 'function' ? curSt() : 1)); }
+function activeCap(stage = buildStage()) {
+  if (window.CharacterRuntime) return CharacterRuntime.activeCap(stage);
+  const rule = BATTLE_CONFIG.progression.slotProgression;
+  return rule.activeStages.filter(unlockStage => unlockStage <= stage).length;
+}
+function supportCap(activeIndex = 0, stage = buildStage()) {
+  if (window.CharacterRuntime) return CharacterRuntime.supportCap(activeIndex, stage);
+  const rule = BATTLE_CONFIG.progression.slotProgression;
+  const index = Math.max(0, Math.min(MAX_ACTIVES - 1, Math.floor(activeIndex) || 0));
+  return rule.supportBase[index] + rule.supportUnlocks[index].filter(s => s <= stage).length;
+}
 function activeLevelCap() { return window.CharacterRuntime ? CharacterRuntime.levelCap() : MAX_LVL; }
 // 浏览器统一读取 battle-config.js；兜底仅用于未加载配置脚本的旧无头测试
 const BATTLE = typeof BATTLE_CONFIG !== 'undefined' ? BATTLE_CONFIG : {
@@ -45,9 +55,17 @@ const BATTLE = typeof BATTLE_CONFIG !== 'undefined' ? BATTLE_CONFIG : {
   progression: { earlyXpStages: 5, earlyXpMul: 1.15 },
   feedback: { squash: 0.22, knockback: 150, levelupDelay: 0.5 },
   melee: { total: 0.55, active: 0.2, triggerExtra: 32 },
+  specialAttacks: {
+    spider: { trigger: 140, windup: 0.38, active: 0.34, recover: 0.38, speed: 400, distance: 145 },
+    crumple: { trigger: 250, windup: 0.65, active: 1.30, recover: 0.75, speed: 350, distance: 440, distanceScale: 2 },
+    rage: { trigger: 120, windup: 0.50, range: 96, arc: 1.70, swipes: 3, active: 0.16, gap: 0.12, recover: 0.45 },
+    plane: { trigger: 340, windup: 0.55, active: 0.58, recover: 0.55, speed: 520, distance: 300 },
+    inkRing: { count: 5, speed: 82, radius: 9, life: 3.6, maxOrbs: 36 },
+    inkLob: { flight: 0.55, radius: 44, poolDuration: 2.4, maxPools: 12 }
+  },
   enemyAttack: { earlyMin: 2.5, earlyMax: 3, lateMin: 1.5, lateMax: 2, maxStage: 10,
     tokens: [{ stage: 1, normal: 4, heavy: 1 }, { stage: 4, normal: 5, heavy: 1 }, { stage: 7, normal: 6, heavy: 1 }, { stage: 13, normal: 7, heavy: 2 }] },
-  spawning: { baseNormal: 20, perStage: 10 },
+  spawning: { baseMelee: 10, perTier: 5, stagesPerTier: 3, rangedRatio: 0.4, spawnRateMul: 0.5, hordeSizeMul: 0.5, inkLobRangedShare: 0.2 },
   ink: {
     ownSpeed: 1.12, hostileSpeed: 0.58, enemyOwnSpeed: 1.12, enemyFriendlySpeed: 0.82,
     regenBase: 0.35, regenOwnBonus: 2.5,
@@ -75,7 +93,7 @@ function renderDprCap() {
 function resize() {
   const desktop = isDesktopLayout();
   W = desktop ? 1280 : 375; H = desktop ? 720 : 667;
-  ZOOM = desktop ? 0.92 : 0.8;
+  ZOOM = desktop ? 1.3 : 0.8;
   VIEW_W = W / ZOOM; VIEW_H = H / ZOOM;
   const dpr = Math.min(window.devicePixelRatio || 1, renderDprCap());
   const s = Math.min(window.innerWidth / W, window.innerHeight / H);
@@ -145,6 +163,25 @@ function drawIceCrystal(x, y, r, angle = 0, alpha = 1) {
   }
   jcircle(x, y, Math.max(2, r * 0.2), ICE_LIGHT, Math.max(1, r * 0.07));
   ctx.globalAlpha = oldAlpha;
+}
+// 冰锥使用两端收尖的手绘梭形，不再用规则三角和冰晶尾迹。
+function drawIceSpindle(x, y, angle, color) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.lineJoin = 'round';
+  ctx.beginPath();
+  let first = true;
+  for (const side of [-1, 1]) for (let i = 0; i <= 8; i++) {
+    const t = side === -1 ? i / 8 : 1 - i / 8;
+    let px = -13 + 28 * t, py = side * Math.sin(t * Math.PI) * 5.4;
+    if (i > 0 && i < 8) { px += (srand() - 0.5) * 0.7; py += (srand() - 0.5) * 0.7; }
+    if (first) { ctx.moveTo(px, py); first = false; } else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.globalAlpha = 0.38; ctx.fillStyle = ICE_LIGHT; ctx.fill();
+  ctx.globalAlpha = 1; ctx.strokeStyle = ICE_DARK; ctx.lineWidth = 2.2; ctx.stroke();
+  jline(-8, 0, 10, 0, color || ATTR_COLOR.ice, 1.2);
+  jline(-5, -2.1, 4, -2.5, ICE_LIGHT, 1.1);
+  jline(-19, 0, -14, 0, color || ATTR_COLOR.ice, 1.4);
+  ctx.restore();
 }
 function scribbleFill(x, y, w, h, color) {
   ctx.strokeStyle = color; ctx.lineWidth = 1.3; ctx.beginPath();
@@ -237,8 +274,8 @@ function cardTypeKind(c) {
 function cardTypeLabel(c) {
   const kind = cardTypeKind(c);
   if (!kind) return '';
-  const stored = c.acquire && (kind === 'newActive' || kind === 'newSupport') ? ' · 入库' : '';
-  return (c.core ? '核心 · ' : '') + CARD_TYPE_NAMES[kind] + stored;
+  if (kind === 'general' && STAT_AFFIX_IDS.has(c.id)) return '属性';
+  return (c.core ? '核心 · ' : '') + CARD_TYPE_NAMES[kind];
 }
 function cardTypeColor(c) {
   return CARD_TYPE_COLORS[cardTypeKind(c)] || (c && c.tagColor) || INK;
@@ -247,7 +284,8 @@ function cardRoleLabel(c) {
   if (!c) return '';
   if (c.kind === 'start' || c.kind === 'active' || c.kind === 'active+') return '主动 · ' + skillTagText(c.id || c.skill);
   if (c.kind === 'support' || c.kind === 'support+') return '辅助 · ' + supportTagText(c.sup);
-  if (c.kind === 'passive') return c.tag === '[形态]' ? '形态 · 专属' : (c.tag === '[护盾]' ? '被动 · 护盾' : '被动 · 通用');
+  if (c.kind === 'passive') return STAT_AFFIX_IDS.has(c.id) ? '通用 · 即时生效'
+    : (c.tag === '[形态]' ? '形态 · 专属' : (c.tag === '[护盾]' ? '被动 · 护盾' : '被动 · 通用'));
   if (c.kind === 'opaffix') return String(c.tag || '操作').replace(/[\[\]]/g, '') + ' · 通用';
   if (c.kind === 'heal') return '恢复 · 生命';
   return '';
@@ -380,13 +418,25 @@ function supDesc(id, l) {           // 辅助在 l 级时的效果描述
   }
   return '';
 }
+// 通用属性词条：四档使用清晰整数；同名按加法累计，品质只影响本次获取。
+const STAT_AFFIX_VALUES = Object.freeze({
+  dmg: [10, 14, 18, 23], haste: [6, 8, 11, 14], spd: [6, 8, 11, 14],
+  hpup: [20, 27, 35, 46], magnet: [15, 20, 26, 35], crit: [10, 14, 18, 23],
+  absorbdmg: [20, 27, 35, 46], surgedmg: [15, 20, 26, 35],
+  inkmax: [15, 20, 26, 35], range: [6, 8, 11, 14]
+});
+const STAT_AFFIX_IDS = new Set(Object.keys(STAT_AFFIX_VALUES));
 const PASSIVES = [
   { id: 'dmg', name: '笔力', desc: '全部伤害 +10%', fx: () => player.dmgMul *= 1.1 },
-  { id: 'haste', name: '速写', desc: '全部技能释放频率提升 6%，墨潮蓄力时间 -6%', fx: () => player.cdMul *= 0.94 },
+  { id: 'haste', name: '速写', desc: '全部技能释放频率 +6%，墨潮蓄力速度 +6%', fx: () => player.cdMul /= 1.06 },
   { id: 'spd', name: '碎步', desc: '移动速度 +6%', fx: () => player.speed *= 1.06 },
-  { id: 'hpup', name: '厚纸', desc: '最大生命 +20 并回复 20', fx: () => { player.maxhp += 20; player.hp = Math.min(player.maxhp, player.hp + 20); } },
+  { id: 'hpup', name: '厚纸', desc: '最大生命 +20 并回复 20', fx: () => { player.bonusHp += 20; player.maxhp += 20; player.hp = Math.min(player.maxhp, player.hp + 20); } },
   { id: 'magnet', name: '灵感', desc: '普通怪物击杀经验 +15%', fx: () => player.xpMul *= 1.15 },
-  { id: 'crit', name: '重墨', desc: '暴击率 +10%（双倍伤害）', fx: () => player.crit += 0.1 },
+  { id: 'crit', name: '重墨', desc: '暴击率 +10%', fx: () => player.crit += 0.1 },
+  { id: 'absorbdmg', name: '吸墨强化', desc: '吸墨／弹反伤害 +20%', fx: () => player.absorbDmgMul *= 1.2 },
+  { id: 'surgedmg', name: '墨潮强化', desc: '墨潮伤害 +15%', fx: () => player.surgeDmgMul *= 1.15 },
+  { id: 'inkmax', name: '大墨囊', desc: '墨水上限 +15 并回复 15', fx: () => { player.bonusInk += 15; player.maxInk += 15; player.ink = Math.min(player.maxInk, player.ink + 15); } },
+  { id: 'range', name: '粗笔芯', desc: '全部主动与吸墨范围 +6%', fx: () => player.radMul *= 1.06 },
   { id: 'inkmaster', name: '泼墨', desc: '全部技能与弹反范围 +15%；弹反后 2 秒内下一主动伤害 +15%', once: true, fx: () => { player.taken.inkmaster = true; player.radMul *= 1.15; } },
   { id: 'fountain', name: '笔芯连供', desc: '全部技能释放频率提升 12%，墨潮蓄力时间 -12%，但全部伤害 -8%', once: true, fx: () => { player.taken.fountain = true; player.cdMul *= 0.88; player.dmgMul *= 0.92; } },
   { id: 'inkarmor', name: '墨层护膜', desc: '站在己方墨迹上，受到伤害 -20%', once: true, fx: () => player.taken.inkarmor = true },
@@ -821,6 +871,20 @@ function terrainSafe(entity, reference) {
   const safe = TerrainRuntime.findSafe(entity.x, entity.y, entity.r, reference || null);
   if (safe) { entity.x = safe.x; entity.y = safe.y; }
 }
+function ensureCoreDropReachable(dr) {
+  if (!dr || dr.kind !== 'material' || dr.material !== 'cores') return false;
+  if (!terrainOn()) { dr.x = clampW(dr.x, 12); dr.y = clampH(dr.y, 12); return false; }
+  const radius = player.r || 12;
+  const reachable = TerrainRuntime.canOccupy(dr.x, dr.y, radius) &&
+    TerrainRuntime.findPath(player.x, player.y, dr.x, dr.y, radius).length > 0;
+  if (reachable) return false;
+  // 优先保留原落点附近的位置，但候选点必须有通往玩家的完整路径。
+  const safe = TerrainRuntime.findSafe(dr.x, dr.y, radius, player) ||
+    TerrainRuntime.findSafe(player.x, player.y, radius, null);
+  if (!safe) return false;
+  dr.x = safe.x; dr.y = safe.y;
+  return true;
+}
 function resetGame() {
   state = 'start'; gameTime = 0; kills = 0; shakeT = 0; cycAng = 0; crumpleT = 0; hitStopT = 0; levelupDelayT = -1; finalRewardsPending = false;
   levelupPickAfter = 0; equipmentPickAfter = 0; damageStats = Object.create(null);
@@ -846,8 +910,8 @@ function resetGame() {
     diveStartCdT: 0, diveWashProcT: 0, diveDashDamageT: 0, diveEchoDist: 0, diveEchoStacks: 0, bulletInkProcT: 0,
     exitShieldT: 0, parryShieldT: 0, itemAmbushT: 0, itemSurgeT: 0, itemParryT: 0, itemArmorCd: 0,
     itemInkCd: 0, itemInkCdT: 0, itemBurstN: 0, itemBurstT: 0, itemRerolls: 0, moveT: 0, stillT: 0,
-    level: 1, xp: 0, xpNext: xpForNextLevel(1), xpMul: 1, ink: BATTLE.player.maxInk, maxInk: BATTLE.player.maxInk, bonusHp: 0,
-    dmgMul: BATTLE.player.baseDamageMul, cdMul: 1, radMul: 1, crit: 0, condDmg: 1,
+    level: 1, xp: 0, xpNext: xpForNextLevel(1), xpMul: 1, ink: BATTLE.player.maxInk, maxInk: BATTLE.player.maxInk, bonusHp: 0, bonusInk: 0,
+    dmgMul: BATTLE.player.baseDamageMul, cdMul: 1, radMul: 1, crit: 0, condDmg: 1, absorbDmgMul: 1, surgeDmgMul: 1,
     eqAtk: 0, eqCrit: 0, eqSpd: 1, eqDr: 0, eqRad: 1,
     hurtBoostT: 0, lastRevive: -999, leechT: 0, leechN: 0,
     walk: 0, hurtT: 0, goldT: 0, taken: {}, affixes: { dive: {}, surge: {}, absorb: {} },
@@ -880,7 +944,7 @@ function recomputeEquip() {
   const hpRatio = player.maxhp > 0 ? player.hp / player.maxhp : 1;
   player.maxhp = BATTLE.player.hp + (player.metaHpBonus || 0) + hpBonus + player.bonusHp;
   player.hp = Math.max(1, Math.round(player.maxhp * hpRatio));
-  player.maxInk = BATTLE.player.maxInk + (player.metaInkBonus || 0);
+  player.maxInk = BATTLE.player.maxInk + (player.metaInkBonus || 0) + (player.bonusInk || 0);
   player.ink = Math.min(player.maxInk, player.ink + Math.max(0, player.maxInk - oldMaxInk));
 }
 function affixLevel(sp) {
@@ -995,17 +1059,17 @@ function scaledEnemyStats(d0) {
   const g = ENEMY_GROWTH, minutes = gameTime / 60, stage = curSt(), wave = Math.max(1, player.level);
   const band = enemyStageBalance(stage);
   return {
-    hp: d0.hp * g.hpBase * band.hp
+    hp: d0.hp * g.hpBase * (g.hpMul || 1) * band.hp
       * (1 + minutes * g.hpPerMinute)
       * (1 + (stage - 1) * g.hpPerStage)
       * (1 + (wave - 1) * g.hpPerWave),
-    dmg: Math.round(d0.dmg * band.dmg
+    dmg: Math.round(d0.dmg * g.dmgBase * band.dmg
       * (1 + minutes * g.dmgPerMinute)
       * (1 + (stage - 1) * g.dmgPerStage)
       * (1 + (wave - 1) * g.dmgPerWave))
   };
 }
-function isShooter(e) { return !!(ENEMY_DEFS[e.type] && ENEMY_DEFS[e.type].attack === 'shoot'); }
+function isShooter(e) { return isRangedEnemyType(e.type); }
 function enemySwingRange(e) { return e.r + (e.elite ? 63 : 50); }
 function enemyAttackDelay() {
   const rule = BATTLE.enemyAttack;
@@ -1024,7 +1088,7 @@ function enemyAttackCounts() {
   const counts = { normal: 0, heavy: 0 };
   for (const e of enemies) {
     if (e.dead || e.boss || e.shade) continue;
-    const meleeActive = e.swingT > 0, shotActive = e.shotWindup > 0 || e.burstLeft > 0;
+    const meleeActive = e.swingT > 0 || e.specialT > 0, shotActive = e.shotWindup > 0 || e.burstLeft > 0;
     if (!meleeActive && !shotActive) continue;
     const heavy = (meleeActive && e.swingUnparryable) || (shotActive && e.heavyBurst);
     counts[heavy ? 'heavy' : 'normal']++;
@@ -1040,7 +1104,9 @@ function initEnemyCombat(e, d0) {
   e.shotCd = enemyAttackDelay(); e.shotWindup = 0; e.burstLeft = 0; e.burstT = 0;
   e.attackCount = 0; e.shotCount = 0; e.swingUnparryable = false; e.heavyBurst = false;
   e.aimA = 0; e.faceA = 0;
-  if (d0.attack === 'shoot') e.swingCd = 999999;
+  e.specialKind = ''; e.specialPhase = ''; e.specialT = 0; e.specialElapsed = 0;
+  e.lobTargetX = 0; e.lobTargetY = 0;
+  if (d0.attack === 'shoot' || d0.attack === 'lob' || d0.attack === 'ring') e.swingCd = 999999;
 }
 function fireEnemyShot(e, aimA, unparryable = false) {
   const d0 = ENEMY_DEFS[e.type], count = d0.bulletCount || 1, spread = d0.spread || 0;
@@ -1049,9 +1115,50 @@ function fireEnemyShot(e, aimA, unparryable = false) {
     ebullets.push({ x: e.x + Math.cos(a) * (e.r + 5), y: e.y + Math.sin(a) * (e.r + 5),
       vx: Math.cos(a) * d0.bulletSpeed, vy: Math.sin(a) * d0.bulletSpeed,
       dmg: Math.max(1, Math.round(e.dmg * 0.65)), life: 3.2, sourceId: e.id,
-      reflectable: !unparryable, kind: unparryable ? 'heavy' : undefined });
+      reflectable: !unparryable,
+      kind: unparryable ? 'heavy' : e.type === 'pencilthrower' ? 'pencil' : e.type === 'forkpen' ? 'fork' : undefined });
   }
   sparks.push({ x: e.x, y: e.y, t: 0.16, color: unparryable ? DARK : RED });
+}
+function inkLobPoint(x, y) {
+  let px = clampW(x, 8), py = clampH(y, 8);
+  if (terrainOn() && !TerrainRuntime.canOccupy(px, py, 4)) {
+    const safe = TerrainRuntime.findSafe(px, py, 4, null, true);
+    if (safe) { px = safe.x; py = safe.y; }
+  }
+  return { x: px, y: py };
+}
+function fireInkLob(e) {
+  const cfg = BATTLE.specialAttacks.inkLob;
+  let active = 0;
+  for (const hz of hazards) if (hz.kind === 'inklob') active++;
+  if (active >= cfg.maxPools) return false;
+  const x = e.lobTargetX, y = e.lobTargetY, flight = cfg.flight;
+  hazards.push({ kind: 'inklob', x, y, r: cfg.radius, delay: flight, maxDelay: flight, dmg: e.dmg,
+    t: cfg.poolDuration, done: false, sourceId: e.id, poolDuration: cfg.poolDuration, unparryable: true });
+  // 墨团只是与落点预警同步的飞行表现；伤害统一由落点在落地帧结算。
+  ebullets.push({ kind: 'inkdrop', lob: true, visualOnly: true, x: e.x, y: e.y,
+    sx: e.x, sy: e.y, tx: x, ty: y, vx: (x - e.x) / flight, vy: (y - e.y) / flight,
+    dmg: e.dmg, life: flight, maxLife: flight, sourceId: e.id, reflectable: false });
+  sparks.push({ x: e.x, y: e.y, t: 0.16, color: HOSTILE_INK });
+  return true;
+}
+function fireInkRing(e) {
+  const cfg = BATTLE.specialAttacks.inkRing;
+  let active = 0;
+  for (const eb of ebullets) if (eb.kind === 'inkorb' && eb.life > 0) active++;
+  // 每次保留完整五向图案；余量不足时暂不添弹，绝不突破全场预算。
+  if (active + cfg.count > cfg.maxOrbs) return false;
+  for (let i = 0; i < cfg.count; i++) {
+    const a = e.aimA + i * Math.PI * 2 / cfg.count;
+    ebullets.push({ kind: 'inkorb', x: e.x + Math.cos(a) * (e.r + cfg.radius + 3),
+      y: e.y + Math.sin(a) * (e.r + cfg.radius + 3),
+      vx: Math.cos(a) * cfg.speed, vy: Math.sin(a) * cfg.speed,
+      dmg: e.dmg, life: cfg.life, sourceId: e.id, reflectable: true,
+      hitRadius: player.r + cfg.radius, collisionRadius: cfg.radius, orbRadius: cfg.radius });
+  }
+  sparks.push({ x: e.x, y: e.y, t: 0.2, color: HOSTILE_INK });
+  return true;
 }
 function updateShooter(e, dt) {
   const d0 = ENEMY_DEFS[e.type];
@@ -1069,6 +1176,34 @@ function updateShooter(e, dt) {
     e.y += dy / d * e.sp * move * moveScale * dt;
   }
   e.walk += dt * (move ? 8 : 3);
+  if (d0.attack === 'ring') {
+    if (e.shotWindup > 0) {
+      e.shotWindup -= dt;
+      if (e.shotWindup <= 0) { e.shotCd = enemyAttackDelay(); fireInkRing(e); }
+    } else {
+      e.shotCd -= dt;
+      if (e.shotCd <= 0 && d < d0.range && canEnemyAttack()) {
+        e.shotCount++; e.heavyBurst = false;
+        e.aimA = Math.atan2(dy, dx); e.shotWindup = d0.shotWindup;
+      }
+    }
+    return;
+  }
+  if (d0.attack === 'lob') {
+    if (e.shotWindup > 0) {
+      e.shotWindup -= dt;
+      if (e.shotWindup <= 0) { e.shotCd = enemyAttackDelay(); fireInkLob(e); }
+    } else {
+      e.shotCd -= dt;
+      if (e.shotCd <= 0 && d < (d0.range || 420) && canEnemyAttack()) {
+        const target = inkLobPoint(tx, ty);
+        e.lobTargetX = target.x; e.lobTargetY = target.y;
+        e.aimA = Math.atan2(target.y - e.y, target.x - e.x);
+        e.shotCount++; e.shotWindup = d0.shotWindup;
+      }
+    }
+    return;
+  }
   if (e.burstLeft > 0) {
     e.burstT -= dt;
     if (e.burstT <= 0) {
@@ -1091,6 +1226,133 @@ function updateShooter(e, dt) {
       e.aimA = Math.atan2(dy, dx); e.shotWindup = d0.shotWindup;
     }
   }
+}
+function isSpecialMelee(e) {
+  return e.type === 'spider' || e.type === 'crumple' || e.type === 'rage' || e.type === 'plane';
+}
+function specialAttackTotal(type) {
+  const cfg = BATTLE.specialAttacks[type];
+  return type === 'rage'
+    ? cfg.windup + cfg.swipes * cfg.active + (cfg.swipes - 1) * cfg.gap + cfg.recover
+    : cfg.windup + cfg.active + cfg.recover;
+}
+function startSpecialMelee(e, d) {
+  const cfg = BATTLE.specialAttacks[e.type];
+  e.specialKind = e.type; e.specialElapsed = 0; e.specialPhase = 'windup';
+  e.specialT = specialAttackTotal(e.type);
+  e.specialA = Math.atan2(player.y - e.y, player.x - e.x);
+  e.specialDx = Math.cos(e.specialA); e.specialDy = Math.sin(e.specialA);
+  e.specialStartX = e.x; e.specialStartY = e.y;
+  e.specialTravel = 0; e.specialWallHit = false; e.swingDamage = false; e.rageSwipe = -1;
+  if (e.type === 'rage') {
+    // 三连扇形原地出招，方向、范围和角度从前摇起全部锁定。
+    e.specialDistance = 0; e.specialEndX = e.x; e.specialEndY = e.y; e.specialEndsAtWall = false;
+  } else {
+    const targetDistance = Math.max(48, d + e.r + player.r + 12);
+    e.specialDistance = Math.min(cfg.distance, targetDistance * (cfg.distanceScale || 1));
+    const wantedDistance = e.specialDistance; e.specialEndsAtWall = false;
+    e.specialEndX = clampW(e.x + e.specialDx * e.specialDistance, e.r);
+    e.specialEndY = clampH(e.y + e.specialDy * e.specialDistance, e.r);
+    if (Math.hypot(e.specialEndX - e.x, e.specialEndY - e.y) < wantedDistance - 0.01) e.specialEndsAtWall = true;
+    if (terrainOn()) {
+      const steps = Math.max(1, Math.ceil(e.specialDistance / 6));
+      let last = 0;
+      for (let i = 1; i <= steps; i++) {
+        const travel = e.specialDistance * i / steps;
+        const x = e.specialStartX + e.specialDx * travel, y = e.specialStartY + e.specialDy * travel;
+        if (!TerrainRuntime.canOccupy(x, y, e.r)) { e.specialEndsAtWall = true; break; }
+        last = travel; e.specialEndX = x; e.specialEndY = y;
+      }
+      e.specialDistance = last;
+    } else e.specialDistance = Math.hypot(e.specialEndX - e.x, e.specialEndY - e.y);
+    if (e.type === 'plane') { e.vx = e.specialDx; e.vy = e.specialDy; }
+  }
+  e.swingCd = enemyAttackDelay(); e.attackCount++; e.faceA = e.specialA;
+}
+function specialSweepHit(e, oldX, oldY) {
+  const dx = e.x - oldX, dy = e.y - oldY, len2 = dx * dx + dy * dy;
+  const t = len2 > 0 ? Math.max(0, Math.min(1, ((player.x - oldX) * dx + (player.y - oldY) * dy) / len2)) : 0;
+  return Math.hypot(player.x - (oldX + dx * t), player.y - (oldY + dy * t)) < e.r + player.r;
+}
+function rageSectorHit(e) {
+  const cfg = BATTLE.specialAttacks.rage, dx = player.x - e.x, dy = player.y - e.y;
+  const d = Math.hypot(dx, dy);
+  let da = Math.atan2(dy, dx) - e.specialA;
+  while (da > Math.PI) da -= Math.PI * 2;
+  while (da < -Math.PI) da += Math.PI * 2;
+  // 与画面严格一致：只判角色中心，不用角色半径把扇区向外扩。
+  return d < cfg.range && Math.abs(da) < cfg.arc / 2;
+}
+function updateRageCombo(e, dt, cfg) {
+  const total = specialAttackTotal('rage'), previous = e.specialElapsed;
+  const elapsed = Math.min(total, previous + dt), activeSpan = cfg.swipes * cfg.active + (cfg.swipes - 1) * cfg.gap;
+  e.specialElapsed = elapsed; e.specialT = Math.max(0, total - elapsed);
+  // 即使单帧跨过多次挥击，也逐段检查；整套动作只结算一次伤害。
+  for (let i = 0; i < cfg.swipes; i++) {
+    const start = cfg.windup + i * (cfg.active + cfg.gap), end = start + cfg.active;
+    if (elapsed <= start || previous >= end) continue;
+    e.specialPhase = 'active'; e.rageSwipe = i;
+    if (typeof DiveCounterRuntime !== 'undefined') DiveCounterRuntime.proximity(e.x, e.y, cfg.range);
+    if (reflectMeleeSwing(e)) return;
+    if (!e.swingDamage && rageSectorHit(e)) {
+      e.swingDamage = true;
+      addHostileInk(e.x, e.y, 3, Math.max(18, e.r * 0.8), e.id);
+      hurtPlayer(e.dmg, 'enemy', e);
+    }
+  }
+  if (e.specialT <= 0) { e.specialPhase = ''; e.specialKind = ''; return; }
+  if (elapsed < cfg.windup) { e.specialPhase = 'windup'; e.rageSwipe = -1; }
+  else if (elapsed < cfg.windup + activeSpan) {
+    const local = elapsed - cfg.windup, index = Math.min(cfg.swipes - 1, Math.floor(local / (cfg.active + cfg.gap)));
+    e.rageSwipe = index; e.specialPhase = local - index * (cfg.active + cfg.gap) < cfg.active ? 'active' : 'gap';
+  } else { e.specialPhase = 'recover'; e.rageSwipe = cfg.swipes - 1; }
+}
+function updateSpecialMelee(e, dt) {
+  const cfg = BATTLE.specialAttacks[e.type];
+  if (e.specialT <= 0) {
+    e.swingCd -= dt;
+    const d = Math.hypot(player.x - e.x, player.y - e.y);
+    if (e.swingCd <= 0 && d < cfg.trigger && canEnemyAttack()) startSpecialMelee(e, d);
+    return;
+  }
+  if (e.type === 'rage') { updateRageCombo(e, dt, cfg); return; }
+  const total = cfg.windup + cfg.active + cfg.recover;
+  const previous = e.specialElapsed;
+  let elapsed = Math.min(total, previous + dt);
+  const activeBefore = Math.max(0, Math.min(previous, cfg.windup + cfg.active) - cfg.windup);
+  const activeAfter = Math.max(0, Math.min(elapsed, cfg.windup + cfg.active) - cfg.windup);
+  const activeDt = Math.max(0, activeAfter - activeBefore);
+  e.specialElapsed = elapsed; e.specialT = Math.max(0, total - elapsed);
+  e.specialPhase = elapsed < cfg.windup ? 'windup' : elapsed < cfg.windup + cfg.active ? 'active' : 'recover';
+  if (activeDt > 0) {
+    const oldX = e.x, oldY = e.y;
+    const travel = Math.min(cfg.speed * activeDt, Math.max(0, e.specialDistance - e.specialTravel));
+    const nx = e.x + e.specialDx * travel, ny = e.y + e.specialDy * travel;
+    const blocked = terrainOn() && !TerrainRuntime.canOccupy(nx, ny, e.r);
+    if (!blocked) {
+      e.x = clampW(nx, e.r); e.y = clampH(ny, e.r);
+      e.specialTravel += Math.hypot(e.x - oldX, e.y - oldY);
+      e.walk += activeDt * (e.type === 'spider' ? 24 : 14);
+      if (typeof DiveCounterRuntime !== 'undefined') DiveCounterRuntime.proximity(e.x, e.y, e.r + player.r);
+      const parried = reflectMeleeSwing(e);
+      if (!parried && !e.swingDamage && specialSweepHit(e, oldX, oldY)) {
+        e.swingDamage = true;
+        addHostileInk(e.x, e.y, 3, Math.max(18, e.r * 0.8), e.id);
+        hurtPlayer(e.dmg, 'enemy', e);
+      }
+    }
+    if (blocked || e.specialTravel >= e.specialDistance - 0.01) {
+      if (blocked || e.specialEndsAtWall) {
+        e.specialWallHit = true;
+        sparks.push({ x: e.x + e.specialDx * e.r, y: e.y + e.specialDy * e.r, t: 0.2, color: DARK });
+        addHostileInk(e.x, e.y, 3, Math.max(18, e.r), e.id);
+      }
+      // 到达路径终点或撞墙后立即进入硬直，不再沿墙滑行造成预警外命中。
+      e.specialElapsed = cfg.windup + cfg.active;
+      e.specialT = cfg.recover; e.specialPhase = 'recover';
+    }
+  }
+  if (e.specialT <= 0) { e.specialPhase = ''; e.specialKind = ''; }
 }
 function crossSwingHit(e, target, pad = 0) {
   const range = enemySwingRange(e), dx = target.x - e.x, dy = target.y - e.y;
@@ -1133,22 +1395,57 @@ function updateMeleeSwing(e, dt) {
     e.swingA = Math.atan2(player.y - e.y, player.x - e.x);
   }
 }
-function normalEnemyCap() {
-  return BATTLE.spawning.baseNormal + (curSt() - 1) * BATTLE.spawning.perStage;
+function isRangedEnemyType(type) {
+  return !!(ENEMY_DEFS[type] && ['shoot', 'lob', 'ring'].includes(ENEMY_DEFS[type].attack));
 }
-function normalEnemyCount() {
+function meleeEnemyCap() {
+  const rule = BATTLE.spawning;
+  return rule.baseMelee + Math.floor((curSt() - 1) / rule.stagesPerTier) * rule.perTier;
+}
+function rangedEnemyCap() {
+  return Math.floor(meleeEnemyCap() * BATTLE.spawning.rangedRatio);
+}
+function normalEnemyCap(kind) {
+  if (kind === 'melee') return meleeEnemyCap();
+  if (kind === 'ranged') return rangedEnemyCap();
+  return meleeEnemyCap() + rangedEnemyCap();
+}
+function normalEnemyCount(kind) {
   let count = 0;
-  for (const e of enemies) if (!e.boss && !e.dead) count++;
+  for (const e of enemies) {
+    if (e.boss || e.dead) continue;
+    if (!kind || (isRangedEnemyType(e.type) ? 'ranged' : 'melee') === kind) count++;
+  }
   return count;
 }
+function canSpawnEnemyType(type) {
+  const kind = isRangedEnemyType(type) ? 'ranged' : 'melee';
+  return normalEnemyCount(kind) < normalEnemyCap(kind);
+}
+function pickNormalEnemyType(pool) {
+  // 保留近战/远程原有的数量权重，只在远程内部重分配：喷墨类合计 20%，其余合计 80%。
+  const ranged = pool.filter(k => isRangedEnemyType(k));
+  const lob = ranged.filter(k => ENEMY_DEFS[k].attack === 'lob');
+  if (!ranged.length || !lob.length || lob.length === ranged.length) return pool[Math.floor(Math.random() * pool.length)];
+  const otherCount = ranged.length - lob.length, share = BATTLE.spawning.inkLobRangedShare;
+  let roll = Math.random() * pool.length;
+  for (const type of pool) {
+    let weight = 1;
+    if (isRangedEnemyType(type)) weight = ranged.length * (ENEMY_DEFS[type].attack === 'lob' ? share / lob.length : (1 - share) / otherCount);
+    roll -= weight;
+    if (roll < 0) return type;
+  }
+  return pool[pool.length - 1];
+}
 function spawnEnemy(typeOverride, x, y) {
-  if (normalEnemyCount() >= normalEnemyCap()) return;
   const t = gameTime;
-  const normalPool = Object.keys(ENEMY_DEFS).filter(k => !ENEMY_DEFS[k].elite && t >= ENEMY_DEFS[k].after);
-  const elitePool = Object.keys(ENEMY_DEFS).filter(k => ENEMY_DEFS[k].elite && t + (player.metaEliteEarly || 0) >= ENEMY_DEFS[k].after);
-  let type = typeOverride || normalPool[Math.floor(Math.random() * normalPool.length)] || 'stick';
+  // 已满类别直接退出随机池，避免远程满员后刷怪空转或反向挤占近战名额。
+  const normalPool = Object.keys(ENEMY_DEFS).filter(k => !ENEMY_DEFS[k].elite && t >= ENEMY_DEFS[k].after && canSpawnEnemyType(k));
+  const elitePool = Object.keys(ENEMY_DEFS).filter(k => ENEMY_DEFS[k].elite && t + (player.metaEliteEarly || 0) >= ENEMY_DEFS[k].after && canSpawnEnemyType(k));
+  let type = typeOverride || (normalPool.length ? pickNormalEnemyType(normalPool) : 'stick');
   // 精英约 4.5% 概率替换本次普通刷怪；编队指定怪物时不随机替换
   if (!typeOverride && elitePool.length && Math.random() < 0.045) type = elitePool[Math.floor(Math.random() * elitePool.length)];
+  if (!canSpawnEnemyType(type)) return;
   const a = Math.random() * Math.PI * 2, d = 430 + Math.random() * 120;
   const d0 = ENEMY_DEFS[type], grown = scaledEnemyStats(d0);
   const st = curSt();
@@ -1173,7 +1470,8 @@ function spawnEnemy(typeOverride, x, y) {
 }
 function spawnHorde() {
   const form = hordeIndex++ % 3, late = gameTime >= 90;
-  const n = gameTime < 30 ? 10 : (late ? 28 : 16);
+  const baseCount = gameTime < 30 ? 10 : (late ? 28 : 16);
+  const n = Math.max(1, Math.round(baseCount * (BATTLE.spawning.hordeSizeMul ?? 1)));
   const a = Math.random() * Math.PI * 2, fx = Math.cos(a), fy = Math.sin(a), px = -fy, py = fx;
   let type = 'doodle', label = '涂鸦人潮涌过来了！';
   if (form === 1 && gameTime >= 35) { type = 'spider'; label = '墨线蜘蛛从四周围拢！'; }
@@ -1206,12 +1504,13 @@ function spawnBoss(st) {
   enemies = enemies.filter(e => e.boss && !e.dead);
   ebullets = []; hazards = [];
   const def = BOSS_DEFS[st - 1], band = enemyStageBalance(st);
+  const densityHpMul = st === 1 ? (ENEMY_GROWTH.firstBossHpMul ?? 1) : (ENEMY_GROWTH.bossHpMul ?? 1);
   const a = Math.random() * Math.PI * 2;
   const e = {
     id: nextId++, type: def.creatureId || 'boss', boss: true, arch: def.arch, stage: st, hexapod: def.hexapod || null,
     name: def.name, r: def.r,
-    hp: def.hp * 1.1 * (typeof BOSS_HP_MUL !== 'undefined' ? BOSS_HP_MUL : 1) * band.bossHp,
-    sp: def.sp, dmg: Math.round(def.dmg * band.bossDmg + 1e-6), xp: 20 + st * 6,
+    hp: def.hp * 1.1 * (typeof BOSS_HP_MUL !== 'undefined' ? BOSS_HP_MUL : 1) * band.bossHp * densityHpMul,
+    sp: def.sp, dmg: Math.round(def.dmg * ENEMY_GROWTH.dmgBase * band.bossDmg + 1e-6), xp: 20 + st * 6,
     x: clampW(player.x + Math.cos(a) * 400, def.r + 20), y: clampH(player.y + Math.sin(a) * 400, def.r + 20),
     walk: 0, hitCd: 0, flash: 0, squash: 0, dotT: 0, dotDps: 0,
     vx: 0, vy: 0, kbx: 0, kby: 0,
@@ -1228,7 +1527,7 @@ function spawnBoss(st) {
   toast('纸面被揉皱了…… ' + def.name + ' 爬了出来！');
 }
 function summonMob(type, x, y) {
-  if (normalEnemyCount() >= normalEnemyCap()) return null;
+  if (!canSpawnEnemyType(type)) return null;
   const d0 = ENEMY_DEFS[type], grown = scaledEnemyStats(d0);
   const e = {
     id: nextId++, type, name: d0.name, elite: !!d0.elite, x, y,
@@ -1296,14 +1595,16 @@ function updateBoss(e, dt) {
       e.chargeDx = Math.cos(pa); e.chargeDy = Math.sin(pa);
       if (e.modeT <= 0) { e.mode = 'charge'; e.modeT = 0.7; shakeT = Math.max(shakeT, 0.15); }
     } else if (e.mode === 'charge') {
-      e.x += e.chargeDx * e.sp * 6 * dt; e.y += e.chargeDy * e.sp * 6 * dt;
+      const chargeSp = e.elSpBeforeFrost || e.sp;   // 冲锋属于攻击，不使用冰冻后的移动速度
+      e.x += e.chargeDx * chargeSp * 6 * dt; e.y += e.chargeDy * chargeSp * 6 * dt;
       if (e.modeT <= 0) { e.mode = 'chase'; e.modeT = (3 + Math.random() * 1.5) * rate; }
     }
-    if (e.summonT <= 0 && normalEnemyCount() < normalEnemyCap()) {
+    const summonType = e.stage >= 5 ? 'rage' : 'stick';
+    if (e.summonT <= 0 && canSpawnEnemyType(summonType)) {
       e.summonT = 7 * rate;
       for (let i = 0; i < 4; i++) {
         const aa = i / 4 * Math.PI * 2 + Math.random();
-        summonMob(e.stage >= 5 ? 'rage' : 'stick', e.x + Math.cos(aa) * (e.r + 26), e.y + Math.sin(aa) * (e.r + 26));
+        summonMob(summonType, e.x + Math.cos(aa) * (e.r + 26), e.y + Math.sin(aa) * (e.r + 26));
       }
     }
   } else if (e.arch === 'caster') {
@@ -1342,7 +1643,7 @@ function updateBoss(e, dt) {
         addHostileInk(e.x + Math.cos(a) * (e.r + 42), e.y + Math.sin(a) * (e.r + 42), 12 + e.stage, 32, e.id);
       }
     }
-    if (e.sumCd <= 0 && normalEnemyCount() < normalEnemyCap()) {
+    if (e.sumCd <= 0 && canSpawnEnemyType('spider')) {
       e.sumCd = 6 * rate;
       for (let i = 0; i < 3; i++) summonMob('spider', e.x + (Math.random() - 0.5) * 80, e.y + (Math.random() - 0.5) * 80);
     }
@@ -1381,6 +1682,7 @@ function killEnemy(e) {
   }
   if (e.boss) {
     shakeT = 0.5;
+    if (window.ExtractionRuntime && ExtractionRuntime.active()) { ExtractionRuntime.onBossKilled(e); return; }
     const bossTest = typeof window !== 'undefined' && window.__metaRuntime && window.__metaRuntime.run && window.__metaRuntime.run.mode === 'bossTest';
     // 局内不再投放装备；Boss 仅由套装系统投放永久制作材料。
     if (!bossTest && typeof BossSetRuntime !== 'undefined') BossSetRuntime.spawnBossRewards(e);
@@ -1438,6 +1740,8 @@ function addEnemyDamageFloat(e, dmg, crit, hitCol, weakFloat, skillId) {
 }
 function hurtEnemy(e, dmg, dotDps, sx, sy, vuln, critAdd, bossMul, hitCol, weakFloat, skillId) {
   if (e.dead) return;
+  if (skillId === 'absorb') dmg *= player.absorbDmgMul || 1;
+  else if (skillId === 'surge') dmg *= player.surgeDmgMul || 1;
   if (player.taken.inkpower && playerOnOwnInk()) dmg *= BATTLE.traits.inkDamageMul;
   if (e.vulnT > 0) dmg *= 1 + e.vuln;   // 破绽标记：受伤加深
   if (e.areaVulnT > 0) dmg *= 1 + e.areaVuln;   // 纸面浸透：区域易伤
@@ -1453,13 +1757,15 @@ function hurtEnemy(e, dmg, dotDps, sx, sy, vuln, critAdd, bossMul, hitCol, weakF
   const critChance = player.crit + player.eqCrit + (critAdd || 0);
   const critMul = hasItem('glove') ? 2.5 : 2;
   if (critChance > 0 && Math.random() < critChance) { dmg *= critMul; crit = true; }
+  const chargePoise = e.boss && typeof BossStandardRuntime !== 'undefined' && BossStandardRuntime.isCharge(e, true);
   recordSkillDamage(skillId, Math.min(Math.max(0, e.hp), dmg));
-  e.hp -= dmg; e.flash = 0.12; e.squash = SQUASH_T;
+  e.hp -= dmg; e.flash = 0.12; e.squash = chargePoise ? 0 : SQUASH_T;
   const kx = e.x - (sx === undefined ? player.x : sx);
   const ky = e.y - (sy === undefined ? player.y : sy);
   const kd = Math.hypot(kx, ky) || 1;
   const kbMul = e.boss ? 0.1 : (e.elite ? 0.35 : 1);
-  if (!(e.parryKbT > 0)) {
+  if (chargePoise) { e.kbx = 0; e.kby = 0; }
+  else if (!(e.parryKbT > 0)) {
     e.kbx = kx / kd * KNOCK_V * kbMul; e.kby = ky / kd * KNOCK_V * kbMul;
   }
   if (dotDps) { e.dotDps = Math.max(e.dotDps, dotDps); e.dotT = 3; e.dotSkill = skillId || 'other'; }
@@ -1866,6 +2172,14 @@ function reflectEnemyBullet(eb) {
   hitStopT = Math.max(hitStopT, parryHitStop());
   eb.life = 0;
   const source = enemies.find(e => e.id === eb.sourceId && !e.dead);
+  // 弹反普通射击会打断来源怪当前这一整段攻击，尤其取消重弩尚未射出的连发。
+  // 不可弹反的重击在前面的守卫处已经返回，不会误清重击状态；Boss 保持原有行为。
+  if (source && !source.boss) {
+    const interruptedWindup = source.shotWindup > 0;
+    source.shotWindup = 0; source.burstLeft = 0; source.burstT = 0; source.heavyBurst = false;
+    if (interruptedWindup && source.shotCd <= 0) source.shotCd = enemyAttackDelay();
+    source.stunT = Math.max(source.stunT || 0, source.elite ? 0.2 : 0.5);
+  }
   const target = source || nearestEnemy(eb.x, eb.y, 480);
   const a = target ? Math.atan2(target.y - eb.y, target.x - eb.x) : Math.atan2(-eb.vy, -eb.vx);
   const speed = Math.max(160, Math.hypot(eb.vx, eb.vy) * 1.25);
@@ -1903,23 +2217,29 @@ function reflectEnemyBullet(eb) {
   sparks.push({ x: eb.x, y: eb.y, t: 0.22, color: inkFriendlyColor });
   return true;
 }
+function specialAttackRange(e) {
+  return e.type === 'rage' ? BATTLE.specialAttacks.rage.range : e.r + player.r;
+}
 function reflectMeleeSwing(e) {
   // 已实际命中的挥击不能补报弹反；未造成伤害、仅双圈相交时仍可后按弹反
   if (player.absorbT <= 0 || e.dead || e.swingDamage) return false;
+  const special = e.specialPhase === 'active' && isSpecialMelee(e);
+  const range = special ? specialAttackRange(e) : enemySwingRange(e);
   const d = Math.hypot(player.x - e.x, player.y - e.y);
   if (e.swingUnparryable) {
-    if (!e.swingUnparryNoticed && d < enemySwingRange(e) + player.absorbRadius) {
+    if (!e.swingUnparryNoticed && d < range + player.absorbRadius) {
       e.swingUnparryNoticed = true; unparryableFeedback(player.x, player.y);
     }
     return false;
   }
-  if (d >= enemySwingRange(e) + player.absorbRadius) return false;
+  if (d >= range + player.absorbRadius) return false;
   hitStopT = Math.max(hitStopT, parryHitStop());
   hurtEnemy(e, e.dmg * 1.5 * (player.metaAbsorbMul || 1), 0, player.x, player.y, 0, 0, 0, inkFriendlyColor, false, 'absorb');
   if (!e.dead) {
     e.stunT = Math.max(e.stunT || 0, e.elite ? 0.2 : 0.5);
     e.swingT = 0;
   }
+  if (special) { e.specialT = 0; e.specialPhase = ''; e.specialKind = ''; }
   rewardAbsorb(ABSORB_RULE.meleeInk);
   chargeParry();
   showParryFloat();
@@ -1930,7 +2250,7 @@ function reflectMeleeSwing(e) {
 }
 function hazardTouchesCircle(hz, x, y, radius) {
   const d = Math.hypot(x - hz.x, y - hz.y);
-  if (hz.kind === 'meteor') return d < hz.r + radius;
+  if (hz.kind === 'meteor' || hz.kind === 'inklob') return d < hz.r + radius;
   let da = Math.atan2(y - hz.y, x - hz.x) - hz.ang;
   while (da > Math.PI) da -= Math.PI * 2;
   while (da < -Math.PI) da += Math.PI * 2;
@@ -1939,6 +2259,8 @@ function hazardTouchesCircle(hz, x, y, radius) {
 }
 function reflectHazard(hz) {
   if (player.absorbT <= 0 || hz.done) return false;
+  // 普通怪喷墨只是不能被弹反，不属于破招攻击；保留吸墨窗口，落地仍正常结算。
+  if (hz.unparryable) return false;
   const source = enemies.find(e => e.id === hz.sourceId && !e.dead);
   if (!source || !source.boss) return false;
   hz.done = true; hz.t = 0;
@@ -2061,7 +2383,11 @@ function hurtPlayer(dmg, kind, source) {
   }
   player.hp -= dmg; player.hurtT = BATTLE.player.hitInvuln; player.hurtBoostT = 2; shakeT = 0.18;
   floats.push({ x: player.x, y: player.y - 26, txt: '-' + dmg, t: 0.8, color: RED });
-  if (player.hp <= 0) { player.hp = 0; state = 'over'; }
+  if (player.hp <= 0) {
+    player.hp = 0;
+    if (window.ExtractionRuntime && ExtractionRuntime.active()) ExtractionRuntime.playerDied('阵亡');
+    else state = 'over';
+  }
 }
 
 /* ---------- 主动技能施放 ---------- */
@@ -2127,7 +2453,7 @@ function resolveCycloneStroke(bl) {
 function spawnCycloneStroke(c, angle, damageScale = 1, delay = 0, focus = null, options = null) {
   if (!focus || focus.dead) return null;
   const variant = options && options.variant || 0;
-  const length = (focus.r * 2 + 42) * c.rad * (1 + (c.sweep || 0));
+  const length = (focus.r * 2 + 42) * c.rad * (1 + (c.sweep || 0)) * (c.lineLength || 1);
   const width = 8 * c.rad * (1 + (c.sweep || 0));
   const strokeAngle = options && Number.isFinite(options.angle) ? options.angle :
     ((focus.id * 53 + Math.floor(gameTime * 10) * 29 + variant * 67) % 180) * Math.PI / 180;
@@ -2613,19 +2939,16 @@ function weightedOptionPicks(pool, count) {
   return picks;
 }
 function buildOptionPool() {
-  const pool = [], reserve = Array.isArray(player.reserve) ? player.reserve : [];
+  const pool = [];
   const activeFull = player.actives.length >= activeCap();
-  const reservedActive = id => reserve.some(slot => slot && slot.kind === 'active' && slot.value.id === id);
-  const supportOwned = id => player.actives.some(a => a.supports.some(sp => sp && sp.id === id))
-    || reserve.some(slot => slot && slot.kind === 'support' && slot.value.id === id);
-  // 主动栏满后仍可抽到未拥有主动，以 65% 权重进入备用库。
-  for (const id of Object.keys(SKILL_DEFS)) {
-    if (getActive(id) || reservedActive(id)) continue;
-    pool.push({ kind: 'active', id, tag: activeFull ? '[新主动·入库]' : '[主动]', tagColor: INK,
-      name: SKILL_DEFS[id].name, desc: SKILL_DEFS[id].desc,
-      acquire: activeFull, storeOnly: activeFull, weight: activeFull ? 0.65 : 1 });
+  const supportOwned = id => player.actives.some(a => a.supports.some(sp => sp && sp.id === id));
+  // 只提供能立即装备的新技能；满栏后自然转向升级、被动与操作词条。
+  if (!activeFull) for (const id of Object.keys(SKILL_DEFS)) {
+    if (getActive(id)) continue;
+    pool.push({ kind: 'active', id, tag: '[主动]', tagColor: INK,
+      name: SKILL_DEFS[id].name, desc: SKILL_DEFS[id].desc });
   }
-  for (const a of player.actives) {
+  for (const [activeIndex, a] of player.actives.entries()) {
     // 主动技能升级（数值）
     if (a.lvl < activeLevelCap()) pool.push({
       kind: 'active+', skill: a.id, tag: (a.lvl + 1 === 3 || a.lvl + 1 === 5) && SKILL_EVOLUTIONS[a.id] ? '[形态进化]' : '[强化]', tagColor: INK,
@@ -2639,14 +2962,12 @@ function buildOptionPool() {
         desc: supDesc(sp.id, sp.lvl + 1)
       });
     }
-    // 辅助栏满后，未拥有辅助仍以 65% 权重刷新并进入备用库。
-    const supportFull = a.supports.length >= supportCap();
-    for (const s of Object.keys(SUPPORTS)) {
+    const supportFull = a.supports.length >= supportCap(activeIndex);
+    if (!supportFull) for (const s of Object.keys(SUPPORTS)) {
       if (!supportUsable(s, a.id) || supportOwned(s)) continue;
       pool.push({
-        kind: 'support', skill: a.id, sup: s, tag: supportFull ? '[新辅助·入库]' : '[辅助]', tagColor: PURPLE,
-        name: (window.CharacterRuntime ? CharacterRuntime.supportName(s) : SUPPORTS[s].name) + ' → ' + SKILL_DEFS[a.id].name, desc: 'Lv1：' + supDesc(s, 1),
-        acquire: supportFull, storeOnly: supportFull, weight: supportFull ? 0.65 : 1
+        kind: 'support', skill: a.id, sup: s, tag: '[辅助]', tagColor: PURPLE,
+        name: (window.CharacterRuntime ? CharacterRuntime.supportName(s) : SUPPORTS[s].name) + ' → ' + SKILL_DEFS[a.id].name, desc: 'Lv1：' + supDesc(s, 1)
       });
     }
   }
@@ -2681,6 +3002,7 @@ function buildOptions() {
       if (idx >= 0) picks[picks.length - 1] = pool[idx];
     }
   }
+  if (window.SlotProgressionRuntime) picks = SlotProgressionRuntime.applyGuarantee(pool, picks);
   cards = picks;
   layoutCards(cards.length);
 }
@@ -2698,7 +3020,7 @@ function applyOption(i) {
   const starting = c.kind === 'start';
   if ((c.kind === 'active' || c.kind === 'start') && player.actives.length < activeCap()) player.actives.push({ id: c.id, lvl: 1, supports: [], t: 0.3, uc: 0 });
   else if (c.kind === 'active+') { const a = getActive(c.skill); if (a && a.lvl < activeLevelCap()) a.lvl++; }
-  else if (c.kind === 'support') { const a = getActive(c.skill); if (a && a.supports.length < supportCap()) a.supports.push({ id: c.sup, lvl: 1 }); }
+  else if (c.kind === 'support') { const a = getActive(c.skill); if (a && a.supports.length < supportCap(player.actives.indexOf(a))) a.supports.push({ id: c.sup, lvl: 1 }); }
   else if (c.kind === 'support+') {
     const a = getActive(c.skill);
     const sp = a && a.supports.find(s => s.id === c.sup);
@@ -2715,7 +3037,7 @@ function applyOption(i) {
   if (starting) toast('潜墨可无敌位移但持续耗墨；涂新区域攒满墨潮');
 }
 function skipOption() {
-  // 只允许放弃升级奖励；开局起手技能与入库替换均不可跳过。
+  // 只允许放弃升级奖励；开局起手技能不可跳过。
   if (state !== 'levelup' || Date.now() < levelupPickAfter) return false;
   closeOptionSelection(false);
   return true;
@@ -3001,16 +3323,51 @@ function endPointer(e) {
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 
+function updateHazards(dt) {
+  for (const hz of hazards) {
+    if (!hz.done) {
+      hz.delay -= dt;
+      if (hz.delay <= 0) {
+        if (typeof DiveCounterRuntime !== 'undefined' && hazardTouchesCircle(hz, player.x, player.y, DiveCounterRuntime.radius())) {
+          DiveCounterRuntime.trigger();
+        }
+        if (player.absorbT > 0 && hazardTouchesCircle(hz, player.x, player.y, player.absorbRadius) && reflectHazard(hz)) continue;
+        hz.done = true; shakeT = Math.max(shakeT, 0.12);
+        let hit = false;
+        if (hz.kind === 'meteor' || hz.kind === 'inklob') {
+          // 新喷墨落点严格使用所画半径；旧 Boss 陨石保留原有 8 像素判定余量。
+          hit = Math.hypot(player.x - hz.x, player.y - hz.y) < hz.r + (hz.kind === 'meteor' ? 8 : 0);
+          sparks.push({ x: hz.x, y: hz.y, t: 0.18 });
+          if (hz.kind === 'inklob') addTemporaryHostileInk(hz.x, hz.y, hz.poolDuration, hz.r, hz.sourceId);
+        } else {
+          const d = Math.hypot(player.x - hz.x, player.y - hz.y);
+          let da = Math.atan2(player.y - hz.y, player.x - hz.x) - hz.ang;
+          while (da > Math.PI) da -= Math.PI * 2;
+          while (da < -Math.PI) da += Math.PI * 2;
+          hit = d < hz.range && Math.abs(da) < hz.arc / 2;
+        }
+        if (hit) {
+          hurtPlayer(hz.dmg, 'hazard', enemies.find(e => e.id === hz.sourceId));
+          if (state === 'over') return false;
+        }
+      }
+    } else hz.t -= dt;
+  }
+  hazards = hazards.filter(h => !h.done || h.t > 0);
+  return true;
+}
+
 /* ---------- 主更新 ---------- */
 function update(dt) {
-  if (finalRewardsPending && !drops.some(dr => dr.bossSet)) { finalRewardsPending = false; crumpleT = 0.8; state = 'win'; return; }
+  const extraction = !!(window.ExtractionRuntime && ExtractionRuntime.active());
+  if (!extraction && finalRewardsPending && !drops.some(dr => dr.bossSet)) { finalRewardsPending = false; crumpleT = 0.8; state = 'win'; return; }
   gameTime += dt;
   updateTemporaryInkPatches(dt);
   regenInkResourceBudgets(dt);
   crumpleT = Math.max(0, crumpleT - dt);
   player.noInkT = Math.max(0, player.noInkT - dt);
   const st = curSt();
-  if (st !== curStage) {   // 翻页：每关使用局内种子派生的新地形，整局重开才换基础种子
+  if (!extraction && st !== curStage) {   // 翻页：每关使用局内种子派生的新地形，整局重开才换基础种子
     curStage = st; crumpleT = Math.max(crumpleT, 0.45);
     if (typeof TerrainRuntime !== 'undefined') {
       TerrainRuntime.setStage(st);
@@ -3021,8 +3378,9 @@ function update(dt) {
       }
     }
     toast('翻到第 ' + st + ' 页 · ' + STAGE_NAMES[st - 1]);
+    if (window.SlotProgressionRuntime && SlotProgressionRuntime.onStage(st)) return;
   }
-  if (player.level % 10 === 0 && bossStageSpawned < st) { bossStageSpawned = st; spawnBoss(st); }
+  if (!extraction && player.level % 10 === 0 && bossStageSpawned < st) { bossStageSpawned = st; spawnBoss(st); }
 
   player.condDmg = 1;
   if (hasItem('cap4')) player.condDmg *= 1 + 0.08 * player.actives.length;
@@ -3064,6 +3422,7 @@ function update(dt) {
     player.y += my * spdNow * dt;
     player.x = clampW(player.x, 14); player.y = clampH(player.y, 14);
   }
+  if (extraction) ExtractionRuntime.afterPlayerMove();
   if (typeof CreatureGameRuntime !== 'undefined') CreatureGameRuntime.updatePlayer(player, dt);
   if (ml > 0.1) {
     player.walk += dt * 10; player.faceA = Math.atan2(my, mx);
@@ -3078,14 +3437,16 @@ function update(dt) {
   shakeT = Math.max(0, shakeT - dt);
 
   const bossAlive = finalRewardsPending || enemies.some(e => e.boss && !e.dead);
-  if (!bossAlive) {   // Boss 在场：停刷小怪、冻结波数，Boss 死后才翻页继续
-    const interval = Math.max(0.18, 1.1 - gameTime * 0.0015);
-    const density = gameTime < 30 ? 2 : (gameTime < 90 ? 3 : 4);
-    spawnAcc += dt * density;
-    while (spawnAcc > interval) { spawnAcc -= interval; spawnEnemy(); }
-    if (gameTime >= nextHordeT) {
-      spawnHorde();
-      nextHordeT = gameTime + (gameTime < 90 ? 15 : 20);
+  if (!bossAlive || extraction) {   // 普通闯关 Boss 在场停刷；搜打撤始终只使用据点守军。
+    if (!extraction) {
+      const interval = Math.max(0.18, 1.1 - gameTime * 0.0015);
+      const density = (gameTime < 30 ? 2 : (gameTime < 90 ? 3 : 4)) * (BATTLE.spawning.spawnRateMul ?? 1);
+      spawnAcc += dt * density;
+      while (spawnAcc > interval) { spawnAcc -= interval; spawnEnemy(); }
+      if (gameTime >= nextHordeT) {
+        spawnHorde();
+        nextHordeT = gameTime + (gameTime < 90 ? 15 : 20);
+      }
     }
     if (levelupDelayT < 0 && player.xp >= player.xpNext) levelupDelayT = BATTLE.feedback.levelupDelay;
   }
@@ -3144,16 +3505,16 @@ function update(dt) {
     const terrainDt = dt * (e.colorSlowT > 0 ? 0.4 : (e.slowT > 0 ? 0.55 : 1)) * spinFactor * inkFactor;
     if (e.stunT <= 0 && !(e.impactFreezeT > 0)) {   // 重击局部顿帧：只停当前怪物，不冻结整场战斗
       if (e.shade) updateInkShade(e, dt * sf);
-      else if (e.boss) updateBoss(e, terrainDt);
+      else if (e.boss) updateBoss(e, dt * spinFactor * inkFactor);   // 冰冻只拖慢 Boss 走位，不延长前摇、连段、收招或攻击冷却
       else if (isShooter(e)) updateShooter(e, dt * sf);
       else if (isInkEater(e) && updateInkEater(e, dt * inkFactor * spinFactor)) { /* 吸墨怪优先抢墨 */ }
-      else if (e.type === 'plane') {
+      else if (e.type === 'plane' && e.specialT <= 0) {
         if (terrainOn()) {
           const moved = TerrainRuntime.navigate(e, player.x, player.y, e.sp * sf, dt);
           const md = Math.hypot(e.x - terrainPrevX, e.y - terrainPrevY) || 1;
           e.vx = (e.x - terrainPrevX) / md; e.vy = (e.y - terrainPrevY) / md;
         } else { e.x += e.vx * e.sp * sf * dt; e.y += e.vy * e.sp * sf * dt; }
-      } else {
+      } else if (e.specialT <= 0) {
         const hidden = player.diving && Math.hypot(player.x - e.x, player.y - e.y) > 85;
         const tx = hidden ? player.lastSeenX : player.x, ty = hidden ? player.lastSeenY : player.y;
         if (terrainOn()) TerrainRuntime.navigate(e, tx, ty, e.sp * sf, dt);
@@ -3164,7 +3525,9 @@ function update(dt) {
         e.walk += dt * (e.type === 'spider' ? 14 : 8);
       }
     }
-    if (e.boss && terrainOn()) TerrainRuntime.recover(e, terrainPrevX, terrainPrevY, player, terrainDt);
+    const lockedCharge = e.boss && (e.mode === 'charge' || (e.huntMode === 'active' &&
+      (e.attack === 'charge' || (typeof BossStandardRuntime !== 'undefined' && BossStandardRuntime.isCharge(e)))));
+    if (e.boss && terrainOn()) TerrainRuntime.recover(e, terrainPrevX, terrainPrevY, player, terrainDt, !lockedCharge);
     else if (terrainOn()) TerrainRuntime.move(e, e.kbx * dt, e.kby * dt);
     else { e.x += e.kbx * dt; e.y += e.kby * dt; }
     e.x = clampW(e.x, e.r); e.y = clampH(e.y, e.r);
@@ -3176,7 +3539,8 @@ function update(dt) {
     else if (e.hexapod && typeof HexapodRuntime !== 'undefined') HexapodRuntime.update(e, dt);
     else if (typeof CreatureGameRuntime !== 'undefined') CreatureGameRuntime.updateEnemy(e, dt, d, onscreen);
     if (e.stunT <= 0 && !(e.impactFreezeT > 0) && !e.boss && !e.shade && !isShooter(e)) {
-      updateMeleeSwing(e, dt);
+      if (isSpecialMelee(e)) updateSpecialMelee(e, dt);
+      else updateMeleeSwing(e, dt);
       if (state === 'over') return;
     } else if (e.stunT <= 0 && !(e.impactFreezeT > 0) && !e.huntBoss && (e.boss || e.shade) && d < e.r + 10 && e.hitCd <= 0) {
       if (player.absorbT > 0 && reflectMeleeSwing(e)) continue;
@@ -3369,42 +3733,25 @@ function update(dt) {
   }
   erupts = erupts.filter(er => !er.done || er.t > 0);
 
-  // Boss 危险区（龙息锥形 / 陨石涂鸦雨）
-  for (const hz of hazards) {
-    if (!hz.done) {
-      hz.delay -= dt;
-      if (hz.delay <= 0) {
-        if (typeof DiveCounterRuntime !== 'undefined' && hazardTouchesCircle(hz, player.x, player.y, DiveCounterRuntime.radius())) {
-          DiveCounterRuntime.trigger();
-        }
-        if (player.absorbT > 0 && hazardTouchesCircle(hz, player.x, player.y, player.absorbRadius) && reflectHazard(hz)) continue;
-        hz.done = true; shakeT = Math.max(shakeT, 0.12);
-        let hit = false;
-        if (hz.kind === 'meteor') {
-          hit = Math.hypot(player.x - hz.x, player.y - hz.y) < hz.r + 8;
-          sparks.push({ x: hz.x, y: hz.y, t: 0.18 });
-        } else {
-          const d = Math.hypot(player.x - hz.x, player.y - hz.y);
-          let da = Math.atan2(player.y - hz.y, player.x - hz.x) - hz.ang;
-          while (da > Math.PI) da -= Math.PI * 2;
-          while (da < -Math.PI) da += Math.PI * 2;
-          hit = d < hz.range && Math.abs(da) < hz.arc / 2;
-        }
-        if (hit) { hurtPlayer(hz.dmg, 'hazard', enemies.find(e => e.id === hz.sourceId)); if (state === 'over') return; }
-      }
-    } else hz.t -= dt;
-  }
-  hazards = hazards.filter(h => !h.done || h.t > 0);
+  // Boss 与小怪危险区共用结算；死亡时保留原有立即退出整帧的行为。
+  if (updateHazards(dt) === false) return;
 
   // 敌方墨弹（blob 系 Boss）
   for (const eb of ebullets) {
     if (eb.inkX === undefined) { eb.inkX = eb.x; eb.inkY = eb.y; }
+    if (eb.lob) {
+      // 抛物墨团不参与途中碰撞；落点 hazard 与它共用同一段飞行时间。
+      eb.life -= dt;
+      const p = Math.max(0, Math.min(1, 1 - eb.life / eb.maxLife));
+      eb.x = eb.sx + (eb.tx - eb.sx) * p; eb.y = eb.sy + (eb.ty - eb.sy) * p;
+      continue;
+    }
     const terrainBulletX = eb.x, terrainBulletY = eb.y;
     const customBossProjectile = typeof BossStandardRuntime !== 'undefined' && BossStandardRuntime.updateProjectile(eb, dt);
     if (!customBossProjectile) { eb.x += eb.vx * dt; eb.y += eb.vy * dt; }
     eb.life -= dt;
     if (terrainOn() && eb.life > 0) {
-      const terrainHit = TerrainRuntime.projectileHit(terrainBulletX, terrainBulletY, eb.x, eb.y, 3);
+      const terrainHit = TerrainRuntime.projectileHit(terrainBulletX, terrainBulletY, eb.x, eb.y, eb.collisionRadius ?? 3);
       if (terrainHit) {
         eb.x = terrainHit.x; eb.y = terrainHit.y; eb.life = 0;
         sparks.push({ x: eb.x, y: eb.y, t: 0.16, color: eb.reflectable === false ? DARK : RED });
@@ -3418,7 +3765,7 @@ function update(dt) {
       eb.unparryNoticed = true; unparryableFeedback(player.x, player.y);
     }
     if (eb.life > 0 && player.absorbT > 0 && playerDist < player.absorbRadius && reflectEnemyBullet(eb)) continue;
-    if (eb.life > 0 && playerDist < 16) {
+    if (eb.life > 0 && playerDist < (eb.hitRadius ?? 16)) {
       eb.life = 0;
       // 胶泡只有真正命中玩家才留下限时灰墨；被弹反或撞上地形都不留。
       if (eb.hitInk) addTemporaryHostileInk(eb.x, eb.y, eb.hitInk.duration, eb.hitInk.radius, eb.sourceId);
@@ -3677,6 +4024,8 @@ function update(dt) {
   if (floats.length > 100) floats.splice(0, floats.length - 100);
   for (const ts of toasts) ts.t -= dt;
   toasts = toasts.filter(ts => ts.t > 0);
+
+  if (extraction) ExtractionRuntime.update(dt);
 
   // 镜头不钳制在纸张范围内：即使角色贴边，也始终位于屏幕正中央
   camX = player.x - VIEW_W / 2;
@@ -4225,7 +4574,8 @@ function drawEnemyFull(e) {
     }
   } else if (e.boss) drawBoss(e, c);
   if (controlled) controlled.drawAttachments(e, c);
-  if (isShooter(e) && e.shotWindup > 0) {
+  if (!e._skipStatusFx && window.ElementalStatusFxRuntime) ElementalStatusFxRuntime.drawBody(e);
+  if (isShooter(e) && ENEMY_DEFS[e.type].attack === 'shoot' && e.shotWindup > 0) {
     const d0 = ENEMY_DEFS[e.type], charge = 1 - e.shotWindup / d0.shotWindup, aimCol = e.heavyBurst ? DARK : ENEMY_AIM;
     ctx.globalAlpha = 0.2 + charge * 0.65;
     setSeed(e.id + 120);
@@ -4260,8 +4610,9 @@ function drawEnemyFull(e) {
     jline(e.x + 2, ey, e.x + 6, ey - 3, RED, 1.5);
   }
   ctx.restore();
-  // 攻击圈不参与怪物受击压扁，始终与固定圆形判定一致
-  drawMeleeTelegraph(e);
+  if (!e._skipStatusFx && window.ElementalStatusFxRuntime) ElementalStatusFxRuntime.drawHud(e);
+  // 攻击圈不参与怪物受击压扁，始终与固定圆形判定一致，并保持在异常表现上层；缓存本体不烘入动态预警。
+  if (!e._skipStatusFx) drawMeleeTelegraph(e);
 }
 
 /* 普通怪缓存：只简化远处绘制，攻击圈仍每帧按真实判定单独绘制 */
@@ -4270,7 +4621,7 @@ function shouldUseEnemySprite(e) {
   if (typeof document.createElement !== 'function' || (!renderQuality && enemies.length <= 70)) return false;
   // 多足与飞行角色使用实时世界坐标运动，不能降级成共享的静态摆动帧
   if (e.type === 'spider' || (typeof CreatureGameRuntime !== 'undefined' && CreatureGameRuntime.requiresLiveBody(e)) ||
-      e.boss || e.elite || e.shade || e.flash > 0 || e.squash > 0 || e.ink > 0 || e.dotT > 0 || e.shotWindup > 0) return false;
+      e.boss || e.elite || e.shade || e.flash > 0 || e.squash > 0 || e.ink > 0 || e.dotT > 0 || e.shotWindup > 0 || e.specialT > 0) return false;
   return (e.x - player.x) ** 2 + (e.y - player.y) ** 2 > 180 * 180;
 }
 function getEnemySprite(e) {
@@ -4285,7 +4636,8 @@ function getEnemySprite(e) {
   let stableId = 0; for (let i = 0; i < e.type.length; i++) stableId = (stableId * 31 + e.type.charCodeAt(i)) | 0;
   const fake = Object.assign({}, e, {
     id: stableId, x: ENEMY_SPRITE_SIZE / 2, y: ENEMY_SPRITE_SIZE / 2, walk: frame * Math.PI / 2,
-    flash: 0, squash: 0, elite: false, shade: false, ink: 0, dotT: 0, shotWindup: 0, swingT: 0
+    flash: 0, squash: 0, elite: false, shade: false, ink: 0, dotT: 0, shotWindup: 0, swingT: 0,
+    _skipStatusFx: true
   });
   const mainCtx = ctx, mainBoil = boilT, mainSeed = _seed;
   try {
@@ -4341,25 +4693,120 @@ function getSpiderFarSprite(e) {
   return layer;
 }
 function drawEnemy(e) {
-  if (e.type === 'spider' && e.locomotionLod >= 2 && !e.flash && !e.squash && !e.shade && !e.ink && !e.dotT && !e.shotWindup) {
+  if (e.type === 'spider' && e.locomotionLod >= 2 && !e.flash && !e.squash && !e.shade && !e.ink && !e.dotT && !e.shotWindup && !e.specialT) {
     const sprite = getSpiderFarSprite(e);
     if (sprite) {
       ctx.drawImage(sprite, e.x - ENEMY_SPRITE_SIZE / 2, e.y - ENEMY_SPRITE_SIZE / 2, ENEMY_SPRITE_SIZE, ENEMY_SPRITE_SIZE);
-      perfStats.cacheHits++; drawMeleeTelegraph(e); return;
+      perfStats.cacheHits++;
+      if (window.ElementalStatusFxRuntime) {
+        ElementalStatusFxRuntime.drawBody(e); ElementalStatusFxRuntime.drawHud(e);
+      }
+      drawMeleeTelegraph(e); return;
     }
   }
   if (shouldUseEnemySprite(e)) {
     const sprite = getEnemySprite(e);
     if (sprite) {
       ctx.drawImage(sprite, e.x - ENEMY_SPRITE_SIZE / 2, e.y - ENEMY_SPRITE_SIZE / 2, ENEMY_SPRITE_SIZE, ENEMY_SPRITE_SIZE);
-      perfStats.cacheHits++; drawMeleeTelegraph(e); return;
+      perfStats.cacheHits++;
+      if (window.ElementalStatusFxRuntime) {
+        ElementalStatusFxRuntime.drawBody(e); ElementalStatusFxRuntime.drawHud(e);
+      }
+      drawMeleeTelegraph(e); return;
     }
   }
   drawEnemyFull(e);
 }
 
+function drawRageTelegraph(e, cfg, active) {
+  const charge = Math.max(0, Math.min(1, e.specialElapsed / cfg.windup));
+  const start = e.specialA - cfg.arc / 2, end = e.specialA + cfg.arc / 2;
+  ctx.save(); setSeed(e.id + 175);
+  ctx.globalAlpha = active ? 0.15 : 0.045 + charge * 0.055; ctx.fillStyle = RED;
+  ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.arc(e.x, e.y, cfg.range, start, end); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = active ? 0.95 : 0.45 + charge * 0.35;
+  jline(e.x, e.y, e.x + Math.cos(start) * cfg.range, e.y + Math.sin(start) * cfg.range, RED, active ? 2.8 : 1.7);
+  jline(e.x, e.y, e.x + Math.cos(end) * cfg.range, e.y + Math.sin(end) * cfg.range, RED, active ? 2.8 : 1.7);
+  for (let i = 0; i < 14; i++) {
+    const a0 = start + (end - start) * i / 14, a1 = start + (end - start) * (i + 1) / 14;
+    jline(e.x + Math.cos(a0) * cfg.range, e.y + Math.sin(a0) * cfg.range,
+      e.x + Math.cos(a1) * cfg.range, e.y + Math.sin(a1) * cfg.range, RED, active ? 2.8 : 1.6);
+  }
+  // 三道短促笔痕只表达连击节奏，均位于真实扇区内部。
+  for (let i = 0; i < cfg.swipes; i++) {
+    const a = e.specialA + (i - 1) * cfg.arc * 0.22, r = cfg.range * 0.67;
+    ctx.globalAlpha = e.rageSwipe === i && active ? 0.95 : 0.28 + charge * 0.35;
+    jline(e.x + Math.cos(a) * (r - 10), e.y + Math.sin(a) * (r - 10),
+      e.x + Math.cos(a) * (r + 10), e.y + Math.sin(a) * (r + 10), RED, e.rageSwipe === i && active ? 3 : 1.5);
+  }
+  ctx.restore();
+}
+function drawSpecialMeleeTelegraph(e) {
+  if (e.specialPhase === 'recover' || e.specialT <= 0) return;
+  const cfg = BATTLE.specialAttacks[e.type], active = e.specialPhase === 'active';
+  if (e.type === 'rage') { drawRageTelegraph(e, cfg, active); return; }
+  const dx = e.specialDx, dy = e.specialDy, nx = -dy, ny = dx;
+  const half = e.r + player.r, sx = e.specialStartX, sy = e.specialStartY;
+  // 前摇显示完整路径；冲撞时只加亮身体已经到达的位置，不让攻击视觉上抢先。
+  const ex = active ? e.x + dx * (e.r + 6) : e.specialEndX, ey = active ? e.y + dy * (e.r + 6) : e.specialEndY;
+  ctx.save();
+  ctx.globalAlpha = active ? 0.13 : 0.055; ctx.fillStyle = RED;
+  ctx.beginPath(); ctx.moveTo(sx + nx * half, sy + ny * half); ctx.lineTo(ex + nx * half, ey + ny * half);
+  ctx.lineTo(ex - nx * half, ey - ny * half); ctx.lineTo(sx - nx * half, sy - ny * half); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = active ? 0.9 : 0.72;
+  jline(sx + nx * half, sy + ny * half, ex + nx * half, ey + ny * half, RED, active ? 2.8 : 1.8);
+  jline(sx - nx * half, sy - ny * half, ex - nx * half, ey - ny * half, RED, active ? 2.8 : 1.8);
+  jline(ex + nx * half, ey + ny * half, ex - nx * half, ey - ny * half, RED, active ? 2.4 : 1.5);
+  if (!active) {
+    const charge = Math.max(0, Math.min(1, e.specialElapsed / cfg.windup));
+    const px = sx + (ex - sx) * charge, py = sy + (ey - sy) * charge;
+    ctx.globalAlpha = 0.35 + charge * 0.6;
+    jline(px + nx * half, py + ny * half, px - nx * half, py - ny * half, RED, 1.5 + charge * 1.5);
+    jcircle(sx, sy, e.r + 4 + charge * 3, RED, 1.5);
+  }
+  ctx.restore();
+}
+function drawInkLobAim(e) {
+  const d0 = ENEMY_DEFS[e.type], cfg = BATTLE.specialAttacks.inkLob;
+  const charge = Math.max(0, Math.min(1, 1 - e.shotWindup / d0.shotWindup));
+  ctx.save();
+  // 前摇期间落点已经固定；发射后由同半径 hazard 接着显示，不会瞬移追人。
+  ctx.globalAlpha = 0.22 + charge * 0.55;
+  for (let i = 1; i <= 5; i++) {
+    const p = i / 6, x = e.x + (e.lobTargetX - e.x) * p, y = e.y + (e.lobTargetY - e.y) * p - Math.sin(p * Math.PI) * 28;
+    jcircle(x, y, 1.5 + p, HOSTILE_INK, 1.1);
+  }
+  ctx.globalAlpha = 0.35 + charge * 0.55;
+  jcircle(e.lobTargetX, e.lobTargetY, cfg.radius, DARK, 1.8 + charge);
+  jcircle(e.lobTargetX, e.lobTargetY, cfg.radius * charge, WARN_YELLOW, 1.4);
+  drawUnparryableMark(e.lobTargetX, e.lobTargetY, 8);
+  ctx.restore();
+}
+function drawInkRingAim(e) {
+  const d0 = ENEMY_DEFS[e.type], cfg = BATTLE.specialAttacks.inkRing;
+  const charge = Math.max(0, Math.min(1, 1 - e.shotWindup / d0.shotWindup));
+  ctx.save(); setSeed(e.id + 185);
+  for (let i = 0; i < cfg.count; i++) {
+    const a = e.aimA + i * Math.PI * 2 / cfg.count, ca = Math.cos(a), sa = Math.sin(a);
+    const x = e.x + ca * (e.r + cfg.radius + 3), y = e.y + sa * (e.r + cfg.radius + 3);
+    ctx.globalAlpha = 0.28 + charge * 0.62;
+    jline(e.x + ca * (e.r + 2), e.y + sa * (e.r + 2), x + ca * 14, y + sa * 14, RED, 1.2 + charge);
+    jcircle(x, y, cfg.radius * (0.55 + charge * 0.45), RED, 1.2 + charge * 0.8);
+  }
+  ctx.globalAlpha = 0.35 + charge * 0.55;
+  jcircle(e.x, e.y, e.r + 5 + charge * 4, HOSTILE_INK, 1.8);
+  ctx.restore();
+}
 function drawMeleeTelegraph(e) {
-  if (e.boss || e.shade || isShooter(e) || e.swingT <= 0) return;
+  if (e.boss || e.shade) return;
+  if (e.specialT > 0) { drawSpecialMeleeTelegraph(e); return; }
+  if (isShooter(e)) {
+    const attack = ENEMY_DEFS[e.type].attack;
+    if (attack === 'lob' && e.shotWindup > 0) drawInkLobAim(e);
+    else if (attack === 'ring' && e.shotWindup > 0) drawInkRingAim(e);
+    return;
+  }
+  if (e.swingT <= 0) return;
   const active = e.swingT <= BATTLE.melee.active, range = enemySwingRange(e), col = e.swingUnparryable ? DARK : RED;
   setSeed(e.id + 160);
   if (!active) {
@@ -4411,14 +4858,16 @@ function renderInkTerritory() {
 }
 function floatPopScale(f) {
   if (!f.maxT) f.maxT = f.t;
-  const age = f.maxT - f.t, growT = 2 / 60;
-  if (age < growT) return 1.5 + 0.5 * (age / growT); // 两帧：1.5 → 1.75 → 2 倍
-  const pop = Math.max(0, 1 - (age - growT) / 0.12);
-  return 1.5 + 0.5 * pop * pop;
+  const age = f.maxT - f.t, growT = 3 / 60, holdT = 0.12, shrinkT = 0.18;
+  const base = 1.65, peak = 2.3;
+  if (age < growT) return base + (peak - base) * (age / growT);
+  if (age < growT + holdT) return peak; // 峰值停留，让高伤害数字真正可读
+  const pop = Math.max(0, 1 - (age - growT - holdT) / shrinkT);
+  return base + (peak - base) * pop * pop;
 }
 function floatIsFlashing(f) {
   if (!f.maxT) f.maxT = f.t;
-  return f.maxT - f.t < 0.08 + 1 / 60; // 原闪白时长增加一帧
+  return f.maxT - f.t < 0.16;
 }
 function drawCoreDamageZone(x, y, radius, c, showLabel = true) {
   if (!c || !c.core || !radius) return;
@@ -4609,6 +5058,7 @@ function render() {
   ctx.translate(-camX, -camY);
 
   drawPaper(curStage || 1);
+  if (window.ExtractionRuntime && ExtractionRuntime.active()) ExtractionRuntime.drawWorld();
   renderInkTerritory();
   // 抠洞必须露出桌面；翘起只复描浅边，保留已经涂在纸面上的己方墨迹。
   if (terrainOn()) TerrainRuntime.drawForeground(ctx, { x: camX - 60, y: camY - 60, w: VIEW_W + 120, h: VIEW_H + 120 });
@@ -4656,7 +5106,32 @@ function render() {
   // Boss 危险区渲染：预警(红叉/红线) → 爆发
   for (const hz of hazards) {
     setSeed(2000 + Math.floor(hz.x * 3 + hz.y));
-    if (hz.kind === 'meteor') {
+    if (hz.kind === 'inklob') {
+      if (!hz.done) {
+        const charge = Math.max(0, Math.min(1, 1 - hz.delay / hz.maxDelay));
+        const col = hz.unparryable ? DARK : RED, accent = hz.unparryable ? WARN_YELLOW : HOSTILE_INK;
+        ctx.globalAlpha = 0.06 + charge * 0.08; ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.65 + charge * 0.3;
+        jcircle(hz.x, hz.y, hz.r, col, 1.8 + charge);
+        jcircle(hz.x, hz.y, hz.r * (0.25 + charge * 0.75), accent, 1.5);
+        jline(hz.x - 6, hz.y, hz.x + 6, hz.y, col, 1.5);
+        jline(hz.x, hz.y - 6, hz.x, hz.y + 6, accent, 1.5);
+        if (hz.unparryable) drawUnparryableMark(hz.x, hz.y, 8);
+      } else {
+        const fade = Math.max(0, Math.min(1, hz.t / hz.poolDuration));
+        ctx.globalAlpha = 0.05 + fade * 0.08; ctx.fillStyle = HOSTILE_INK;
+        ctx.beginPath(); ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.25 + fade * 0.45;
+        jcircle(hz.x, hz.y, hz.r, HOSTILE_INK, 2);
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2;
+          jline(hz.x + Math.cos(a) * hz.r * 0.55, hz.y + Math.sin(a) * hz.r * 0.55,
+            hz.x + Math.cos(a) * hz.r * 0.9, hz.y + Math.sin(a) * hz.r * 0.9, HOSTILE_INK, 1.2);
+        }
+      }
+      ctx.globalAlpha = 1;
+    } else if (hz.kind === 'meteor') {
       if (!hz.done) {
         ctx.globalAlpha = 0.45 + 0.35 * Math.sin(hz.delay * 25);
         jline(hz.x - 10, hz.y - 10, hz.x + 10, hz.y + 10, RED, 2.5);
@@ -5022,12 +5497,8 @@ function render() {
       jline(b.x + c1 * 6 + s1 * 4, b.y + s1 * 6 - c1 * 4, b.x - c1 * 6 + s1 * 4, b.y - s1 * 6 - c1 * 4, bc, 2.5);
       jline(b.x - c1 * 6 + s1 * 4, b.y - s1 * 6 - c1 * 4, b.x - c1 * 6 - s1 * 4, b.y - s1 * 6 + c1 * 4, bc, 2.5);
       jline(b.x - s1 * 4, b.y + c1 * 4, b.x + s1 * 4, b.y - c1 * 4, bc, 1.2);
-    } else if (b.kind === 'ice') {   // 冰锥：尖三角碎片 + 六向冰晶尾迹
-      const c1 = Math.cos(a), s1 = Math.sin(a);
-      jline(b.x + c1 * 11, b.y + s1 * 11, b.x - c1 * 6 - s1 * 5, b.y - s1 * 6 + c1 * 5, ICE_DARK, 3);
-      jline(b.x + c1 * 11, b.y + s1 * 11, b.x - c1 * 6 + s1 * 5, b.y - s1 * 6 - c1 * 5, ICE_LIGHT, 2.5);
-      jline(b.x - c1 * 6 - s1 * 5, b.y - s1 * 6 + c1 * 5, b.x - c1 * 6 + s1 * 5, b.y - s1 * 6 - c1 * 5, bc, 1.5);
-      drawIceCrystal(b.x - c1 * 12, b.y - s1 * 12, 8, a, 0.85);
+    } else if (b.kind === 'ice') {   // 冰锥：带手抖轮廓的梭形笔迹
+      drawIceSpindle(b.x, b.y, a, bc);
     } else if (b.kind === 'pin') {   // 大头钉：圆头 + 针尖
       jcircle(b.x - Math.cos(a) * 4, b.y - Math.sin(a) * 4, 2.8, bc, 2);
       jline(b.x - Math.cos(a) * 3, b.y - Math.sin(a) * 3, b.x + Math.cos(a) * 7, b.y + Math.sin(a) * 7, bc, 1.8);
@@ -5040,33 +5511,78 @@ function render() {
   });
   for (const eb of ebullets) {  // 敌方墨弹：普通红笔点；尾棘使用有飞行方向的笔尖
     setSeed(6500 + Math.floor(eb.x + eb.y));
-    if (eb.kind === 'quill') {
+    if (eb.kind === 'pencil' || eb.kind === 'fork') {
+      const a = Math.atan2(eb.vy, eb.vx), ca = Math.cos(a), sa = Math.sin(a), nx = -sa, ny = ca;
+      const length = eb.kind === 'pencil' ? 12 : 8;
+      jline(eb.x - ca * length, eb.y - sa * length, eb.x + ca * 7, eb.y + sa * 7, RED, eb.kind === 'pencil' ? 3.4 : 3);
+      jline(eb.x + ca * 7, eb.y + sa * 7, eb.x + ca * 12, eb.y + sa * 12, DARK, 2.2);
+      if (eb.kind === 'fork') {
+        jline(eb.x + ca * 2, eb.y + sa * 2, eb.x + ca * 9 + nx * 5, eb.y + sa * 9 + ny * 5, RED, 2.4);
+        jline(eb.x + ca * 2, eb.y + sa * 2, eb.x + ca * 9 - nx * 5, eb.y + sa * 9 - ny * 5, RED, 2.4);
+      } else {
+        jline(eb.x - ca * 15, eb.y - sa * 15, eb.x - ca * 8, eb.y - sa * 8, ENEMY_AIM, 1.6);
+      }
+    } else if (eb.kind === 'inkorb') {
+      const r = eb.orbRadius || 9, a = Math.atan2(eb.vy, eb.vx), ca = Math.cos(a), sa = Math.sin(a);
+      // 环形敌弹以红色为主体：粗红外框、淡红填色与红色尾迹共用原判定半径。
+      for (let i = 1; i <= 3; i++) {
+        ctx.globalAlpha = 0.34 - i * 0.055;
+        jcircle(eb.x - ca * (r + i * 7), eb.y - sa * (r + i * 7), Math.max(1.5, r * 0.42 - i * 0.5), RED, 1.8);
+      }
+      ctx.globalAlpha = 0.38; ctx.fillStyle = RED;
+      ctx.beginPath(); ctx.arc(eb.x, eb.y, r - 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1; jcircle(eb.x, eb.y, r, RED, 3.2);
+      ctx.globalAlpha = 0.9; jcircle(eb.x, eb.y, r - 3.5, RED, 1.8);
+      ctx.globalAlpha = 1; jcircle(eb.x, eb.y, 1.8, DARK, 1.2);
+    } else if (eb.kind === 'inkdrop') {
+      const p = Math.max(0, Math.min(1, 1 - eb.life / eb.maxLife));
+      const drawY = eb.y - Math.sin(p * Math.PI) * 42, r = 9;
+      // 不可弹反喷墨从起飞到落地都使用黑黄警示，不再依赖落地圈才说明危险类型。
+      for (let i = 1; i <= 3; i++) {
+        const tp = Math.max(0, p - i * 0.07), tx = eb.sx + (eb.tx - eb.sx) * tp;
+        const ty = eb.sy + (eb.ty - eb.sy) * tp - Math.sin(tp * Math.PI) * 42;
+        ctx.globalAlpha = 0.58 - i * 0.1; ctx.fillStyle = DARK;
+        ctx.beginPath(); ctx.arc(tx, ty, 4.5 - i * 0.55, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = WARN_YELLOW;
+        ctx.beginPath(); ctx.arc(tx, ty, 2.5 - i * 0.3, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 0.96; ctx.fillStyle = WARN_YELLOW;
+      ctx.beginPath(); ctx.arc(eb.x, drawY, r, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.arc(eb.x, drawY, r - 1, 0, Math.PI * 2); ctx.clip();
+      ctx.globalAlpha = 0.96;
+      for (let i = -1; i <= 1; i++) jline(eb.x - 12, drawY + i * 7 + 8, eb.x + 12, drawY + i * 7 - 8, DARK, 3.4);
+      ctx.restore(); ctx.globalAlpha = 1;
+      jcircle(eb.x, drawY, r, DARK, 3.2);
+      jcircle(eb.x, drawY, r - 3.5, WARN_YELLOW, 1.2);
+    } else if (eb.kind === 'quill') {
       const a = Math.atan2(eb.vy, eb.vx), ca = Math.cos(a), sa = Math.sin(a);
       const nx = -sa, ny = ca;
-      jline(eb.x - ca * 10, eb.y - sa * 10, eb.x + ca * 11, eb.y + sa * 11, RED, 2.4);
-      jline(eb.x + ca * 11, eb.y + sa * 11, eb.x + ca * 5 + nx * 4, eb.y + sa * 5 + ny * 4, RED, 2);
-      jline(eb.x + ca * 11, eb.y + sa * 11, eb.x + ca * 5 - nx * 4, eb.y + sa * 5 - ny * 4, RED, 2);
+      jline(eb.x - ca * 10, eb.y - sa * 10, eb.x + ca * 11, eb.y + sa * 11, RED, 3.4);
+      jline(eb.x + ca * 11, eb.y + sa * 11, eb.x + ca * 5 + nx * 4, eb.y + sa * 5 + ny * 4, RED, 2.6);
+      jline(eb.x + ca * 11, eb.y + sa * 11, eb.x + ca * 5 - nx * 4, eb.y + sa * 5 - ny * 4, RED, 2.6);
       for (const side of [-1, 1]) {
         jline(eb.x - ca * 6 + nx * side * 4, eb.y - sa * 6 + ny * side * 4,
-          eb.x - ca * 1, eb.y - sa * 1, RED, 1.8);
+          eb.x - ca * 1, eb.y - sa * 1, RED, 2.3);
       }
     } else if (eb.kind === 'tape') {
       const a = Math.atan2(eb.vy, eb.vx), ca = Math.cos(a), sa = Math.sin(a), nx = -sa, ny = ca;
       for (const side of [-1, 1]) {
         jline(eb.x - ca * 12 + nx * side * 5, eb.y - sa * 12 + ny * side * 5,
-          eb.x + ca * 12 + nx * side * 5, eb.y + sa * 12 + ny * side * 5, RED, 2);
+          eb.x + ca * 12 + nx * side * 5, eb.y + sa * 12 + ny * side * 5, RED, 2.8);
       }
-      jline(eb.x - ca * 12, eb.y - sa * 12, eb.x + ca * 12, eb.y + sa * 12, ENEMY_AIM, 2.2);
+      jline(eb.x - ca * 12, eb.y - sa * 12, eb.x + ca * 12, eb.y + sa * 12, ENEMY_AIM, 3);
       jline(eb.x + ca * 12 - nx * 5, eb.y + sa * 12 - ny * 5,
-        eb.x + ca * 12 + nx * 5, eb.y + sa * 12 + ny * 5, RED, 2);
+        eb.x + ca * 12 + nx * 5, eb.y + sa * 12 + ny * 5, RED, 2.8);
     } else if (eb.kind === 'heavy') {
       const a = Math.atan2(eb.vy, eb.vx), ca = Math.cos(a), sa = Math.sin(a);
       jline(eb.x - ca * 12, eb.y - sa * 12, eb.x + ca * 9, eb.y + sa * 9, WARN_YELLOW, 7);
       jline(eb.x - ca * 12, eb.y - sa * 12, eb.x + ca * 9, eb.y + sa * 9, DARK, 4);
       drawUnparryableMark(eb.x, eb.y, 4);
     } else {
-      jcircle(eb.x, eb.y, 4.5, RED, 2);
-      jcircle(eb.x, eb.y, 1.8, RED, 1);
+      ctx.globalAlpha = 0.32; ctx.fillStyle = RED;
+      ctx.beginPath(); ctx.arc(eb.x, eb.y, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      jcircle(eb.x, eb.y, 5.4, RED, 2.8);
+      jcircle(eb.x, eb.y, 2.1, DARK, 1.2);
     }
   }
   // 扩展攻击与命中爆点先于角色本体绘制；常驻自身效果仍在角色绘制层中。
@@ -5196,7 +5712,7 @@ function render() {
     ctx.fillStyle = flashing ? '#ffffff' : f.color;
     ctx.shadowColor = flashing ? (f.color || INK) : 'transparent';
     ctx.shadowBlur = flashing ? 5 : 0;
-    // 普通跳字两帧长到 2 倍；墨迹持续伤害只用低透小字，不放大、不闪白
+    // 普通跳字放大到 2.3 倍并停留；持续伤害仍用低透小字，不放大、不闪白
     ctx.translate(f.x, f.y); ctx.scale(scale, scale);
     ctx.font = f.weak ? '10px ' + FONT : ((f.crit ? '900 18px ' : 'bold 13px ') + FONT);
     ctx.fillText(f.txt, 0, 0);
@@ -5237,37 +5753,40 @@ function drawBuildButton() {
   ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.font = 'bold 13px ' + FONT;
   ctx.fillText('养成', buildRect.x + buildRect.w / 2, buildRect.y + buildRect.h / 2 + 5);
 }
-function drawHUD() {
+function drawHUD(options = {}) {
   setSeed(42);
   const boss = enemies.find(e => e.boss && !e.dead);
-  const skillTop = boss && boss.huntBoss ? 88 : (boss ? 70 : 58);
+  const bossStatusExtra = boss && window.ElementalStatusFxRuntime ? ElementalStatusFxRuntime.bossHudExtra(boss, false) : 0;
+  const skillTop = (boss && boss.huntBoss ? 88 : (boss ? 70 : 58)) + bossStatusExtra + (options.extraction ? (boss ? 118 : 76) : 0);
   const skillRow = window.SkillIconRuntime ? 24 : 15;
   const equipTop = skillTop + 12 + player.actives.length * skillRow + 6;
-  // 顶部只保留关卡、经验与击杀；技能下紧跟装备，不再占用底部操作区
-  ctx.fillStyle = 'rgba(255,250,238,0.88)';
-  ctx.fillRect(7, 4, W - 14, 45);
-  const t = Math.floor(gameTime);
-  const mm = String(Math.floor(t / 60)).padStart(2, '0'), ss = String(t % 60).padStart(2, '0');
-  const wv = ((player.level - 1) % 10) + 1;
-  ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.font = 'bold 20px ' + FONT;
-  ctx.fillText(curStage + '-' + wv, W / 2, 22);
-  ctx.font = '11px ' + FONT; ctx.fillStyle = '#686868';
-  ctx.fillText(mm + ':' + ss, W / 2, 37);
   const top = 8;
-  setSeed(45);
-  jrect(14, top + 17, 150, 6, PICKUP, 1.5);
-  const xr = Math.max(0, Math.min(1, player.xp / player.xpNext));
-  if (xr > 0) { setSeed(46); ctx.save(); ctx.beginPath(); ctx.rect(15, top + 18, 148 * xr, 4); ctx.clip(); scribbleFill(15, top + 18, 148 * xr, 4, PICKUP); ctx.restore(); }
-  ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.font = 'bold 12px ' + FONT;
-  ctx.fillText('Lv.' + player.level, 16, top + 38);
-  ctx.textAlign = 'right'; ctx.font = 'bold 13px ' + FONT;
-  ctx.fillText('击杀 ' + kills, W - 16, top + 11);
+  // 搜打撤使用自己的顶部计时条，但保留原技能列表与墨技能按钮。
+  if (!options.extraction) {
+    ctx.fillStyle = 'rgba(255,250,238,0.88)';
+    ctx.fillRect(7, 4, W - 14, 45);
+    const t = Math.floor(gameTime);
+    const mm = String(Math.floor(t / 60)).padStart(2, '0'), ss = String(t % 60).padStart(2, '0');
+    const wv = ((player.level - 1) % 10) + 1;
+    ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.font = 'bold 20px ' + FONT;
+    ctx.fillText(curStage + '-' + wv, W / 2, 22);
+    ctx.font = '11px ' + FONT; ctx.fillStyle = '#686868';
+    ctx.fillText(mm + ':' + ss, W / 2, 37);
+    setSeed(45);
+    jrect(14, top + 17, 150, 6, PICKUP, 1.5);
+    const xr = Math.max(0, Math.min(1, player.xp / player.xpNext));
+    if (xr > 0) { setSeed(46); ctx.save(); ctx.beginPath(); ctx.rect(15, top + 18, 148 * xr, 4); ctx.clip(); scribbleFill(15, top + 18, 148 * xr, 4, PICKUP); ctx.restore(); }
+    ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.font = 'bold 12px ' + FONT;
+    ctx.fillText('Lv.' + player.level, 16, top + 38);
+    ctx.textAlign = 'right'; ctx.font = 'bold 13px ' + FONT;
+    ctx.fillText('击杀 ' + kills, W - 16, top + 11);
+  }
   if (killChain >= 5) {
     ctx.fillStyle = killChain >= 25 ? RED : INK; ctx.font = '900 14px ' + FONT;
     ctx.fillText(killChain + ' 连擦', W - 16, top + 30);
   }
   if (boss) {
-    const bw = 230, bx = (W - bw) / 2, by = 50;
+    const bw = 230, bx = (W - bw) / 2, by = options.extraction ? 142 : 50;
     setSeed(88);
     jrect(bx, by, bw, 12, RED, 2);
     const br = Math.max(0, boss.hp / boss.maxhp);
@@ -5279,7 +5798,7 @@ function drawHUD() {
     ctx.fillStyle = RED; ctx.textAlign = 'center'; ctx.font = 'bold 12px ' + FONT;
     ctx.fillText(boss.name + (boss.phase === 2 ? '·暴走' : ''), W / 2, by - 4);
     const controlled = controlledBossRuntime(boss);
-    if (controlled) controlled.drawHUD(boss, bx, by, bw);
+    if (controlled) controlled.drawHUD(boss, bx, by + bossStatusExtra, bw);
   }
   ctx.save();
   ctx.shadowColor = 'rgba(255,250,238,0.96)'; ctx.shadowBlur = 4;
@@ -5289,18 +5808,20 @@ function drawHUD() {
     const hasIcon = !!window.SkillIconRuntime;
     const nameTxt = SKILL_DEFS[a.id].name + (hasIcon ? '' : ' Lv' + a.lvl);
     const y = skillTop + 12 + i * skillRow;
-    if (hasIcon) SkillIconRuntime.draw(a.id, 'active', 12, y - 15, 20, { level: a.lvl, state: a.supports.length + '/' + supportCap() });
+    if (hasIcon) SkillIconRuntime.draw(a.id, 'active', 12, y - 15, 20, { level: a.lvl, state: a.supports.length + '/' + supportCap(i) });
     const nameX = hasIcon ? 38 : 16;
     ctx.fillStyle = INK; ctx.fillText(nameTxt, nameX, y);
     ctx.fillStyle = PURPLE;
-    ctx.fillText('辅 ' + a.supports.length + '/' + supportCap(), nameX + ctx.measureText(nameTxt).width + 8, y);
+    ctx.fillText('辅 ' + a.supports.length + '/' + supportCap(i), nameX + ctx.measureText(nameTxt).width + 8, y);
   });
   const equipCount = SLOTS.filter(s => player.equip[s]).length;
   ctx.fillStyle = equipCount ? INK : GRAY; ctx.font = 'bold 10px ' + FONT;
   ctx.fillText('装备 ' + equipCount + '/' + SLOTS.length, 16, equipTop + 12);
   ctx.restore();
   ctx.textAlign = 'center';
+  const extractionChannel = options.extraction && window.ExtractionRuntime && (ExtractionRuntime.state.search || ExtractionRuntime.state.extract);
   toasts.forEach((ts, i) => {
+    if (extractionChannel) return;
     ctx.globalAlpha = Math.min(1, ts.t);
     ctx.fillStyle = DARK; ctx.font = 'bold 13px ' + FONT;
     ctx.fillText(ts.txt, W / 2, H - 278 - i * 20);
@@ -5460,6 +5981,8 @@ function loop(now) {
     update(dt * timeScale);
   } else if (state === 'narrativeIntro' && globalThis.NarrativeRuntime) {
     NarrativeRuntime.tick(dt);
+  } else if (state === 'slotUnlock' && globalThis.SlotProgressionRuntime) {
+    SlotProgressionRuntime.tick(dt);
   }
   updateAdaptiveQuality(rawDt); renderFrame++;
   if (!shouldSkipRender()) render();

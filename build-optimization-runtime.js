@@ -15,7 +15,7 @@
     switch (id) {
       case 'inkpool': return '子弹首次命中留下 2 秒墨斑，每秒造成 ' + 12 * l + '% 范围伤害，每颗子弹一次';
       case 'projspd': return '投射物速度 +' + 20 * l + '%，伤害 +' + 10 * l + '%';
-      case 'wide': return '范围/半径 +' + 15 * l + '%，外侧 30% 环带伤害 +' + 15 * l + '%';
+      case 'wide': return '范围/线段长度 +' + 15 * l + '%，外缘伤害 +' + 15 * l + '%；连笔蜡笔只延长、不加宽';
       case 'sweep': return '打击范围 +' + 15 * l + '%，外侧 30% 环带伤害 +' + 10 * l + '%';
       case 'linger': return '范围持续时间 +' + 35 * l + '%，对应技能伤害 +' + 10 * l + '%';
       case 'dur': return '持续/召唤时间 +' + 30 * l + '%，对应技能伤害 +' + 10 * l + '%';
@@ -50,7 +50,8 @@
         c.proj *= 1 + 0.2 * l;
       } else if (sp.id === 'wide') {
         c.rad /= 1 + 0.22 * l;
-        c.rad *= 1 + 0.15 * l;
+        if (a.id === 'cyclone') c.lineLength = (c.lineLength || 1) * (1 + 0.15 * l);
+        else c.rad *= 1 + 0.15 * l;
         c.outerDmg += 0.15 * l;
       } else if (sp.id === 'sweep') {
         c.sweep = Math.max(0, (c.sweep || 0) - 0.2 * l) + 0.15 * l;
@@ -131,8 +132,9 @@
     if (Array.isArray(speedQualities) && speedQualities.length) {
       const table = window.AffixQualityRuntime && AffixQualityRuntime.qualities;
       add('passive:spd', speedQualities.reduce((sum, quality) => {
-        const multiplier = table && table[quality] ? table[quality].mul : 1;
-        return sum + 6 * multiplier;
+        const value = window.AffixQualityRuntime && AffixQualityRuntime.statValue
+          ? AffixQualityRuntime.statValue('spd', quality) : 6 * (table && table[quality] ? table[quality].mul : 1);
+        return sum + value;
       }, 0));
     } else {
       // 旧存档没有逐次品质记录时，继续按原移速词条数量计算。

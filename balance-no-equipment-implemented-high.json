@@ -1,0 +1,1011 @@
+{
+  "meta": {
+    "started": "2026-12-04T16:03:53.160Z",
+    "baseSeed": 20261130,
+    "dt": 0.033,
+    "mode": "runs",
+    "assumptions": "角色局外 Lv1；无天赋、无局外装备；正式战斗公式；固定随机种子。机器人数值不代表真人胜率。",
+    "variant": {
+      "playerDamage": 1,
+      "playerHp": 1,
+      "xp": 1,
+      "enemyHp": 1,
+      "enemyDmg": 1,
+      "bossHp": 1,
+      "bossDmg": 1,
+      "earlyHp": 1,
+      "earlyDmg": 1,
+      "earlyBossHp": 1,
+      "earlyBossDmg": 1
+    },
+    "note": "木桩为隔离生存的 45 秒单体测试；完整局不使用锁血或增伤。"
+  },
+  "smoke": [],
+  "dps": [],
+  "buildDps": [],
+  "groupDps": [],
+  "bossCurve": [],
+  "optionSim": [],
+  "runs": [
+    {
+      "character": "draft",
+      "seed": 20266130,
+      "tier": "high",
+      "outcome": "timeout",
+      "time": 900.033,
+      "level": 45,
+      "page": 5,
+      "kills": 1678,
+      "hp": 146,
+      "maxhp": 146,
+      "damage": {
+        "cyclone": 1422801.15,
+        "magfist": 695240.664,
+        "absorb": 441637.715,
+        "inkgrenade": 244927.749,
+        "heatrail": 188267.771,
+        "other": 133223.006,
+        "ink": 115975.264,
+        "surge": 95309.948,
+        "dive": 30572.254
+      },
+      "bosses": [
+        {
+          "id": 270,
+          "stage": 1,
+          "name": "乱线魔王",
+          "hp": 10395,
+          "start": 82.267,
+          "startLevel": 10,
+          "startDamage": 19605.672,
+          "ttk": 46.5,
+          "dps": 223.548,
+          "endLevel": 10
+        },
+        {
+          "id": 595,
+          "stage": 2,
+          "name": "涂改巨灵",
+          "hp": 16720,
+          "start": 179.267,
+          "startLevel": 20,
+          "startDamage": 91385.428,
+          "ttk": 26.667,
+          "dps": 627,
+          "endLevel": 20
+        },
+        {
+          "id": 1016,
+          "stage": 3,
+          "name": "红笔判官",
+          "hp": 28050,
+          "start": 270.8,
+          "startLevel": 30,
+          "startDamage": 255266.69,
+          "ttk": 31.667,
+          "dps": 885.789,
+          "endLevel": 30
+        },
+        {
+          "id": 1745,
+          "stage": 4,
+          "name": "空想巨龙",
+          "hp": 38500,
+          "start": 366.733,
+          "startLevel": 40,
+          "startDamage": 557554.922,
+          "ttk": 38.933,
+          "dps": 988.87,
+          "endLevel": 40
+        }
+      ],
+      "hitsTaken": 0,
+      "hpLost": 0,
+      "damageByKind": {},
+      "lastHit": null,
+      "death": null,
+      "noInkTime": 0.067,
+      "maxEnemies": 60,
+      "stalled": false,
+      "offers": {
+        "support": 52,
+        "opaffix": 33,
+        "active": 11,
+        "heal": 15,
+        "active+": 15,
+        "passive": 14,
+        "support+": 4
+      },
+      "actives": [
+        {
+          "id": "cyclone",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "saturate",
+              "lvl": 1
+            },
+            {
+              "id": "physburst",
+              "lvl": 1
+            },
+            {
+              "id": "areastack",
+              "lvl": 1
+            },
+            {
+              "id": "areadeath",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "inkgrenade",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "areastorm",
+              "lvl": 1
+            },
+            {
+              "id": "fireblast",
+              "lvl": 1
+            },
+            {
+              "id": "focus",
+              "lvl": 2
+            },
+            {
+              "id": "sheath",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "magfist",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "swift",
+              "lvl": 2
+            },
+            {
+              "id": "rapid",
+              "lvl": 2
+            },
+            {
+              "id": "physvuln",
+              "lvl": 1
+            },
+            {
+              "id": "brutal",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "heatrail",
+          "lvl": 4,
+          "supports": []
+        }
+      ],
+      "taken": {
+        "freeentry": true,
+        "surgewide": true,
+        "form_cyclone": true,
+        "rail_final": true,
+        "fist_field": true,
+        "parryheal": true,
+        "inkpower": true,
+        "form_inkgrenade": true,
+        "rail_double": true,
+        "fastdive": true,
+        "parryshield": true,
+        "silence": true,
+        "fist_aftershock": true,
+        "fastcharge": true
+      },
+      "passives": {
+        "dmgMul": 1.3,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 60,
+      "state": "play",
+      "pickSummary": {
+        "count": 48
+      }
+    },
+    {
+      "character": "draft",
+      "seed": 20267127,
+      "tier": "high",
+      "outcome": "timeout",
+      "time": 900.013,
+      "level": 66,
+      "page": 7,
+      "kills": 1366,
+      "hp": 100,
+      "maxhp": 100,
+      "damage": {
+        "cyclone": 792483.672,
+        "surge": 590433.696,
+        "absorb": 369256.371,
+        "ballista": 305577.238,
+        "other": 275496.816,
+        "brand": 251153.579,
+        "chalk": 241317.598,
+        "ink": 156966.903,
+        "dive": 31796.158
+      },
+      "bosses": [
+        {
+          "id": 249,
+          "stage": 1,
+          "name": "乱线魔王",
+          "hp": 10395,
+          "start": 85.3,
+          "startLevel": 10,
+          "startDamage": 21378.329,
+          "ttk": 29.433,
+          "dps": 353.171,
+          "endLevel": 10
+        },
+        {
+          "id": 706,
+          "stage": 2,
+          "name": "涂改巨灵",
+          "hp": 16720,
+          "start": 189.567,
+          "startLevel": 20,
+          "startDamage": 101724.542,
+          "ttk": 13.267,
+          "dps": 1260.302,
+          "endLevel": 20
+        },
+        {
+          "id": 1418,
+          "stage": 3,
+          "name": "红笔判官",
+          "hp": 28050,
+          "start": 272.347,
+          "startLevel": 30,
+          "startDamage": 262980.92,
+          "ttk": 54.024,
+          "dps": 519.209,
+          "endLevel": 30
+        },
+        {
+          "id": 2119,
+          "stage": 4,
+          "name": "空想巨龙",
+          "hp": 38500,
+          "start": 418.009,
+          "startLevel": 40,
+          "startDamage": 563756.711,
+          "ttk": 66.827,
+          "dps": 576.117,
+          "endLevel": 40
+        },
+        {
+          "id": 3558,
+          "stage": 5,
+          "name": "涂鸦骑士团长",
+          "hp": 51700,
+          "start": 589.12,
+          "startLevel": 50,
+          "startDamage": 1142821.937,
+          "ttk": 43.447,
+          "dps": 1189.965,
+          "endLevel": 50
+        },
+        {
+          "id": 4528,
+          "stage": 6,
+          "name": "墨水元素",
+          "hp": 67375,
+          "start": 760.573,
+          "startLevel": 60,
+          "startDamage": 2158975.859,
+          "ttk": 52.889,
+          "dps": 1273.897,
+          "endLevel": 60
+        }
+      ],
+      "hitsTaken": 0,
+      "hpLost": 0,
+      "damageByKind": {},
+      "lastHit": null,
+      "death": null,
+      "noInkTime": 0.1,
+      "maxEnemies": 80,
+      "stalled": false,
+      "offers": {
+        "support": 96,
+        "active": 12,
+        "opaffix": 47,
+        "active+": 16,
+        "heal": 21,
+        "passive": 8,
+        "support+": 13
+      },
+      "actives": [
+        {
+          "id": "cyclone",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "firstblood",
+              "lvl": 1
+            },
+            {
+              "id": "cyclonedetonate",
+              "lvl": 2
+            },
+            {
+              "id": "wide",
+              "lvl": 2
+            },
+            {
+              "id": "onkill",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "ballista",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "sharpen",
+              "lvl": 1
+            },
+            {
+              "id": "onabsorb",
+              "lvl": 1
+            },
+            {
+              "id": "physdmg",
+              "lvl": 1
+            },
+            {
+              "id": "oncrit",
+              "lvl": 2
+            }
+          ]
+        },
+        {
+          "id": "brand",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "focus",
+              "lvl": 1
+            },
+            {
+              "id": "unleash",
+              "lvl": 1
+            },
+            {
+              "id": "dot",
+              "lvl": 1
+            },
+            {
+              "id": "saturate",
+              "lvl": 2
+            }
+          ]
+        },
+        {
+          "id": "chalk",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "areagravity",
+              "lvl": 2
+            },
+            {
+              "id": "core",
+              "lvl": 1
+            },
+            {
+              "id": "brutal",
+              "lvl": 4
+            },
+            {
+              "id": "swift",
+              "lvl": 3
+            }
+          ]
+        }
+      ],
+      "taken": {
+        "form_cyclone": true,
+        "freeentry": true,
+        "form_brand": true,
+        "form_ballista": true,
+        "deepslow": true,
+        "divecast": true,
+        "fullstun": true,
+        "washink": true,
+        "surgegrowth": true,
+        "inkpower": true,
+        "parrycharge": true,
+        "longabsorb": true,
+        "gaincap": true,
+        "perfect": true,
+        "parryheal": true,
+        "divesurge": true,
+        "inkrefund": true,
+        "movingwrite": true,
+        "ambush": true
+      },
+      "passives": {
+        "dmgMul": 1.3,
+        "cdMul": 1,
+        "crit": 0.1,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 80,
+      "state": "play",
+      "pickSummary": {
+        "count": 71
+      }
+    },
+    {
+      "character": "draft",
+      "seed": 20268124,
+      "tier": "high",
+      "outcome": "timeout",
+      "time": 900.033,
+      "level": 42,
+      "page": 5,
+      "kills": 1624,
+      "hp": 100,
+      "maxhp": 100,
+      "damage": {
+        "volcanic": 860481.856,
+        "cyclone": 687454.156,
+        "absorb": 566955.838,
+        "spark": 382651.999,
+        "piercerush": 272411.99,
+        "other": 218621.705,
+        "ink": 165546.161,
+        "surge": 80354.403,
+        "dive": 74016.744
+      },
+      "bosses": [
+        {
+          "id": 233,
+          "stage": 1,
+          "name": "乱线魔王",
+          "hp": 10395,
+          "start": 82.367,
+          "startLevel": 10,
+          "startDamage": 21061.867,
+          "ttk": 22.567,
+          "dps": 460.635,
+          "endLevel": 10
+        },
+        {
+          "id": 642,
+          "stage": 2,
+          "name": "涂改巨灵",
+          "hp": 16720,
+          "start": 159.267,
+          "startLevel": 20,
+          "startDamage": 97368.491,
+          "ttk": 23.3,
+          "dps": 717.597,
+          "endLevel": 20
+        },
+        {
+          "id": 1267,
+          "stage": 3,
+          "name": "红笔判官",
+          "hp": 28050,
+          "start": 238.933,
+          "startLevel": 30,
+          "startDamage": 245151.095,
+          "ttk": 57.833,
+          "dps": 485.014,
+          "endLevel": 30
+        },
+        {
+          "id": 1827,
+          "stage": 4,
+          "name": "空想巨龙",
+          "hp": 38500,
+          "start": 363.833,
+          "startLevel": 40,
+          "startDamage": 555906.744,
+          "ttk": 62.667,
+          "dps": 614.362,
+          "endLevel": 40
+        }
+      ],
+      "hitsTaken": 0,
+      "hpLost": 0,
+      "damageByKind": {},
+      "lastHit": null,
+      "death": null,
+      "noInkTime": 0.1,
+      "maxEnemies": 60,
+      "stalled": false,
+      "offers": {
+        "support": 49,
+        "opaffix": 36,
+        "active+": 16,
+        "heal": 12,
+        "active": 8,
+        "passive": 9,
+        "support+": 5
+      },
+      "actives": [
+        {
+          "id": "cyclone",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "unleash",
+              "lvl": 1
+            },
+            {
+              "id": "swift",
+              "lvl": 3
+            },
+            {
+              "id": "dot",
+              "lvl": 1
+            },
+            {
+              "id": "saturate",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "volcanic",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "areastorm",
+              "lvl": 1
+            },
+            {
+              "id": "fireblast",
+              "lvl": 1
+            },
+            {
+              "id": "areastack",
+              "lvl": 1
+            },
+            {
+              "id": "firespark",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "piercerush",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "scrit",
+              "lvl": 1
+            },
+            {
+              "id": "physvuln",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "spark",
+          "lvl": 5,
+          "supports": [
+            {
+              "id": "onsurge",
+              "lvl": 1
+            },
+            {
+              "id": "onkill",
+              "lvl": 1
+            },
+            {
+              "id": "brutal",
+              "lvl": 1
+            },
+            {
+              "id": "multi",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {
+        "decoy": true,
+        "inkpower": true,
+        "pierce_ramp": true,
+        "pierce_long": true,
+        "inkarmor": true,
+        "exitburst": true,
+        "inkmaster": true,
+        "fastcharge": true
+      },
+      "passives": {
+        "dmgMul": 1.3,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 178.08,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 60,
+      "state": "play",
+      "pickSummary": {
+        "count": 45
+      }
+    }
+  ],
+  "summary": {
+    "runs": [
+      {
+        "character": "draft",
+        "seed": 20266130,
+        "tier": "high",
+        "outcome": "timeout",
+        "page": 5,
+        "level": 45,
+        "minutes": 15.001,
+        "kills": 1678,
+        "hp": 146,
+        "bosses": 4,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "cyclone",
+            1422801.15
+          ],
+          [
+            "magfist",
+            695240.664
+          ],
+          [
+            "absorb",
+            441637.715
+          ],
+          [
+            "inkgrenade",
+            244927.749
+          ]
+        ],
+        "actives": [
+          {
+            "id": "cyclone",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "saturate",
+                "lvl": 1
+              },
+              {
+                "id": "physburst",
+                "lvl": 1
+              },
+              {
+                "id": "areastack",
+                "lvl": 1
+              },
+              {
+                "id": "areadeath",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "inkgrenade",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "areastorm",
+                "lvl": 1
+              },
+              {
+                "id": "fireblast",
+                "lvl": 1
+              },
+              {
+                "id": "focus",
+                "lvl": 2
+              },
+              {
+                "id": "sheath",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "magfist",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "swift",
+                "lvl": 2
+              },
+              {
+                "id": "rapid",
+                "lvl": 2
+              },
+              {
+                "id": "physvuln",
+                "lvl": 1
+              },
+              {
+                "id": "brutal",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "heatrail",
+            "lvl": 4,
+            "supports": []
+          }
+        ]
+      },
+      {
+        "character": "draft",
+        "seed": 20267127,
+        "tier": "high",
+        "outcome": "timeout",
+        "page": 7,
+        "level": 66,
+        "minutes": 15,
+        "kills": 1366,
+        "hp": 100,
+        "bosses": 6,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "cyclone",
+            792483.672
+          ],
+          [
+            "surge",
+            590433.696
+          ],
+          [
+            "absorb",
+            369256.371
+          ],
+          [
+            "ballista",
+            305577.238
+          ]
+        ],
+        "actives": [
+          {
+            "id": "cyclone",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "firstblood",
+                "lvl": 1
+              },
+              {
+                "id": "cyclonedetonate",
+                "lvl": 2
+              },
+              {
+                "id": "wide",
+                "lvl": 2
+              },
+              {
+                "id": "onkill",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "ballista",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "sharpen",
+                "lvl": 1
+              },
+              {
+                "id": "onabsorb",
+                "lvl": 1
+              },
+              {
+                "id": "physdmg",
+                "lvl": 1
+              },
+              {
+                "id": "oncrit",
+                "lvl": 2
+              }
+            ]
+          },
+          {
+            "id": "brand",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "focus",
+                "lvl": 1
+              },
+              {
+                "id": "unleash",
+                "lvl": 1
+              },
+              {
+                "id": "dot",
+                "lvl": 1
+              },
+              {
+                "id": "saturate",
+                "lvl": 2
+              }
+            ]
+          },
+          {
+            "id": "chalk",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "areagravity",
+                "lvl": 2
+              },
+              {
+                "id": "core",
+                "lvl": 1
+              },
+              {
+                "id": "brutal",
+                "lvl": 4
+              },
+              {
+                "id": "swift",
+                "lvl": 3
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "character": "draft",
+        "seed": 20268124,
+        "tier": "high",
+        "outcome": "timeout",
+        "page": 5,
+        "level": 42,
+        "minutes": 15.001,
+        "kills": 1624,
+        "hp": 100,
+        "bosses": 4,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": null,
+        "topDamage": [
+          [
+            "volcanic",
+            860481.856
+          ],
+          [
+            "cyclone",
+            687454.156
+          ],
+          [
+            "absorb",
+            566955.838
+          ],
+          [
+            "spark",
+            382651.999
+          ]
+        ],
+        "actives": [
+          {
+            "id": "cyclone",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "unleash",
+                "lvl": 1
+              },
+              {
+                "id": "swift",
+                "lvl": 3
+              },
+              {
+                "id": "dot",
+                "lvl": 1
+              },
+              {
+                "id": "saturate",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "volcanic",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "areastorm",
+                "lvl": 1
+              },
+              {
+                "id": "fireblast",
+                "lvl": 1
+              },
+              {
+                "id": "areastack",
+                "lvl": 1
+              },
+              {
+                "id": "firespark",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "piercerush",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "scrit",
+                "lvl": 1
+              },
+              {
+                "id": "physvuln",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "spark",
+            "lvl": 5,
+            "supports": [
+              {
+                "id": "onsurge",
+                "lvl": 1
+              },
+              {
+                "id": "onkill",
+                "lvl": 1
+              },
+              {
+                "id": "brutal",
+                "lvl": 1
+              },
+              {
+                "id": "multi",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "medianDps": {
+      "1": null,
+      "5": null
+    }
+  }
+}

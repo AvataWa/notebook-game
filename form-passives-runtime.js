@@ -23,7 +23,7 @@
     pageslash: ['双弧断页', '单刀光改为两道交叉斩弧，每道 70% 伤害'],
     piercerush: ['四角贯阵', '双枪改为四角收束的 4 道枪影，保留中央爆发'],
     spinlance: ['螺旋钉点', '旋枪围绕钉点逐渐向外螺旋移动'],
-    shieldrush: ['飞盾反击', '每消耗一层盾印，盾片飞向攻击者或最近敌人'],
+    shieldrush: ['飞盾反击', '每次受击耗层时，盾片飞向攻击者或最近敌人'],
     ricoshield: ['中途裂盾', '第 3 次弹射后裂为 2 面小盾，单盾 45% 伤害'],
     perfectarrow: ['箭后冰幕', '主箭首次命中后消失，在目标背后展开冰晶锥形剑气'],
     arrowfocus: ['包围箭阵', '箭矢在目标周围悬停成环，随后同时向中心收束'],
@@ -307,10 +307,6 @@
     const W = window.__weaponRuntime;
     if (W) {
       for (const l of W.state.lances) if (l.formSpiral && !l.returning) { l.formAge += dt; const r = Math.min(90 * l.c.rad, l.formAge * 28), a = l.formAge * 2.8; l.x = l.anchorX + Math.cos(a) * r; l.y = l.anchorY + Math.sin(a) * r; }
-      const shield = W.state.shieldRush;
-      if (shield && shield.formCounter && shield.layers < shield.formLayers) { const count = shield.formLayers - shield.layers; shield.formLayers = shield.layers;
-        for (let i = 0; i < count; i++) { const t = nearest(player.x, player.y, 420); if (t) W.spawnBolt({ kind: 'shieldpiece', skill: 'shieldrush', x: player.x, y: player.y,
-          angle: Math.atan2(t.y - player.y, t.x - player.x), speed: 720, damage: 18 * shield.c.dmg, c: shield.c, radius: 8, life: 0.7, _noExpand: true }); } }
       for (const sh of W.state.shields) if (sh.formCanSplit && !sh.formSplit && sh.bounces >= 3) { sh.formSplit = true; sh.damage *= 0.45;
         const other = nearest(sh.x, sh.y, 460, sh.targetId); cap(W.state.shields, Object.assign({}, sh, { id: 100000 + Math.random(), targetId: other ? other.id : sh.targetId,
           formCanSplit: false, formSplit: true, angle: -sh.angle, spin: -sh.spin }), 4); }

@@ -56,8 +56,8 @@ for raw in SOURCE.read_text(encoding='utf-8').splitlines():
         }
 
 counts = {kind: sum(entry['kind'] == kind for entry in entries) for kind in ('support', 'passive', 'operation')}
-assert counts == {'support': 71, 'passive': 89, 'operation': 63}, counts
-assert len(entries) == 223
+assert counts == {'support': 71, 'passive': 93, 'operation': 63}, counts
+assert len(entries) == 227
 assert sum(entry['core'] for entry in entries) == 44
 assert len(bosses) == 20
 assert sum(len(pool['main']) for pool in bosses.values()) == 44

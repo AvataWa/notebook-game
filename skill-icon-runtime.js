@@ -16,8 +16,16 @@
     const image = images[id];
     return !!image && image.complete && image.naturalWidth > 0;
   }
-  function cap() { return typeof supportCap === 'function' ? supportCap() : 4; }
   function currentActive(id) { return typeof getActive === 'function' ? getActive(id) : null; }
+  function activeIndex(active) {
+    if (!active || typeof player === 'undefined' || !player.actives) return -1;
+    return player.actives.indexOf(active);
+  }
+  function capAt(index) { return typeof supportCap === 'function' ? supportCap(Math.max(0, index)) : 4; }
+  function cap(active) {
+    const index = activeIndex(active);
+    return capAt(index >= 0 ? index : 0);
+  }
   function namedLevel(name, fallback) {
     const match = String(name || '').match(/Lv\.?\s*(\d+)/i);
     return match ? +match[1] : fallback;
@@ -27,7 +35,8 @@
     if (card.kind === 'start' || card.kind === 'active' || card.kind === 'active+') {
       const id = card.id || card.skill, active = card.kind === 'active+' ? currentActive(id) : null;
       const level = card.kind === 'active+' ? namedLevel(card.name, active ? active.lvl + 1 : 1) : 1;
-      return { id, kind: 'active', level, state: (active ? active.supports.length : 0) + '/' + cap() };
+      const nextIndex = !active && typeof player !== 'undefined' && player.actives ? player.actives.length : activeIndex(active);
+      return { id, kind: 'active', level, state: card.acquire ? '库' : (active ? active.supports.length : 0) + '/' + capAt(nextIndex) };
     }
     if (card.kind === 'support' || card.kind === 'support+') {
       const active = currentActive(card.skill), owned = active && active.supports.find(sp => sp.id === card.sup);
@@ -39,12 +48,13 @@
   function itemMeta(item, options = {}) {
     if (!item || !item.value) return null;
     if (item.kind === 'active') {
+      const index = activeIndex(item.value);
       return { id: item.value.id, kind: 'active', level: item.value.lvl,
-        state: item.value.supports.length + '/' + cap() };
+        state: index >= 0 ? item.value.supports.length + '/' + cap(item.value) : '' };
     }
     if (item.kind === 'support') {
       return { id: item.value.id, kind: 'support', level: item.value.lvl,
-        connected: options.connected === true, state: options.connected === true ? '' : '库' };
+        connected: options.connected === true, state: '' };
     }
     return null;
   }

@@ -12,6 +12,7 @@
 
 /* 怪物成长配置
    hpBase        = 所有普通怪/精英怪的基础生命倍率
+   dmgBase       = 所有普通怪、精英与 Boss 的基础攻击倍率，0.7 = 降低 30%
    hpPerMinute   = 每分钟增加的生命比例，0.38 = +38%
    hpPerStage    = 每个关卡增加的生命比例，0.24 = +24%
    hpPerWave     = 每一波增加的生命比例，0.01 = +1%（默认 0，不影响原难度）
@@ -22,6 +23,10 @@
    stageBands    = 分关强度修正；hp/dmg 用于普通怪与精英，bossHp/bossDmg 用于 Boss。 */
 const ENEMY_GROWTH = {
   hpBase: 1.2,
+  hpMul: 1.3,             // 怪物数量减半后，普通怪与精英生命整体提高 30%
+  bossHpMul: 1.3,         // 第 2 关起 Boss 生命整体提高 30%
+  firstBossHpMul: 1,      // 第 1 关 Boss 不增加生命
+  dmgBase: 0.7,           // 普通怪、精英与 Boss 的攻击统一降低 30%
   hpPerMinute: 0.38,
   hpPerStage: 0.24,
   hpPerWave: 0.03,
@@ -48,11 +53,14 @@ const ENEMY_DEFS = {
   crumple:  { name: '皱纸团',     hp: 100,  dmg: 16, sp: 44,  r: 14, xp: 2, after: 55 },
   scissors: { name: '剪刀怪',     hp: 50,  dmg: 18, sp: 132, r: 11, xp: 2, after: 75 },
   rage:     { name: '暴躁涂鸦',   hp: 160,  dmg: 22, sp: 32,  r: 16, xp: 3, after: 90 },
-  ink:      { name: '浓墨团',     hp: 220, dmg: 20, sp: 26,  r: 18, xp: 4, after: 115 },
+  ink:      { name: '浓墨团',     hp: 220, dmg: 20, sp: 26,  r: 18, xp: 4, after: 115,
+    attack: 'ring', shotWindup: 0.8, keepDist: 170, range: 360 },
   plane:    { name: '失控纸飞机', hp: 28,  dmg: 12, sp: 175, r: 10, xp: 1, after: 140 },
   leech:    { name: '吸墨软泥',   hp: 80,  dmg: 12, sp: 58, r: 13, xp: 3, after: 20 },
-  sprayer:  { name: '喷墨涂鸦',   hp: 60,  dmg: 12, sp: 64, r: 12, xp: 3, after: 45 },
-  inksac:   { name: '墨囊怪',     hp: 180,  dmg: 14, sp: 38, r: 17, xp: 5, after: 100 },
+  sprayer:  { name: '喷墨涂鸦',   hp: 60,  dmg: 12, sp: 64, r: 12, xp: 3, after: 45,
+    attack: 'lob', shotWindup: 0.75, keepDist: 235, range: 410 },
+  inksac:   { name: '墨囊怪',     hp: 180,  dmg: 14, sp: 38, r: 17, xp: 5, after: 100,
+    attack: 'lob', shotWindup: 0.9, keepDist: 265, range: 440 },
 
   // 远程怪：attack=shoot；shotCd 旧值不再参与结算，统一使用随关卡变化的随机出招间隔；shotWindup 瞄准前摇，keepDist 理想射程
   pencilthrower: { name: '铅笔投手', hp: 72, dmg: 16, sp: 62, r: 12, xp: 3, after: 45,

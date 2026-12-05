@@ -203,8 +203,8 @@
     if (!run || run.settled) return false;
     run.settled = true;
     meta.equipment = createEquipmentGrowth(); meta.paper += run.overflowPaper;
-    // 墨点收益最多计 200 级；段位表现分仍只计前 100 级，避免肝度替代发挥。
-    const inkLevel = clampInt(player.level, 1, 200, 1), waves = Math.min(100, inkLevel), bossCount = run.bossStages.length;
+    // 墨点收益最多计 200 级；表现分前段加权，让中后期成绩更接近优秀档。
+    const inkLevel = clampInt(player.level, 1, 200, 1), bossCount = run.bossStages.length;
     const base = inkLevel + bossCount * 15 + (win ? 50 : 0);
     let firstBonus = 0;
     for (let st = 1; st <= curSt(); st++) if (!meta.firstStages.includes(st)) { meta.firstStages.push(st); firstBonus += 10; }
@@ -214,8 +214,10 @@
     const earned = Math.round((base + firstBonus) * multiplier);
     meta.ink += earned; meta.stats.runs++; if (win) meta.stats.wins++;
     meta.stats.highestStage = Math.max(meta.stats.highestStage, curSt());
-    // 表现分只看探索深度与 Boss 无伤；不累计肝度，也不惩罚修正带免死。
-    const score = clampInt(waves + run.flawlessBosses, 0, 100, 0);
+    // 90 分探索＋5 分通关＋至多 5 分 Boss 无伤；失败局封顶 94，不惩罚修正带免死。
+    const depthScore = Math.min(90, Math.round(inkLevel * 1.8));
+    const flawlessScore = Math.min(5, run.flawlessBosses), clearScore = win ? 5 : 0;
+    const score = clampInt(depthScore + flawlessScore + clearScore, 0, win ? 100 : 94, 0);
     meta.rankScores.push(score); meta.rankScores.sort((a, b) => b - a); meta.rankScores = meta.rankScores.slice(0, 3);
     meta.rank = Math.max(meta.rank, rankForScores());
     const promoted = meta.rank > oldRank, progress = rankProgress();
@@ -225,7 +227,7 @@
     };
     settlement = { win, mode: run.mode, earned, base, firstBonus, build,
       stage: curSt(), level: player.level, kills, time: gameTime, damage: clone(damageStats), growth: clone(run.growth), overflowPaper: run.overflowPaper,
-      score, depthScore: waves, flawlessBosses: run.flawlessBosses, rankScores: clone(meta.rankScores),
+      score, depthScore, flawlessBosses: run.flawlessBosses, flawlessScore, clearScore, rankScores: clone(meta.rankScores),
       rankAverage: rankAverage(), previousRankAverage, nextRankScore: progress.requiredScore, nextRankTarget: progress.target,
       needsClear: progress.needsClear, promoted, oldRank, newRank: meta.rank, page: 0 };
     metaPage = 0; summaryTab = 'damage'; state = 'metaRunSummary'; save(); return true;
@@ -454,7 +456,7 @@
     text('完整通关', 45, 447, 11, GRAY); text(String(meta.stats.wins), 325, 447, 14, DARK, 'right', true);
     text('最高页数', 45, 480, 11, GRAY); text('第 ' + meta.stats.highestStage + ' 页', 325, 480, 14, DARK, 'right', true);
     ctx.fillStyle = 'rgba(210,225,255,0.38)'; ctx.fillRect(24, 514, 327, 58); jrect(24, 514, 327, 58, LINE, 1.2);
-    text('表现分＝到达波数＋Boss 无伤数', W / 2, 539, 11, INK, 'center', true);
+    text('等级前段加权，通关 +5，Boss 无伤至多 +5', W / 2, 539, 11, INK, 'center', true);
     text('取最佳三局，空席计 0；段位只升不降', W / 2, 559, 10, GRAY, 'center');
   }
   function bossChallengeRects() {
@@ -568,30 +570,68 @@
     return SLOTS.filter(slot => build.equip[slot]).map(slot => ({ slot, eq: build.equip[slot] }));
   }
   function summaryPerPage() { return summaryTab === 'skills' || summaryTab === 'equipment' ? 3 : (summaryTab === 'damage' ? 7 : 4); }
+  function summaryTabRect(i) { return { x: 24 + i * 82, y: 202, w: 78, h: 31 }; }
+  function summaryFinishRect() { return { x: 62, y: 615, w: 251, h: 38 }; }
   function summaryRect(i) {
-    if (summaryTab === 'skills') return { x: 24, y: 202 + i * 91, w: 327, h: 84 };
-    if (summaryTab === 'affixes') return { x: 24, y: 202 + i * 74, w: 327, h: 68 };
-    return { x: 24, y: 202 + i * 91, w: 327, h: 85 };
+    if (summaryTab === 'skills') return { x: 24, y: 238 + i * 91, w: 327, h: 84 };
+    if (summaryTab === 'affixes') return { x: 24, y: 238 + i * 74, w: 327, h: 68 };
+    return { x: 24, y: 238 + i * 91, w: 327, h: 85 };
+  }
+  function teacherComment(s) {
+    if (s.score >= 100) return '满分！这份涂鸦幻想值得贴上小红花！';
+    if (s.score >= 95) return '幻想完整，这页可以贴进优秀作业！';
+    if (s.score >= 90) return '就差最后一笔，下次把结局画完整！';
+    if (s.score >= 75) return '这页很精彩，再补几笔就更完整！';
+    return '想象力不错，下次把结局画完整！';
+  }
+  function summaryTargetText(s) {
+    if (s.newRank >= 18) return '大师认证已完成';
+    if (s.needsClear && s.nextRankScore <= 0) return '完成通关晋升大师';
+    if (s.nextRankScore > 100) return '先提升前两席成绩';
+    return '再得 ' + s.nextRankScore + ' 分晋升';
+  }
+  function drawTeacherUnderlines(cx, y, width) {
+    // 两条独立红笔划痕：不同起落笔、弧度与压力，避免像普通 UI 下划线。
+    ctx.save(); ctx.strokeStyle = RED; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.globalAlpha = 0.9; ctx.lineWidth = 2.1;
+    ctx.beginPath(); ctx.moveTo(cx - width * 0.5, y + 3);
+    ctx.bezierCurveTo(cx - width * 0.2, y + 1, cx + width * 0.15, y - 2, cx + width * 0.52, y - 4); ctx.stroke();
+    ctx.globalAlpha = 0.72; ctx.lineWidth = 1.55;
+    ctx.beginPath(); ctx.moveTo(cx - width * 0.43, y + 10);
+    ctx.bezierCurveTo(cx - width * 0.12, y + 8, cx + width * 0.18, y + 5, cx + width * 0.47, y + 2); ctx.stroke();
+    ctx.restore();
+  }
+  function drawSummaryHeading() {
+    const s = settlement;
+    panel('', '');
+    text(s.win ? '挑战成功' : '挑战失败', 30, 70, 23, RED, 'left', true);
+    text(String(s.score), 297, 75, 36, RED, 'center', true);
+    drawTeacherUnderlines(297, 82, 64);
+    text(teacherComment(s), 30, 110, 11, RED, 'left', true);
+    const ratio = Math.max(0, Math.min(1, s.score / 100));
+    ctx.fillStyle = 'rgba(255,250,238,0.94)'; ctx.fillRect(30, 130, 315, 15); jrect(30, 130, 315, 15, INK, 1.2);
+    if (ratio > 0) {
+      ctx.save(); ctx.beginPath(); ctx.rect(32, 132, 311 * ratio, 11); ctx.clip();
+      scribbleFill(32, 132, 311 * ratio, 11, RED); ctx.restore();
+    }
+    text('当前 ' + s.score + ' 分', 30, 161, 9, DARK);
+    const rank = s.promoted ? rankInfo(s.oldRank).name + ' → ' + rankInfo(s.newRank).name : rankInfo(s.newRank).name;
+    text(rank, W / 2, 162, s.promoted ? 9 : 12, INK, 'center', true);
+    text(summaryTargetText(s), 345, 161, 9, RED, 'right', true);
+    const seconds = Math.floor(s.time || 0), timeText = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    text('第 ' + s.stage + ' 页 · Lv.' + s.level + ' · 击杀 ' + s.kills + ' · ' + timeText + ' · 墨点 +' + s.earned, 24, 187, 10, DARK);
   }
   function drawSummary() {
     if (!settlement) return;
-    panel('本关构筑回顾', '普通模式');
-    const seconds = Math.floor(settlement.time || 0), timeText = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-    text('第 ' + settlement.stage + ' 页 · Lv.' + settlement.level + ' · 击杀 ' + settlement.kills + ' · ' + timeText + ' · 墨点 +' + settlement.earned, W / 2, 74, 10, DARK, 'center');
-    const resultText = settlement.win ? '挑战成功' : '挑战失败';
-    const headline = settlement.promoted ? resultText + ' · ' + rankInfo(settlement.oldRank).name + ' → ' + rankInfo(settlement.newRank).name : resultText;
-    text(headline, W / 2, 96, 12, settlement.promoted ? PURPLE : (settlement.win ? INK : RED), 'center', true);
-    text('本局表现 ' + settlement.score + ' = 深度 ' + settlement.depthScore + ' + Boss 无伤 ' + settlement.flawlessBosses, W / 2, 119, 11, INK, 'center', true);
-    text('认证 ' + scoreText(settlement.rankScores) + ' · 平均 ' + averageText(settlement.rankAverage), W / 2, 138, 11, DARK, 'center');
-    text(nextRankText(), W / 2, 156, 10, PURPLE, 'center');
+    drawSummaryHeading();
     const tabs = [{ id: 'skills', name: '技能' }, { id: 'affixes', name: '词条' }, { id: 'equipment', name: '装备' }, { id: 'damage', name: '伤害' }];
-    tabs.forEach((t, i) => button({ x: 24 + i * 82, y: 164, w: 78, h: 30 }, t.name, true, summaryTab === t.id));
+    tabs.forEach((t, i) => button(summaryTabRect(i), t.name, true, summaryTab === t.id));
     const entries = summaryEntries(), per = summaryPerPage(), shown = entries.slice(metaPage * per, metaPage * per + per);
     if (summaryTab === 'skills') shown.forEach((a, i) => {
       const r = summaryRect(i), def = SKILL_DEFS[a.id];
       ctx.fillStyle = 'rgba(255,250,238,0.94)'; ctx.fillRect(r.x, r.y, r.w, r.h); jrect(r.x, r.y, r.w, r.h, attrOf(a.id), 1.7);
       text(def.name + '  Lv.' + a.lvl, 36, r.y + 23, 15, attrOf(a.id), 'left', true);
-      text('辅 ' + a.supports.length + '/' + supportCap(), 339, r.y + 22, 11, PURPLE, 'right', true);
+      text('辅 ' + a.supports.length + '/' + supportCap(metaPage * summaryPerPage() + i, settlement.stage), 339, r.y + 22, 11, PURPLE, 'right', true);
       ctx.font = '11px ' + FONT; ctx.fillStyle = DARK; ctx.textAlign = 'left'; wrap(window.UICopy ? window.UICopy.skillShort(a.id) : def.desc, 36, r.y + 45, 299, 15, 2);
       text('详情 ›', 339, r.y + 76, 9, GRAY, 'right');
     });
@@ -612,22 +652,24 @@
       ctx.font = '10px ' + FONT; ctx.fillStyle = DARK; ctx.textAlign = 'left'; wrap(window.UICopy ? window.UICopy.itemShort(eq.key, rarityIndex(eq), eq.roll) : itemDescription(eq.key, rarityIndex(eq), eq.roll), 36, r.y + 59, 270, 14, 2);
       text('详情 ›', 339, r.y + 76, 9, GRAY, 'right');
     });
-    if (summaryTab === 'damage') {
-      if (shown.length) text('伤害统计 ' + Math.round(shown[0].total).toLocaleString() + ' · 按来源排序', W / 2, 205, 11, DARK, 'center');
-      shown.forEach((entry, i) => {
-        const y = 216 + i * 51, name = damageSourceName(entry.id);
-        const share = entry.total > 0 ? entry.value / entry.total : 0, color = damageSourceColor(entry.id);
-        ctx.fillStyle = 'rgba(255,250,238,0.94)'; ctx.fillRect(24, y, 327, 46); jrect(24, y, 327, 46, color, 1.4);
-        text((metaPage * per + i + 1) + '. ' + name, 36, y + 16, 12, color, 'left', true);
-        text(Math.round(entry.value).toLocaleString() + ' 伤害', 339, y + 16, 11, DARK, 'right');
-        ctx.fillStyle = '#e4dfd3'; ctx.fillRect(36, y + 28, 238, 8);
-        ctx.fillStyle = color; ctx.fillRect(36, y + 28, Math.max(1, 238 * share), 8);
-        text((share * 100).toFixed(1) + '%', 339, y + 37, 11, color, 'right', true);
-      });
-    }
-    if (!shown.length) text(summaryTab === 'skills' ? '本局没有主动技能' : (summaryTab === 'affixes' ? '本局没有选择词条' : (summaryTab === 'damage' ? '本局尚未造成伤害' : '本局没有装备')), W / 2, 330, 12, GRAY, 'center');
-    const pg = pager(entries.length, per, summaryTab === 'damage' ? 576 : 520); drawSummary.pg = pg;
-    button({ x: 62, y: summaryTab === 'damage' ? 615 : 602, w: 251, h: summaryTab === 'damage' ? 38 : 40 }, '完成结算');
+    if (summaryTab === 'damage') shown.forEach((entry, i) => {
+      const y = 238 + i * 47, name = damageSourceName(entry.id);
+      const share = entry.total > 0 ? entry.value / entry.total : 0, color = damageSourceColor(entry.id);
+      ctx.fillStyle = 'rgba(255,250,238,0.94)'; ctx.fillRect(24, y, 327, 42); jrect(24, y, 327, 42, color, 1.25);
+      text((metaPage * per + i + 1) + '. ' + name, 36, y + 15, 12, color, 'left', true);
+      text(Math.round(entry.value).toLocaleString() + ' 伤害', 339, y + 15, 11, DARK, 'right');
+      ctx.fillStyle = 'rgba(228,223,211,0.62)'; ctx.fillRect(36, y + 25, 238, 7); jrect(36, y + 25, 238, 7, 'rgba(90,80,60,0.18)', 0.55);
+      if (share > 0) {
+        ctx.save(); ctx.beginPath(); ctx.rect(37, y + 26, 236 * share, 5); ctx.clip();
+        scribbleFill(37, y + 26, Math.max(1, 236 * share), 5, color); ctx.restore();
+      }
+      text((share * 100).toFixed(1) + '%', 339, y + 36, 11, color, 'right', true);
+    });
+    if (!shown.length) text(summaryTab === 'skills' ? '本局没有主动技能' : (summaryTab === 'affixes' ? '本局没有选择词条' : (summaryTab === 'damage' ? '本局尚未造成伤害' : '本局没有装备')), W / 2, 360, 12, GRAY, 'center');
+    const pg = pager(entries.length, per, 578); drawSummary.pg = pg;
+    const finish = summaryFinishRect();
+    ctx.fillStyle = 'rgba(255,246,233,0.96)'; ctx.fillRect(finish.x, finish.y, finish.w, finish.h); jrect(finish.x, finish.y, finish.w, finish.h, RED, 1.7);
+    text('收下批改', finish.x + finish.w / 2, finish.y + 24, 13, RED, 'center', true);
   }
   function testEndRects() { return { retry: { x: 75, y: 292, w: 225, h: 40 }, select: { x: 75, y: 344, w: 225, h: 40 }, home: { x: 75, y: 396, w: 225, h: 40 } }; }
   function drawTestEnd() {
@@ -750,11 +792,11 @@
     }
     if (state === 'metaRunSummary') {
       const tabs = ['skills', 'affixes', 'equipment', 'damage'];
-      for (let i = 0; i < 4; i++) if (hit(p, { x: 24 + i * 82, y: 164, w: 78, h: 30 })) { summaryTab = tabs[i]; metaPage = 0; return; }
+      for (let i = 0; i < 4; i++) if (hit(p, summaryTabRect(i))) { summaryTab = tabs[i]; metaPage = 0; return; }
       const entries = summaryEntries(), per = summaryPerPage(), shown = entries.slice(metaPage * per, metaPage * per + per);
       if (summaryTab !== 'damage') for (let i = 0; i < shown.length; i++) if (hit(p, summaryRect(i))) {
         if (!window.UICopy) return;
-        if (summaryTab === 'skills') window.UICopy.skillDetail(shown[i]);
+        if (summaryTab === 'skills') window.UICopy.skillDetail(shown[i], metaPage * per + i, settlement.stage);
         else if (summaryTab === 'affixes') window.UICopy.affixDetail(shown[i]);
         else window.UICopy.itemDetail(shown[i].eq, shown[i].slot, settlement.growth);
         return;
@@ -762,7 +804,7 @@
       const pg = drawSummary.pg;
       if (pg && hit(p, pg.prev)) { metaPage = Math.max(0, metaPage - 1); return; }
       if (pg && hit(p, pg.next)) { metaPage = Math.min(pg.pages - 1, metaPage + 1); return; }
-      if (hit(p, { x: 62, y: 602, w: 251, h: 40 })) continueSettlement();
+      if (hit(p, summaryFinishRect())) continueSettlement();
       return;
     }
   }, true);
@@ -777,7 +819,7 @@
   }, true);
 
   window.__metaRuntime = {
-    beginRun, beginBossTest, openBossChallenge, settleRun, confirmDefeat, recordEquipment, continueSettlement, finishSettlement, upgradeTalent, resetTalents,
+    beginRun, beginBossTest, openBossChallenge, settleRun, confirmDefeat, recordEquipment, continueSettlement, finishSettlement, upgradeTalent, resetTalents, teacherComment,
     setInherited, reforge, chooseReforge, cancelReforge, addInventory, rankInfo, rankAverage, rankForScores, rankProgress, nextRankText, applyPlayer, save, goHome,
     get data() { return meta; }, get run() { return run; }, get settlement() { return settlement; }, get reforgeOffers() { return reforgeOffers; },
     get tab() { return metaTab; }, set tab(v) { metaTab = v; metaPage = 0; },

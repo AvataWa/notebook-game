@@ -15,7 +15,7 @@ eval(src + `
   get SKILL_DEFS() { return SKILL_DEFS; }, get PASSIVES() { return PASSIVES; }, get SUPPORTS() { return SUPPORTS; }, get player() { return player; },
   get BATTLE() { return BATTLE; },
   get enemies() { return enemies; }, get ebullets() { return ebullets; }, get bullets() { return bullets; },
-  get floats() { return floats; }, get state() { return state; }, set state(v) { state = v; },
+  get floats() { return floats; }, get state() { return state; }, set state(v) { state = v; }, set hitStopT(v) { hitStopT = v; },
   get cards() { return cards; }, set cards(v) { cards = v; }, get W() { return window.__weaponRuntime; },
   get P() { return window.__weaponPassives; }, get E() { return window.__supportExpansion; }
 };`);
@@ -34,10 +34,10 @@ function take(id) { G.cards = [{ kind: 'passive', id }]; G.state = 'levelup'; G.
 function cast() { const a = G.player.actives[0]; return G.fireSkill(a, G.skillCalc(a)); }
 function repeat(fn, n, dt) { for (let i = 0; i < n; i++) fn(dt); }
 
-test('内容池达到二十八主动、八十三被动和六十七辅助，四十条武器被动均有前置', () => {
+test('内容池达到二十八主动、八十七被动和六十七辅助，四十条武器被动均有前置', () => {
   fresh('cyclone');
   assert(Object.keys(G.SKILL_DEFS).length === 28 && !G.SKILL_DEFS.absolve, '主动总数不是 28 或赦免粉笔仍存在');
-  assert(G.PASSIVES.length === 83, '被动总数不是 83');
+  assert(G.PASSIVES.length === 87, '被动总数不是 87');
   assert(Object.keys(G.SUPPORTS).length === 67, '辅助总数不是 67');
   const ids = ['slash_echo','slash_pull','slash_charge','slash_crack','pierce_long','pierce_return','pierce_ramp','pierce_pin',
     'spin_double','spin_pull','spin_spear','spin_blast','shield_reflect','shield_bash','shield_ink','shield_charge',
@@ -103,19 +103,42 @@ test('双枪钉页持续切割，返回时拖拽并追加碰撞伤害', () => {
   assert(l.returning && e.hp < hp2 && e.x !== before, '回枪没有拖拽或碰撞伤害');
 });
 
-test('三层盾印真实受击消耗并反击，免疫不误耗，结束按剩余层数盾震', () => {
-  fresh('shieldrush'); take('shield_reflect'); take('shield_bash'); const e = target(60, 0);
+test('三层盾印统一减伤 40%，普通连击限制耗层且免疫不误耗', () => {
+  fresh('shieldrush'); take('shield_bash'); const e = target(60, 0);
   const px = G.player.x, py = G.player.y; cast();
-  assert(G.W.state.shieldRush.layers === 3, '施放后不是三层盾印');
-  G.player.hurtT = 0; G.player.goldT = 0; const hp = G.player.hp; G.hurtPlayer(20, 'enemy', e);
-  assert(Math.round(hp - G.player.hp) === 5 && G.W.state.shieldRush.layers === 2, '盾印没有减伤 75% 或消耗一层');
-  assert(e.hp < e.maxhp && G.W.state.shieldRush.counters === 1, '受击没有触发盾片反击');
-  G.hurtPlayer(20, 'enemy', e); assert(G.W.state.shieldRush.layers === 2, '受击保护期间错误消耗盾印');
-  G.ebullets.push({ x: 40, y: 0, life: 2 }); G.W.updateShieldRush(0.01);
-  assert(G.ebullets[0].life === 0 && G.W.state.bolts.length === 1 && G.W.state.shieldRush.layers === 2, '格挡反弹或免耗层规则失效');
+  assert(G.W.state.shieldRush.layers === 3 && G.BATTLE.activeCooldowns.shieldrush === 5, '三层盾印或五秒冷却未生效');
+  G.player.hurtT = 0; G.player.goldT = 0; let hp = G.player.hp; G.hurtPlayer(20, 'enemy', e);
+  assert(Math.round(hp - G.player.hp) === 12 && G.W.state.shieldRush.layers === 2, '普通攻击没有减伤 40% 或消耗一层');
+  assert(e.hp < e.maxhp && G.W.state.shieldRush.counters === 1, '受击没有触发一次盾印反击');
+  hp = G.player.hp; G.hurtPlayer(20, 'enemy', e);
+  assert(G.player.hp === hp && G.W.state.shieldRush.layers === 2, '受击保护期间错误扣血或耗层');
+  G.player.hurtT = 0; G.hitStopT = 0; G.hurtPlayer(20, 'enemy', e);
+  assert(Math.round(hp - G.player.hp) === 12 && G.W.state.shieldRush.layers === 2 && G.W.state.shieldRush.counters === 1,
+    '0.25 秒内重复伤害没有继续减伤，或错误重复耗层反击');
+  G.W.updateShieldRush(0.26); G.player.hurtT = 0; G.hitStopT = 0; G.hurtPlayer(20, 'enemy', e);
+  assert(G.W.state.shieldRush.layers === 1 && G.W.state.shieldRush.counters === 2, '耗层间隔结束后没有正常耗层');
   G.W.updateShieldRush(3.6);
   assert(!G.W.state.shieldRush && G.W.state.fx.some(f => f.type === 'blast'), '剩余盾印没有结算盾震');
   assert(G.player.x === px && G.player.y === py, '盾印施放或结算移动了角色');
+});
+
+test('Boss 一次有效攻击直接破三层，只结算一次反击并无视普通耗层间隔', () => {
+  fresh('shieldrush'); take('form_shieldrush'); const boss = target(60, 0); boss.boss = true; cast();
+  const d = G.W.state.shieldRush; d.consumeT = 0.25;
+  G.player.hurtT = 0; G.player.goldT = 0; const hp = G.player.hp; G.hurtPlayer(20, 'enemy', boss);
+  assert(Math.round(hp - G.player.hp) === 12, 'Boss 攻击没有统一减伤 40%');
+  assert(!G.W.state.shieldRush && d.layers === 0 && d.counters === 1, 'Boss 没有一击破三层，或连续触发多次反击');
+  assert(G.W.state.bolts.filter(b => b.kind === 'shieldpiece').length === 1, '飞盾形态在 Boss 破盾时不是一枚反击盾片');
+});
+
+test('敌弹只有真实命中才减伤耗层并反弹，靠近时不再自动零伤消弹', () => {
+  fresh('shieldrush'); take('shield_reflect'); const e = target(100, 0); cast();
+  G.ebullets.push({ x: 40, y: 0, life: 2 }); G.W.updateShieldRush(0.01);
+  assert(G.ebullets[0].life === 2 && G.W.state.bolts.length === 0 && G.W.state.shieldRush.layers === 3,
+    '敌弹未命中仍被自动删除或触发反弹');
+  G.player.hurtT = 0; G.player.goldT = 0; const hp = G.player.hp; G.hurtPlayer(20, 'bullet', e);
+  assert(Math.round(hp - G.player.hp) === 12 && G.W.state.shieldRush.layers === 2, '真实敌弹命中没有减伤 40% 或耗一层');
+  assert(G.W.state.bolts.filter(b => b.kind === 'rail' && b.skill === 'shieldrush').length === 1, '真实敌弹命中没有触发盾面反批');
 });
 
 test('双盾弹射并返回，接盾冲击且重置主动冷却', () => {

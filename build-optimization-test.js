@@ -69,9 +69,9 @@ test('同一子弹只生成一个墨斑，墨斑按子弹伤害造成真实周�
   G.R.updatePools(0.2); assert(near(hp - e.hp, b.dmg * 0.12 * 0.2), '墨斑没有真实周期伤害');
 });
 
-test('浓墨重彩降低纯半径收益并为外圈增伤，内圈不吃外圈加成', () => {
+test('浓墨重彩对连笔只延长线段，并为外缘增伤', () => {
   fresh('cyclone', ['wide']); const c = calc(), inner = target(20), outer = target(120);
-  assert(near(c.rad, 1.15) && near(c.outerDmg, 0.15), '范围或外圈参数错误');
+  assert(near(c.rad, 1) && near(c.lineLength, 1.15) && near(c.outerDmg, 0.15), '线长、宽度或外缘参数错误');
   const ih = inner.hp, oh = outer.hp;
   G.areaHit(inner, 100, c, 0, 0, 150, 20); G.areaHit(outer, 100, c, 0, 0, 150, 120);
   assert(near(ih - inner.hp, 100) && near(oh - outer.hp, 115), '内外圈伤害结算错误');

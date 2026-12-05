@@ -1,5 +1,6 @@
 // 经验回归：击杀直加、升级曲线、Boss 每级上限与旧经验珠清理
-const src = require('fs').readFileSync(__dirname + '/enemy-config.js', 'utf8') + '\n' +
+const src = require('fs').readFileSync(__dirname + '/battle-config.js', 'utf8') + '\n' +
+  require('fs').readFileSync(__dirname + '/enemy-config.js', 'utf8') + '\n' +
   require('fs').readFileSync(__dirname + '/main.js', 'utf8').replace("'use strict';", '');
 const fakeCtx = new Proxy({}, {
   get(t, k) { if (k === 'measureText') return () => ({ width: 10 }); return () => {}; },

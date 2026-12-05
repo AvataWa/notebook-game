@@ -44,7 +44,7 @@ let failed = 0;
 function test(name, fn) { try { fn(); console.log('OK  ' + name); } catch (e) { failed++; console.log('ERR ' + name + ': ' + e.stack.split('\n')[0]); } }
 function assert(ok, msg) { if (!ok) throw new Error(msg); }
 function fresh() {
-  G.resetGame(); G.applyOption(0); G.player.level = 61; // 第 7 关上限 80，允许构造 71 只怪物的性能场景
+  G.resetGame(); G.applyOption(0); G.player.level = 181; // 第 19 关近战上限 80，允许构造 71 只怪物的性能场景
   G.player.xpNext = 999999; G.player.hp = G.player.maxhp = 9999;
   G.resetQualityTimers(); G.flushInkRegions();
 }

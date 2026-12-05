@@ -40,6 +40,7 @@ function makeRuntime(seed) {
     getItem: k => Object.prototype.hasOwnProperty.call(stored, k) ? stored[k] : null,
     setItem: (k, v) => { stored[k] = String(v); }, removeItem: k => { delete stored[k]; }, clear() { for (const k of Object.keys(stored)) delete stored[k]; }
   };
+  global.NotebookStorage = global.localStorage;
   global.window = global;
   Object.assign(global, {
     addEventListener() {}, removeEventListener() {}, devicePixelRatio: 1,
@@ -59,7 +60,20 @@ function makeRuntime(seed) {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const files = [...html.matchAll(/<script src="([^"?]+)/g)].map(m => m[1]).filter(f =>
     !['desktop-storage-runtime.js', 'desktop-runtime.js', 'settings-runtime.js', 'narrative-runtime.js'].includes(f));
-  const src = files.map(f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/'use strict';/g, '')).join('\n');
+  let src = files.map(f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/'use strict';/g, '')).join('\n');
+  // 四色候选数值仅替换模拟器源码，用于对比调整幅度，不写回正式运行时。
+  const colorTunings = [
+    ['colorBase', 'let damage = 32 * power * spec.damage', value => `let damage = ${value} * power * spec.damage`],
+    ['colorSword', '0.20 + (lvl() >= 2 ? 0.05 : 0)', value => `${value} + (lvl() >= 2 ? ${args.colorLevelSword || 0.05} : 0)`],
+    ['colorRecovery', 'player.absorbCd = spec.recovery * 1.15 * player.cdMul', value => `player.absorbCd = spec.recovery * ${value} * player.cdMul`],
+    ['colorSurge', 'const direct = fourthDamage * 3 / power', value => `const direct = fourthDamage * ${value} / power`],
+    ['colorCd', 'const refund = 1, fourColor = count === 4', value => `const refund = count === 4 ? ${value} : 1, fourColor = count === 4`]
+  ];
+  for (const [key, needle, replacement] of colorTunings) {
+    if (!args[key]) continue;
+    if (!src.includes(needle)) throw new Error('四色模拟参数找不到注入点：' + key);
+    src = src.replace(needle, replacement(Number(args[key])));
+  }
   eval(src + `
   ;globalThis.Audit = {
     resetGame, update, updateSkills, spawnEnemy, spawnBoss, hurtEnemy, killEnemy,
@@ -80,7 +94,7 @@ function makeRuntime(seed) {
     get PASSIVES() { return PASSIVES; }, get BOSS_DEFS() { return BOSS_DEFS; },
     get ENEMY_DEFS() { return ENEMY_DEFS; }, get ENEMY_GROWTH() { return ENEMY_GROWTH; },
     get C() { return window.CharacterRuntime; }, get M() { return window.__metaRuntime; },
-    get Idle() { return window.IdleRuntime; }, get Acquisition() { return window.AcquisitionRuntime; },
+    get Idle() { return window.IdleRuntime; },
     get Loadout() { return window.LoadoutRuntime; }
   };`);
   // 可选实验倍率只作用于当前模拟运行时，不写回正式配置。
@@ -94,13 +108,13 @@ function makeRuntime(seed) {
   return global.Audit;
 }
 
-function freshRun(G, character = 'draft') {
+function freshRun(G, character = 'draft', characterLevel = 1) {
   G.M.resetAll();
   G.M.data.talents = { dmg: 0, hp: 0, ink: 0, speed: 0 };
   G.M.data.specs = { surge: 0, absorb: 0, dive: 0 };
   G.M.data.loadout = {}; G.M.data.inherited = null;
   G.C.selectCharacter(character);
-  G.M.data.characters[character] = 1;
+  G.M.data.characters[character] = characterLevel;
   G.M.beginRun(false);
   G.player.dmgMul *= Number(args.playerDamage || 1);
   G.player.xpMul *= Number(args.xp || 1);
@@ -157,9 +171,9 @@ function cardScore(G, c, tier) {
   return 0;
 }
 function cardKey(c) { return [c.kind, c.id || c.skill || '', c.sup || ''].join(':'); }
-function chooseCard(G, tier, excluded = new Set()) {
+function chooseCard(G, tier) {
   G.levelupPickAfter = 0;
-  const available = G.cards.map((c, i) => ({ c, i })).filter(v => !excluded.has(cardKey(v.c)));
+  const available = G.cards.map((c, i) => ({ c, i }));
   const ranked = available.map(v => Object.assign(v, { score: cardScore(G, v.c, tier) })).sort((a, b) => b.score - a.score);
   const chosen = ranked[0];
   if (!chosen) throw new Error('三选一没有可选卡：' + G.cards.map(cardKey).join(', '));
@@ -170,32 +184,18 @@ function chooseCard(G, tier, excluded = new Set()) {
 }
 function resolveModal(G, tier, run) {
   let guard = 0;
-  const excluded = new Set();
   while (G.state !== 'play' && G.state !== 'over' && G.state !== 'win' && guard++ < 40) {
     if (G.state === 'levelup') {
       run.offers = run.offers || {};
       for (const card of G.cards) run.offers[card.kind] = (run.offers[card.kind] || 0) + 1;
-      const picked = chooseCard(G, tier, excluded); if (picked) run.picks.push(picked);
-    } else if (G.state === 'acquireReplace' && G.Acquisition) {
-      /* 备用库满时走真实替换流程；只淘汰备用库低价值项，不动场上 Build。 */
-      const pending = G.Acquisition.pending;
-      const reserves = G.Acquisition.targets().filter(t => t.ref.type === 'reserve');
-      reserves.sort((a, b) => {
-        const av = a.item.value, bv = b.item.value;
-        const as = (a.item.kind === 'support' ? SUPPORT_SCORE[av.id] || 36 : 45) + av.lvl * 12;
-        const bs = (b.item.kind === 'support' ? SUPPORT_SCORE[bv.id] || 36 : 45) + bv.lvl * 12;
-        return as - bs;
-      });
-      if (reserves[0] && G.Acquisition.selectTarget(reserves[0].ref) && G.Acquisition.confirm()) continue;
-      if (pending) excluded.add(cardKey(pending.card));
-      G.Acquisition.cancel(); G.levelupPickAfter = 0;
+      const picked = chooseCard(G, tier); if (picked) run.picks.push(picked);
     } else if (G.state === 'equipment') {
       throw new Error('无存档装备基准局意外进入装备替换');
     } else {
       throw new Error('未处理的暂停状态：' + G.state);
     }
   }
-  if (guard >= 40) throw new Error('三选一／入库状态循环未结束');
+  if (guard >= 40) throw new Error('三选一状态循环未结束');
 }
 
 function clearKeys(G) { for (const k of Object.keys(G.keys)) G.keys[k] = false; G.joy.active = false; G.joy.dx = G.joy.dy = 0; }
@@ -402,6 +402,50 @@ function simulateDps(skill, lvl, seed, seconds = 45, supports = [], targetCount 
     noInkRatio: inkEmpty / G.gameTime, ink: G.player.ink };
 }
 
+function simulateCharacterDps(character, characterLevel, seed, seconds = 60, targetCount = 1) {
+  const G = makeRuntime(seed); freshRun(G, character, characterLevel);
+  G.player.level = 61; G.player.xp = 0; G.player.xpNext = 1e12;
+  if (args.fourActives && character !== 'single') {
+    G.player.actives = ['arc', 'cyclone', 'volcanic', 'icespear'].map(id => ({ id, lvl: 1, supports: [], t: 0, uc: 0 }));
+  }
+  G.player.actives.forEach(a => { a.t = 0; });
+  G.bossStageSpawned = 99; G.spawnAcc = -1e12; G.nextHordeT = 1e12;
+  let boss = null;
+  if (targetCount === 1) {
+    G.M.run.mode = 'bossTest'; G.M.run.bossTestStage = 1; G.spawnBoss(1);
+    boss = G.enemies[G.enemies.length - 1];
+    boss.x = 110; boss.y = 0; boss.hp = boss.maxhp = 1e12; boss.stunT = 1e9;
+  } else {
+    for (let i = 0; i < targetCount; i++) {
+      const a = i / targetCount * Math.PI * 2;
+      G.spawnEnemy('stick', Math.cos(a) * 105, Math.sin(a) * 105);
+      const e = G.enemies[G.enemies.length - 1];
+      e.hp = e.maxhp = 1e9; e.stunT = 1e9; e.r = 12;
+    }
+  }
+  G.player.hp = G.player.maxhp = 1e9; // 只隔离生存；技能、职业操作、耗墨与冷却保持正式公式。
+  G.player.goldT = 0; G.state = 'play';
+  const run = blankRun(character, seed, 'high');
+  let inkEmpty = 0;
+  while (G.gameTime < seconds && G.state !== 'over') {
+    driveBot(G, 'high', run);
+    G.update(DT);
+    for (const e of G.enemies) {
+      if (e === boss) { e.x = 110; e.y = 0; }
+      else {
+        const i = G.enemies.indexOf(e), a = i / targetCount * Math.PI * 2;
+        e.x = Math.cos(a) * 105; e.y = Math.sin(a) * 105;
+      }
+      e.kbx = e.kby = 0;
+    }
+    if (G.player.ink <= 0.01) inkEmpty += DT;
+  }
+  const damage = Object.values(G.damageStats).reduce((a, b) => a + b, 0);
+  return { character, characterLevel, targetCount, seconds: G.gameTime, damage, dps: damage / G.gameTime,
+    skillDamage: Object.assign({}, G.damageStats), noInkRatio: inkEmpty / G.gameTime, ink: G.player.ink,
+    actives: G.player.actives.map(a => ({ id: a.id, lvl: a.lvl })) };
+}
+
 function roundNumbers(value) {
   if (typeof value === 'number') return Number.isFinite(value) ? Math.round(value * 1000) / 1000 : String(value);
   if (Array.isArray(value)) return value.map(roundNumbers);
@@ -429,7 +473,7 @@ function main() {
     variant: { playerDamage: Number(args.playerDamage || 1), playerHp: Number(args.playerHp || 1), xp: Number(args.xp || 1),
       enemyHp: Number(args.enemyHp || 1), enemyDmg: Number(args.enemyDmg || 1), bossHp: Number(args.bossHp || 1), bossDmg: Number(args.bossDmg || 1),
       earlyHp: Number(args.earlyHp || 1), earlyDmg: Number(args.earlyDmg || 1), earlyBossHp: Number(args.earlyBossHp || 1), earlyBossDmg: Number(args.earlyBossDmg || 1) },
-    note: '木桩为隔离生存的 45 秒单体测试；完整局不使用锁血或增伤。' }, smoke: [], dps: [], buildDps: [], groupDps: [], bossCurve: [], optionSim: [], runs: [] };
+    note: '木桩为隔离生存的 45 秒单体测试；完整局不使用锁血或增伤。' }, smoke: [], dps: [], buildDps: [], groupDps: [], characterDps: [], bossCurve: [], optionSim: [], runs: [] };
   if (MODE === 'options') {
     const samples = Number(args.samples || 2000);
     for (const scenario of ['one', 'four', 'fourFull']) {
@@ -478,6 +522,15 @@ function main() {
         results.buildDps.push(single); results.groupDps.push(group);
         console.log(`[build] ${skill} [${supports.join(',')}]: 单体 ${single.dps.toFixed(1)} / 8目标 ${group.dps.toFixed(1)}`);
       }
+    }
+  }
+  if (MODE === 'characters') {
+    const chars = args.character ? String(args.character).split(',') : ['draft', 'parry', 'dive', 'surge', 'summon', 'colors', 'single', 'idle'];
+    for (const characterLevel of [1, 5]) for (const targetCount of [1, 8]) for (const character of chars) {
+      const r = simulateCharacterDps(character, characterLevel, BASE_SEED + characterLevel * 1000 + targetCount * 97 + results.characterDps.length,
+        Number(args.seconds || 60), targetCount);
+      results.characterDps.push(r);
+      console.log(`[character] Lv${characterLevel}/${character}/${targetCount}目标: ${r.dps.toFixed(1)} DPS, 缺墨 ${(r.noInkRatio * 100).toFixed(1)}%`);
     }
   }
   if (MODE === 'bosscurve') {

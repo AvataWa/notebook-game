@@ -13,7 +13,7 @@ eval(src + `
 ;globalThis.G = {
   resetGame, fireSkill, skillCalc, spawnEnemy, hurtEnemy, hurtPlayer, killEnemy, render, applyOption,
   get PASSIVES() { return PASSIVES; }, get player() { return player; }, get enemies() { return enemies; },
-  get ebullets() { return ebullets; }, get state() { return state; }, set state(v) { state = v; },
+  get ebullets() { return ebullets; }, get state() { return state; }, set state(v) { state = v; }, set hitStopT(v) { hitStopT = v; },
   get cards() { return cards; }, set cards(v) { cards = v; }, get W() { return window.__weaponRuntime; },
   get P() { return window.__weaponPassives; }
 };`);
@@ -62,15 +62,17 @@ test('旋枪飞刺周期发射，钉点爆页在返回瞬间结算', () => {
   assert(l.returning && l.expReturnBlast && e.hp < hp && G.W.state.fx.some(f => f.type === 'blast'), '返回钉点没有爆炸');
 });
 
-test('盾印格挡回墨封顶十二，守势蓄击按剩余三层强化结束盾震', () => {
+test('真实敌弹格挡回墨封顶十二，守势蓄击强化剩余两层结束盾震', () => {
   fresh('shieldrush'); take('shield_bash'); take('shield_ink'); take('shield_charge'); const e = target(110, 0);
   const px = G.player.x, py = G.player.y; G.player.ink = 0; cast();
-  for (let i = 0; i < 7; i++) G.ebullets.push({ x: 40, y: 0, life: 2 });
-  G.W.updateShieldRush(0.01); const d = G.W.state.shieldRush;
-  assert(G.player.ink === 12 && d.expBlocks === 7 && d.layers === 3, '格挡回墨、计数或免耗层规则错误');
+  for (let i = 0; i < 7; i++) {
+    G.player.hurtT = 0; G.player.goldT = 0; G.hitStopT = 0; G.hurtPlayer(20, 'bullet', e);
+  }
+  const d = G.W.state.shieldRush;
+  assert(G.player.ink === 12 && d.expBlocks === 7 && d.layers === 2, '真实敌弹回墨、计数或普通耗层间隔错误');
   G.W.updateShieldRush(3.6);
-  // 基础盾震按真实格挡额外 +36%（七发封顶），守势蓄击再 +48%。
-  assert(near(9999 - e.hp, (38 + 42) * 1.36 * 1.48), '三层盾震没有叠加真实格挡与六层守势增伤：' + (9999 - e.hp));
+  // 七次弹幕格挡加一次耗层，基础盾震 +36%；守势蓄击按七次格挡再 +48%。
+  assert(near(9999 - e.hp, (30 + 36) * 1.36 * 1.48), '两层盾震没有叠加真实格挡与守势增伤：' + (9999 - e.hp));
   assert(G.player.x === px && G.player.y === py, '盾震结算移动了角色');
 });
 

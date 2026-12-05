@@ -9,7 +9,7 @@ const files = [
   'combat-feel-runtime.js', 'equipment-rework-runtime.js', 'boss-set-runtime.js',
   'build-optimization-runtime.js', 'affix-dedup-runtime.js', 'meta-runtime.js',
   'character-runtime.js', 'idle-runtime.js', 'ui-copy.js', 'ui-detail-runtime.js', 'desktop-runtime.js',
-  'loadout-runtime.js', 'acquisition-runtime.js', 'option-director-runtime.js',
+  'loadout-runtime.js', 'option-director-runtime.js', 'slot-progression-runtime.js',
   'affix-quality-config.js', 'affix-quality-runtime.js'
 ];
 const src = files.map(f => fs.readFileSync(__dirname + '/' + f, 'utf8').replace("'use strict';", '')).join('\n');
@@ -40,14 +40,15 @@ global.document = { getElementById: () => fakeCanvas, createElement: () => fakeC
 global.requestAnimationFrame = () => {};
 eval(src + `\n;globalThis.G = {
   resetGame, buildOptions, buildOptionPool, applyOption, skipOption, rerollOptions,
-  skillCalc, killEnemy, spawnBoss, render, layoutCards, drawCards,
+  skillCalc, killEnemy, spawnEnemy, spawnBoss, castMeleeInkSurge, castInkSurge, castAbsorb, recomputeEquip, render, layoutCards, drawCards,
   get player() { return player; }, get cards() { return cards; }, set cards(v) { cards = v; },
   get state() { return state; }, set state(v) { state = v; },
+  get curStage() { return curStage; }, set curStage(v) { curStage = v; },
   get levelupPickAfter() { return levelupPickAfter; }, set levelupPickAfter(v) { levelupPickAfter = v; },
   get finalRewardsPending() { return finalRewardsPending; },
   get enemies() { return enemies; }, get PASSIVES() { return PASSIVES; }, get SUPPORTS() { return SUPPORTS; },
   get Q() { return window.AffixQualityRuntime; }, get M() { return window.__metaRuntime; },
-  get C() { return window.CharacterRuntime; }, get A() { return window.AcquisitionRuntime; }
+  get C() { return window.CharacterRuntime; }
 };`);
 
 let passed = 0, failed = 0;
@@ -76,11 +77,11 @@ function takePassive(id, quality) {
 }
 function corePool() { return G.buildOptionPool().filter(c => G.Q.isCore(c) && ['support', 'passive', 'opaffix'].includes(c.kind)); }
 
-test('223 条目录、44 条核心与 20 个 Boss 主池完整', () => {
+test('227 条目录、44 条核心与 20 个 Boss 主池完整', () => {
   const v = G.Q.validation;
   assert(v.ok, JSON.stringify(v));
-  assert(v.total === 223 && v.coreCount === 44, '总数或核心数错误');
-  assert(v.counts.passive === 89, '挂机者角色专属被动未纳入目录');
+  assert(v.total === 227 && v.coreCount === 44, '总数或核心数错误');
+  assert(v.counts.passive === 93, '属性词条或角色专属被动未纳入目录');
   const main = new Set(Object.values(G.Q.data.bosses).flatMap(pool => pool.main));
   const cores = new Set(G.Q.data.entries.filter(e => e.core).map(e => e.name));
   assert(main.size === 44 && [...main].every(name => cores.has(name)), '主池没有完整覆盖核心');
@@ -129,8 +130,12 @@ test('固定品质词条不额外叠品质倍率', () => {
   assert(G.Q.qualityForSupport(p.actives[0].supports[1]) === 'gold', '蓄力重描固定金身份丢失');
 });
 
-test('六条多品质通用被动绿色保持原效果', () => {
-  const expected = { dmg: ['dmgMul', 1.1], haste: ['cdMul', 0.94], spd: ['speed', null], hpup: ['maxhp', 1020], magnet: ['xpMul', 1.15], crit: ['crit', 0.1] };
+test('十条多品质属性被动绿色直接生效', () => {
+  const expected = {
+    dmg: ['dmgMul', 1.1], haste: ['cdMul', 1 / 1.06], spd: ['speed', null], hpup: ['maxhp', 1020],
+    magnet: ['xpMul', 1.15], crit: ['crit', 0.1], absorbdmg: ['absorbDmgMul', 1.2],
+    surgedmg: ['surgeDmgMul', 1.15], inkmax: ['maxInk', 115], range: ['radMul', 1.06]
+  };
   for (const id of Object.keys(expected)) {
     const p = fresh(); const oldSpeed = p.speed;
     takePassive(id, 'green');
@@ -139,13 +144,70 @@ test('六条多品质通用被动绿色保持原效果', () => {
   }
 });
 
-test('六条多品质通用被动金色按 230% 实际生效', () => {
+test('十条属性词条传说品质使用设计整数', () => {
   let p = fresh(); takePassive('dmg', 'gold'); assert(near(p.dmgMul, 1.23), '笔力');
-  p = fresh(); takePassive('haste', 'gold'); assert(near(p.cdMul, 0.862), '速写');
-  p = fresh(); const speed = p.speed; takePassive('spd', 'gold'); assert(near(p.speed, speed * 1.138), '碎步');
+  p = fresh(); takePassive('haste', 'gold'); assert(near(p.cdMul, 1 / 1.14), '速写');
+  p = fresh(); const speed = p.speed; takePassive('spd', 'gold'); assert(near(p.speed, speed * 1.14), '碎步');
   p = fresh(); takePassive('hpup', 'gold'); assert(near(p.maxhp, 1046) && near(p.hp, 1046), '厚纸');
-  p = fresh(); takePassive('magnet', 'gold'); assert(near(p.xpMul, 1.345), '灵感');
+  p = fresh(); takePassive('magnet', 'gold'); assert(near(p.xpMul, 1.35), '灵感');
   p = fresh(); takePassive('crit', 'gold'); assert(near(p.crit, 0.23), '重墨');
+  p = fresh(); takePassive('absorbdmg', 'gold'); assert(near(p.absorbDmgMul, 1.46), '吸墨强化');
+  p = fresh(); takePassive('surgedmg', 'gold'); assert(near(p.surgeDmgMul, 1.35), '墨潮强化');
+  p = fresh(); takePassive('inkmax', 'gold'); assert(near(p.maxInk, 135) && near(p.ink, 135), '大墨囊');
+  p = fresh(); takePassive('range', 'gold'); assert(near(p.radMul, 1.14), '粗笔芯');
+});
+
+test('十类属性四档数值与简洁文案严格按表', () => {
+  const table = {
+    dmg: [10, 14, 18, 23], haste: [6, 8, 11, 14], spd: [6, 8, 11, 14], hpup: [20, 27, 35, 46],
+    magnet: [15, 20, 26, 35], crit: [10, 14, 18, 23], absorbdmg: [20, 27, 35, 46],
+    surgedmg: [15, 20, 26, 35], inkmax: [15, 20, 26, 35], range: [6, 8, 11, 14]
+  };
+  for (const [id, values] of Object.entries(table)) {
+    for (let i = 0; i < 4; i++) {
+      const quality = ['green', 'blue', 'purple', 'gold'][i];
+      assert(G.Q.statValue(id, quality) === values[i], id + ' ' + quality + ' 数值错误');
+      const card = { kind: 'passive', id, name: '', desc: '' };
+      G.Q.decorateCard(card, { quality });
+      assert(card.qualityDesc === G.Q.statDescription(id, values[i]) && !card.qualityDesc.includes('13.5'), id + ' 文案错误');
+    }
+  }
+});
+
+test('同名属性按加法累计，高品质只影响本次', () => {
+  let p = fresh(); takePassive('dmg', 'green'); takePassive('dmg', 'green');
+  assert(near(p.dmgMul, 1.2) && p.statAffixTotals.dmg === 20, '两次笔力发生乘算');
+  p = fresh(); takePassive('dmg', 'green'); takePassive('dmg', 'gold');
+  assert(near(p.dmgMul, 1.33) && p.statAffixTotals.dmg === 33, '混合品质笔力错误');
+  p = fresh(); const baseSpeed = p.speed; takePassive('spd', 'green'); takePassive('spd', 'green');
+  assert(near(p.speed, baseSpeed * 1.12) && !near(p.speed, baseSpeed * 1.06 * 1.06), '碎步没有按同名加法累计');
+  assert(near(p.statAffixTotals.spd, 12), '碎步没有累计 12%');
+  p = fresh(); takePassive('haste', 'green'); takePassive('haste', 'green');
+  assert(near(p.cdMul, 1 / 1.12), '速写没有按频率加法累计');
+});
+
+test('吸墨与墨潮强化进入真实伤害，连携主动不吃吸墨增伤', () => {
+  let p = fresh(); G.spawnEnemy('stick', p.x + 30, p.y); let e = G.enemies[G.enemies.length - 1];
+  e.hp = e.maxhp = 10000; e.stunT = 999; takePassive('absorbdmg', 'green');
+  let hp = e.hp; G.castMeleeInkSurge();
+  assert(near(hp - e.hp, 33), '吸墨实际伤害不是 +20%：' + (hp - e.hp));
+  hp = e.hp; const activeDamage = p.actives[0] && G.skillCalc(p.actives[0]).dmg;
+  assert(near(activeDamage, 1), '吸墨强化错误放大主动技能');
+  p = fresh(); G.spawnEnemy('stick', p.x + 30, p.y); e = G.enemies[G.enemies.length - 1];
+  e.hp = e.maxhp = 10000; e.stunT = 999; takePassive('surgedmg', 'green'); p.special = 100;
+  hp = e.hp; assert(G.castInkSurge(), '墨潮释放失败');
+  assert(near(hp - e.hp, 63.25), '墨潮实际伤害不是 +15%：' + (hp - e.hp));
+});
+
+test('生命、墨水与范围在装备重算和实际操作后仍生效', () => {
+  let p = fresh(); p.hp = p.maxhp = 100; takePassive('hpup', 'green'); G.recomputeEquip();
+  assert(near(p.maxhp, 120) && p.bonusHp === 20, '厚纸被装备重算清除：' + p.maxhp);
+  takePassive('inkmax', 'green'); G.recomputeEquip();
+  assert(near(p.maxInk, 115) && p.bonusInk === 15, '大墨囊被装备重算清除');
+  p = fresh(); const baseRange = G.skillCalc(p.actives[0]).rad; takePassive('range', 'green');
+  assert(near(G.skillCalc(p.actives[0]).rad, baseRange * 1.06), '粗笔芯没有扩大主动');
+  p.ink = 100; assert(G.castAbsorb(), '吸墨释放失败');
+  assert(near(p.absorbRadius, 65 * 1.06), '粗笔芯没有扩大吸墨');
 });
 
 test('普通辅助升级保留品质，Boss 金色升级提升为金', () => {
@@ -164,14 +226,48 @@ test('普通辅助升级保留品质，Boss 金色升级提升为金', () => {
   assert(p.actives[0].supports[0].lvl === 2 && p.actives[0].supports[0].quality === 'gold', 'Boss 升级没有升金');
 });
 
-test('新辅助与备用库条目保留品质', () => {
+test('新辅助直接装备时保留品质', () => {
   const p = fresh();
   const card = { kind: 'support', skill: 'cyclone', sup: 'brutal', name: '用力描粗', desc: '' };
   G.Q.decorateCard(card, { quality: 'gold' });
   G.cards = [card]; G.state = 'levelup'; G.levelupPickAfter = 0; G.applyOption(0);
   assert(p.actives[0].supports[0].quality === 'gold', '直接装备未保存品质');
-  const item = G.A.makeItem(Object.assign({}, card, { acquire: true }));
-  assert(item.value.quality === 'gold', '备用库入库丢失品质');
+  assert(!Array.isArray(p.reserve), '直接装备辅助不应创建备用库');
+});
+
+test('前三页每轮恰好一张属性卡，重复抽取也不会挤满三选一', () => {
+  fresh(); G.curStage = 1; G.state = 'levelup';
+  for (let i = 0; i < 100; i++) {
+    G.buildOptions();
+    const stats = G.cards.filter(G.Q.isStatAffix);
+    assert(stats.length === 1, '第 ' + i + ' 轮属性卡数量=' + stats.length);
+    assert(stats[0].typeLabel === '属性' && stats[0].roleLabel === '通用 · 即时生效', '属性卡分类错误');
+  }
+});
+
+test('辅助全满与连续两轮缺席都会补一张属性卡', () => {
+  let p = fresh(); G.curStage = 4;
+  p.actives = [
+    active('cyclone', [{ id: 'brutal', lvl: 1 }, { id: 'swift', lvl: 1 }, { id: 'wide', lvl: 1 }]),
+    active('ruler', [{ id: 'brutal', lvl: 1 }, { id: 'swift', lvl: 1 }, { id: 'wide', lvl: 1 }]),
+    active('arc', [])
+  ];
+  G.state = 'levelup'; G.buildOptions();
+  assert(G.cards.filter(G.Q.isStatAffix).length === 1, '辅助全满没有属性保底');
+  p = fresh(); G.curStage = 5; G.state = 'levelup'; G.Q.state.statMisses = 2; G.buildOptions();
+  assert(G.cards.filter(G.Q.isStatAffix).length === 1, '连续两轮缺席没有补属性卡');
+});
+
+test('属性保底不覆盖扩容保底，重随仍遵守每轮最多一张', () => {
+  const p = fresh(); G.curStage = 2; SlotProgressionRuntime.onStage(2); G.state = 'levelup'; G.buildOptions();
+  assert(G.cards.some(c => c.slotGuarantee && c.kind === 'support'), '扩容辅助被属性卡顶掉');
+  assert(G.cards.filter(G.Q.isStatAffix).length === 1, '扩容轮没有前期属性卡');
+  p.itemRerolls = 1; G.levelupPickAfter = 0; assert(G.rerollOptions(), '重随失败');
+  assert(G.cards.filter(G.Q.isStatAffix).length === 1, '重随后属性卡数量错误');
+  const onlyStats = ['dmg', 'haste', 'spd', 'hpup', 'magnet', 'crit', 'absorbdmg', 'surgedmg', 'inkmax', 'range']
+    .map(id => ({ kind: 'passive', id, name: id }));
+  const picks = OptionDirectorRuntime.pick(onlyStats, 3);
+  assert(picks.filter(G.Q.isStatAffix).length === 1, '纯属性池生成了多张属性卡');
 });
 
 test('自然核心不做当前主动硬限制', () => {
@@ -268,7 +364,7 @@ test('第 20 关正常接续，第 21 关仍先给金页再保留最终战利品
 test('碎步的额外移速转化按逐次品质计算并兼容旧存档', () => {
   const p = fresh(); takePassive('spd', 'gold');
   let source = BuildOptimizationRuntime.speedSources().find(s => s.id === 'passive:spd');
-  assert(source && near(source.value, 13.8), '金色碎步转化值错误：' + (source && source.value));
+  assert(source && near(source.value, 14), '金色碎步转化值错误：' + (source && source.value));
   delete p.passiveQualities; p.passiveCounts.spd = 2;
   source = BuildOptimizationRuntime.speedSources().find(s => s.id === 'passive:spd');
   assert(source && near(source.value, 12), '旧存档回退错误：' + (source && source.value));

@@ -1,6 +1,6 @@
 // 乱线猎手：Boss 地面奖励、永久材料、制作穿戴、重描与尾刺套装专项回归
 const fs = require('fs');
-const files = ['battle-config.js', 'enemy-config.js', 'content-config.js', 'main.js', 'build-runtime.js', 'build-view.js',
+const files = ['battle-config.js', 'enemy-config.js', 'content-config.js', 'terrain-runtime.js', 'main.js', 'build-runtime.js', 'build-view.js',
   'equipment-rework-runtime.js', 'boss-set-runtime.js', 'meta-config.js', 'meta-runtime.js', 'ui-copy.js', 'ui-detail-runtime.js'];
 const src = files.map(f => fs.readFileSync(__dirname + '/' + f, 'utf8').replace("'use strict';", '')).join('\n');
 const drawTexts = [];
@@ -73,6 +73,27 @@ test('正式主线乱线魔王只掉制作材料，无伤多一墨核', () => {
   const core = G.drops.find(d => d.material === 'cores'), horn = G.drops.find(d => d.material === 'horns');
   assert(core && core.amount === 3 && horn && horn.amount === 1, '无伤材料数量或首次保底错误');
   assert(M.data.bossSets.scribble.kills === 1 && M.data.bossSets.scribble.firstHorn, 'Boss 奖励进度未保存');
+});
+
+test('墨核心落入不可达地形时移到最近的玩家可达位置', () => {
+  const T = window.TerrainRuntime; global.TerrainRuntime = T;
+  try {
+    fresh(); T.configure({ stage: 1, seed: 7 });
+    const map = T.snapshot(), blocked = map.cells.findIndex(v => v !== T.TYPE.NORMAL);
+    const p = T._center(blocked); G.player.x = map.spawn.x; G.player.y = map.spawn.y;
+    assert(!T.canOccupy(p.x, p.y, G.player.r), '测试落点不是不可达地形');
+    const boss = enemy(p.x + 34, p.y - 24, true); G.killEnemy(boss);
+    const core = G.drops.find(d => d.material === 'cores');
+    assert(core && T.canOccupy(core.x, core.y, G.player.r), '墨核心仍在不可达地形');
+    assert(T.findPath(G.player.x, G.player.y, core.x, core.y, G.player.r).length > 0, '墨核心与玩家没有完整通路');
+    let nearest = Infinity;
+    for (let i = 0; i < map.cells.length; i++) {
+      const q = T._center(i); if (!T.canOccupy(q.x, q.y, G.player.r)) continue;
+      if (!T.findPath(G.player.x, G.player.y, q.x, q.y, G.player.r).length) continue;
+      nearest = Math.min(nearest, Math.hypot(q.x - p.x, q.y - p.y));
+    }
+    assert(near(Math.hypot(core.x - p.x, core.y - p.y), nearest), '墨核心没有移到最近可达位置');
+  } finally { delete global.TerrainRuntime; }
 });
 
 test('Boss 练习模式完全没有装备、材料和奖励进度', () => {

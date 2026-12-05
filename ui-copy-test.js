@@ -82,7 +82,7 @@ test('死亡先显示战斗失败，点击屏幕后才进入构筑结算', () =>
 });
 
 test('养成默认同页展示四个主动，详情关闭不会退出养成', () => {
-  G.meta.beginRun(false); G.state = 'play';
+  G.meta.beginRun(false); G.state = 'play'; G.player.level = 141;
   G.player.actives = Object.keys(G.SKILL_DEFS).slice(0, 4).map(id => ({ id, lvl: 1, supports: [], t: 0, uc: 0 }));
   assert(G.build.open() && G.build.pageCount === 1 && G.build.entries().length === 4, '四技能总览或分页错误');
   G.render(); pointer(100, 160);

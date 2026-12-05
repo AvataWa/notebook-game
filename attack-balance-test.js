@@ -36,10 +36,10 @@ function wearSet(rarity, level) {
   G.recomputeEquip();
 }
 
-test('裸装基础伤害倍率为 1.30，生命和装备成长规则不变', () => {
+test('裸装基础伤害提升 25% 至 1.625，生命和装备成长规则不变', () => {
   fresh();
-  near(G.BATTLE.player.baseDamageMul, 1.30, '基础伤害配置错误');
-  near(G.player.dmgMul, 1.30, '基础伤害未在开局生效');
+  near(G.BATTLE.player.baseDamageMul, 1.625, '基础伤害配置错误');
+  near(G.player.dmgMul, 1.625, '基础伤害未在开局生效');
   assert(G.player.maxhp === 100 && G.BATTLE.equipment.levelBaseStep === 0.1, '生命或装备成长被意外修改');
 });
 
@@ -57,10 +57,10 @@ test('普通与 Boss 装备基础攻击全部按新档位配置，生命不变',
 
 test('四档装备攻击与伤害倍率符合平衡方案', () => {
   const tiers = [
-    { rarity: null, level: 0, atk: 0, damage: 1.30 },
-    { rarity: 0, level: 0, atk: 19, damage: 1.547 },
-    { rarity: 2, level: 5, atk: 50, damage: 1.95 },
-    { rarity: 3, level: 10, atk: 88, damage: 2.444 }
+    { rarity: null, level: 0, atk: 0, damage: 1.625 },
+    { rarity: 0, level: 0, atk: 19, damage: 1.93375 },
+    { rarity: 2, level: 5, atk: 50, damage: 2.4375 },
+    { rarity: 3, level: 10, atk: 88, damage: 3.055 }
   ];
   for (const tier of tiers) {
     fresh();

@@ -1,0 +1,814 @@
+{
+  "meta": {
+    "started": "2026-12-04T15:35:26.327Z",
+    "baseSeed": 20261130,
+    "dt": 0.033,
+    "mode": "runs",
+    "assumptions": "角色局外 Lv1；无天赋、无局外装备；正式战斗公式；固定随机种子。机器人数值不代表真人胜率。",
+    "variant": {
+      "playerDamage": 1,
+      "playerHp": 1,
+      "xp": 1,
+      "enemyHp": 1,
+      "enemyDmg": 1,
+      "bossHp": 1,
+      "bossDmg": 1,
+      "earlyHp": 1,
+      "earlyDmg": 1,
+      "earlyBossHp": 1,
+      "earlyBossDmg": 1
+    },
+    "note": "木桩为隔离生存的 45 秒单体测试；完整局不使用锁血或增伤。"
+  },
+  "smoke": [],
+  "dps": [],
+  "buildDps": [],
+  "groupDps": [],
+  "bossCurve": [],
+  "optionSim": [],
+  "runs": [
+    {
+      "character": "draft",
+      "seed": 20261130,
+      "tier": "basic",
+      "outcome": "dead",
+      "time": 34.067,
+      "level": 3,
+      "page": 1,
+      "kills": 52,
+      "hp": 0,
+      "maxhp": 100,
+      "damage": {
+        "cyclone": 1737.292,
+        "ink": 766.891,
+        "surge": 35.233
+      },
+      "bosses": [],
+      "hitsTaken": 9,
+      "hpLost": 100,
+      "damageByKind": {
+        "enemy": 100
+      },
+      "lastHit": {
+        "kind": "enemy",
+        "source": "吸墨软泥",
+        "damage": 16.2,
+        "hpLost": 16,
+        "time": 34.067,
+        "page": 1
+      },
+      "death": {
+        "kind": "enemy",
+        "source": "吸墨软泥",
+        "damage": 16.2,
+        "hpLost": 16,
+        "time": 34.067,
+        "page": 1
+      },
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "offers": {
+        "support": 3,
+        "opaffix": 3
+      },
+      "actives": [
+        {
+          "id": "cyclone",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "physdmg",
+              "lvl": 1
+            },
+            {
+              "id": "wide",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {},
+      "passives": {
+        "dmgMul": 1.15,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 19,
+      "state": "over",
+      "pickSummary": {
+        "count": 2
+      }
+    },
+    {
+      "character": "draft",
+      "seed": 20262127,
+      "tier": "basic",
+      "outcome": "dead",
+      "time": 45.333,
+      "level": 4,
+      "page": 1,
+      "kills": 68,
+      "hp": 0,
+      "maxhp": 100,
+      "damage": {
+        "cyclone": 2667.927,
+        "other": 1941.536,
+        "ink": 1424.503,
+        "surge": 314.59
+      },
+      "bosses": [],
+      "hitsTaken": 10,
+      "hpLost": 111,
+      "damageByKind": {
+        "enemy": 111
+      },
+      "lastHit": {
+        "kind": "enemy",
+        "source": "吸墨软泥",
+        "damage": 17.2,
+        "hpLost": 15,
+        "time": 45.333,
+        "page": 1
+      },
+      "death": {
+        "kind": "enemy",
+        "source": "吸墨软泥",
+        "damage": 17.2,
+        "hpLost": 15,
+        "time": 45.333,
+        "page": 1
+      },
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "offers": {
+        "support": 4,
+        "heal": 1,
+        "active+": 2,
+        "active": 1,
+        "opaffix": 1
+      },
+      "actives": [
+        {
+          "id": "cyclone",
+          "lvl": 3,
+          "supports": []
+        }
+      ],
+      "taken": {},
+      "passives": {
+        "dmgMul": 1.15,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 20,
+      "state": "over",
+      "pickSummary": {
+        "count": 3
+      }
+    },
+    {
+      "character": "draft",
+      "seed": 20263124,
+      "tier": "basic",
+      "outcome": "dead",
+      "time": 35.067,
+      "level": 3,
+      "page": 1,
+      "kills": 56,
+      "hp": 0,
+      "maxhp": 100,
+      "damage": {
+        "cyclone": 1706.337,
+        "ink": 1087.316,
+        "surge": 515.664
+      },
+      "bosses": [],
+      "hitsTaken": 10,
+      "hpLost": 100,
+      "damageByKind": {
+        "enemy": 100
+      },
+      "lastHit": {
+        "kind": "enemy",
+        "source": "吸墨软泥",
+        "damage": 16.2,
+        "hpLost": 6,
+        "time": 35.067,
+        "page": 1
+      },
+      "death": {
+        "kind": "enemy",
+        "source": "吸墨软泥",
+        "damage": 16.2,
+        "hpLost": 6,
+        "time": 35.067,
+        "page": 1
+      },
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "offers": {
+        "support": 3,
+        "opaffix": 3
+      },
+      "actives": [
+        {
+          "id": "cyclone",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "onkill",
+              "lvl": 1
+            },
+            {
+              "id": "sweep",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {},
+      "passives": {
+        "dmgMul": 1.15,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 17,
+      "state": "over",
+      "pickSummary": {
+        "count": 2
+      }
+    },
+    {
+      "character": "draft",
+      "seed": 20264121,
+      "tier": "basic",
+      "outcome": "dead",
+      "time": 43.1,
+      "level": 4,
+      "page": 1,
+      "kills": 72,
+      "hp": 0,
+      "maxhp": 100,
+      "damage": {
+        "cyclone": 2168.436,
+        "ink": 1038.252,
+        "other": 928.602,
+        "chalk": 765.801,
+        "surge": 100.297
+      },
+      "bosses": [],
+      "hitsTaken": 12,
+      "hpLost": 100,
+      "damageByKind": {
+        "enemy": 100
+      },
+      "lastHit": {
+        "kind": "enemy",
+        "source": "吸墨软泥",
+        "damage": 17.2,
+        "hpLost": 7,
+        "time": 43.1,
+        "page": 1
+      },
+      "death": {
+        "kind": "enemy",
+        "source": "吸墨软泥",
+        "damage": 17.2,
+        "hpLost": 7,
+        "time": 43.1,
+        "page": 1
+      },
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "offers": {
+        "support": 4,
+        "passive": 1,
+        "opaffix": 3,
+        "active": 1
+      },
+      "actives": [
+        {
+          "id": "cyclone",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "sheath",
+              "lvl": 1
+            }
+          ]
+        },
+        {
+          "id": "chalk",
+          "lvl": 1,
+          "supports": []
+        }
+      ],
+      "taken": {
+        "inkarmor": true
+      },
+      "passives": {
+        "dmgMul": 1.15,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 20,
+      "state": "over",
+      "pickSummary": {
+        "count": 3
+      }
+    },
+    {
+      "character": "draft",
+      "seed": 20265118,
+      "tier": "basic",
+      "outcome": "dead",
+      "time": 46.833,
+      "level": 4,
+      "page": 1,
+      "kills": 74,
+      "hp": 0,
+      "maxhp": 100,
+      "damage": {
+        "cyclone": 2680.085,
+        "ink": 1430.092,
+        "other": 921.779,
+        "surge": 328.568
+      },
+      "bosses": [],
+      "hitsTaken": 13,
+      "hpLost": 130,
+      "damageByKind": {
+        "enemy": 130
+      },
+      "lastHit": {
+        "kind": "enemy",
+        "source": "火柴人",
+        "damage": 12,
+        "hpLost": 1,
+        "time": 46.833,
+        "page": 1
+      },
+      "death": {
+        "kind": "enemy",
+        "source": "火柴人",
+        "damage": 12,
+        "hpLost": 1,
+        "time": 46.833,
+        "page": 1
+      },
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "offers": {
+        "support": 6,
+        "opaffix": 2,
+        "heal": 1
+      },
+      "actives": [
+        {
+          "id": "cyclone",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "cyclonedetonate",
+              "lvl": 1
+            },
+            {
+              "id": "areaspikes",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {},
+      "passives": {
+        "dmgMul": 1.15,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 20,
+      "state": "over",
+      "pickSummary": {
+        "count": 3
+      }
+    },
+    {
+      "character": "draft",
+      "seed": 20266115,
+      "tier": "basic",
+      "outcome": "dead",
+      "time": 35.333,
+      "level": 3,
+      "page": 1,
+      "kills": 64,
+      "hp": 0,
+      "maxhp": 100,
+      "damage": {
+        "cyclone": 1683.521,
+        "ink": 769.084,
+        "surge": 69.818
+      },
+      "bosses": [],
+      "hitsTaken": 14,
+      "hpLost": 130,
+      "damageByKind": {
+        "enemy": 130
+      },
+      "lastHit": {
+        "kind": "enemy",
+        "source": "火柴人",
+        "damage": 11,
+        "hpLost": 2,
+        "time": 35.333,
+        "page": 1
+      },
+      "death": {
+        "kind": "enemy",
+        "source": "火柴人",
+        "damage": 11,
+        "hpLost": 2,
+        "time": 35.333,
+        "page": 1
+      },
+      "noInkTime": 0,
+      "maxEnemies": 20,
+      "stalled": false,
+      "offers": {
+        "support": 2,
+        "passive": 3,
+        "heal": 1
+      },
+      "actives": [
+        {
+          "id": "cyclone",
+          "lvl": 1,
+          "supports": [
+            {
+              "id": "unleash",
+              "lvl": 1
+            }
+          ]
+        }
+      ],
+      "taken": {},
+      "passives": {
+        "dmgMul": 1.15,
+        "cdMul": 1,
+        "crit": 0,
+        "speed": 168,
+        "xpMul": 1
+      },
+      "noInkRatio": 0,
+      "finalRewardsPending": false,
+      "remainingEnemies": 18,
+      "state": "over",
+      "pickSummary": {
+        "count": 2
+      }
+    }
+  ],
+  "summary": {
+    "runs": [
+      {
+        "character": "draft",
+        "seed": 20261130,
+        "tier": "basic",
+        "outcome": "dead",
+        "page": 1,
+        "level": 3,
+        "minutes": 0.568,
+        "kills": 52,
+        "hp": 0,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": {
+          "kind": "enemy",
+          "source": "吸墨软泥",
+          "damage": 16.2,
+          "hpLost": 16,
+          "time": 34.067,
+          "page": 1
+        },
+        "topDamage": [
+          [
+            "cyclone",
+            1737.292
+          ],
+          [
+            "ink",
+            766.891
+          ],
+          [
+            "surge",
+            35.233
+          ]
+        ],
+        "actives": [
+          {
+            "id": "cyclone",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "physdmg",
+                "lvl": 1
+              },
+              {
+                "id": "wide",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "character": "draft",
+        "seed": 20262127,
+        "tier": "basic",
+        "outcome": "dead",
+        "page": 1,
+        "level": 4,
+        "minutes": 0.756,
+        "kills": 68,
+        "hp": 0,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": {
+          "kind": "enemy",
+          "source": "吸墨软泥",
+          "damage": 17.2,
+          "hpLost": 15,
+          "time": 45.333,
+          "page": 1
+        },
+        "topDamage": [
+          [
+            "cyclone",
+            2667.927
+          ],
+          [
+            "other",
+            1941.536
+          ],
+          [
+            "ink",
+            1424.503
+          ],
+          [
+            "surge",
+            314.59
+          ]
+        ],
+        "actives": [
+          {
+            "id": "cyclone",
+            "lvl": 3,
+            "supports": []
+          }
+        ]
+      },
+      {
+        "character": "draft",
+        "seed": 20263124,
+        "tier": "basic",
+        "outcome": "dead",
+        "page": 1,
+        "level": 3,
+        "minutes": 0.584,
+        "kills": 56,
+        "hp": 0,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": {
+          "kind": "enemy",
+          "source": "吸墨软泥",
+          "damage": 16.2,
+          "hpLost": 6,
+          "time": 35.067,
+          "page": 1
+        },
+        "topDamage": [
+          [
+            "cyclone",
+            1706.337
+          ],
+          [
+            "ink",
+            1087.316
+          ],
+          [
+            "surge",
+            515.664
+          ]
+        ],
+        "actives": [
+          {
+            "id": "cyclone",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "onkill",
+                "lvl": 1
+              },
+              {
+                "id": "sweep",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "character": "draft",
+        "seed": 20264121,
+        "tier": "basic",
+        "outcome": "dead",
+        "page": 1,
+        "level": 4,
+        "minutes": 0.718,
+        "kills": 72,
+        "hp": 0,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": {
+          "kind": "enemy",
+          "source": "吸墨软泥",
+          "damage": 17.2,
+          "hpLost": 7,
+          "time": 43.1,
+          "page": 1
+        },
+        "topDamage": [
+          [
+            "cyclone",
+            2168.436
+          ],
+          [
+            "ink",
+            1038.252
+          ],
+          [
+            "other",
+            928.602
+          ],
+          [
+            "chalk",
+            765.801
+          ]
+        ],
+        "actives": [
+          {
+            "id": "cyclone",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "sheath",
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "id": "chalk",
+            "lvl": 1,
+            "supports": []
+          }
+        ]
+      },
+      {
+        "character": "draft",
+        "seed": 20265118,
+        "tier": "basic",
+        "outcome": "dead",
+        "page": 1,
+        "level": 4,
+        "minutes": 0.781,
+        "kills": 74,
+        "hp": 0,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": {
+          "kind": "enemy",
+          "source": "火柴人",
+          "damage": 12,
+          "hpLost": 1,
+          "time": 46.833,
+          "page": 1
+        },
+        "topDamage": [
+          [
+            "cyclone",
+            2680.085
+          ],
+          [
+            "ink",
+            1430.092
+          ],
+          [
+            "other",
+            921.779
+          ],
+          [
+            "surge",
+            328.568
+          ]
+        ],
+        "actives": [
+          {
+            "id": "cyclone",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "cyclonedetonate",
+                "lvl": 1
+              },
+              {
+                "id": "areaspikes",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "character": "draft",
+        "seed": 20266115,
+        "tier": "basic",
+        "outcome": "dead",
+        "page": 1,
+        "level": 3,
+        "minutes": 0.589,
+        "kills": 64,
+        "hp": 0,
+        "bosses": 0,
+        "finalBossTtk": null,
+        "noInkRatio": 0,
+        "death": {
+          "kind": "enemy",
+          "source": "火柴人",
+          "damage": 11,
+          "hpLost": 2,
+          "time": 35.333,
+          "page": 1
+        },
+        "topDamage": [
+          [
+            "cyclone",
+            1683.521
+          ],
+          [
+            "ink",
+            769.084
+          ],
+          [
+            "surge",
+            69.818
+          ]
+        ],
+        "actives": [
+          {
+            "id": "cyclone",
+            "lvl": 1,
+            "supports": [
+              {
+                "id": "unleash",
+                "lvl": 1
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "medianDps": {
+      "1": null,
+      "5": null
+    }
+  }
+}

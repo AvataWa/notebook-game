@@ -116,5 +116,23 @@ test('连段计数后进入疲惫输出窗口', () => {
   const hp = e.hp; G.hurtEnemy(e, 100, 0, -500, -500);
   assert(Math.round(hp - e.hp) === 120, '疲惫受伤加深未生效');
 });
+test('不可弹反冲撞只按身体扫掠命中，不再附加预警宽度', () => {
+  const e = freshBoss(5), m = S.PROFILES[5].moves.knightShield;
+  S.startAttack(e, 'knightShield'); beginActive(e);
+  G.player.x = e.x; G.player.y = e.r + G.player.r + 10; G.player.hurtT = 0;
+  const hp = G.player.hp; S.update(e, 0.001);
+  assert(G.player.hp === hp && !e.actionHit, '预警宽度仍扩大了侧面命中');
+  G.player.x = e.x; G.player.y = e.r + G.player.r - 2; G.player.hurtT = 0;
+  S.update(e, 0.001);
+  assert(G.player.hp < hp && e.actionHit, '身体真实接触反而没有命中');
+  assert(S.isCharge(e, true) && m.unparryable, '冲撞状态识别错误');
+});
+test('不可弹反冲撞保留伤害和受击闪光，但不会被击退或压扁', () => {
+  const e = freshBoss(5); S.startAttack(e, 'knightShield'); beginActive(e);
+  e.kbx = e.kby = 0; const hp = e.hp;
+  G.hurtEnemy(e, 100, 0, e.x - 100, e.y);
+  assert(e.hp < hp && e.flash > 0, '冲撞霸体错误屏蔽了伤害或受击闪光');
+  assert(e.squash === 0 && e.kbx === 0 && e.kby === 0, '冲撞中仍发生压扁或击退抖动');
+});
 if (failed) { console.error('BOSS_STANDARD_TEST_FAILED (' + failed + ')'); process.exit(1); }
 console.log('BOSS_STANDARD_TEST_OK (' + passed + '/' + passed + ')');

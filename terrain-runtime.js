@@ -34,8 +34,11 @@
     return (a + (b - a) * tx) + ((c + (d - c) * tx) - (a + (b - a) * tx)) * ty;
   }
   function field(x, y, seed) {
-    // 高频成分打散大块团集，保留低频连续感，避免整片纸面被同一种障碍铺满。
+    // 墙体保留适中的轮廓变化；抠洞使用更完整的独立大区域。
     return noise(x / 3.5, y / 3.5, seed) * 0.55 + noise(x / 1.55, y / 1.55, seed + 977) * 0.45;
+  }
+  function broadField(x, y, seed) {
+    return noise(x / 5.8, y / 5.8, seed) * 0.82 + noise(x / 2.4, y / 2.4, seed + 977) * 0.18;
   }
   function idx(c, r) { return r * COLS + c; }
   function valid(c, r) { return c >= 0 && c < COLS && r >= 0 && r < ROWS; }
@@ -222,7 +225,7 @@
       for (const type of [TYPE.HOLE, TYPE.CURL]) {
         const groups = components(i => cells[i] === type).groups;
         for (const group of groups) {
-          if (group.length >= 3) continue;
+          if (group.length >= (type === TYPE.HOLE ? 6 : 3)) continue;
           let normalEdges = 0, otherEdges = 0;
           const other = type === TYPE.HOLE ? TYPE.CURL : TYPE.HOLE;
           for (const i of group) {
@@ -285,10 +288,16 @@
     for (const spec of [{ type: TYPE.HOLE, salt: 101 }, { type: TYPE.CURL, salt: 2003 }]) {
       if (cells.includes(spec.type)) continue;
       let best = null, bestScore = -Infinity;
-      // 补一个三格连续区域，并优先选择不会制造单格死路或一格宽 C/U 凹槽的位置。
+      // 缺口至少保留六格，避免随后的清理把补出的整片区域再次删掉。
       for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) for (const vertical of [false, true]) {
-        if ((!vertical && c + 2 >= COLS) || (vertical && r + 2 >= ROWS)) continue;
-        const group = [0, 1, 2].map(n => idx(c + (vertical ? 0 : n), r + (vertical ? n : 0)));
+        let group;
+        if (spec.type === TYPE.HOLE) {
+          if (c + 1 >= COLS || r + 2 >= ROWS) continue;
+          group = [0, 1, 2].flatMap(n => [idx(c, r + n), idx(c + 1, r + n)]);
+        } else {
+          if ((!vertical && c + 2 >= COLS) || (vertical && r + 2 >= ROWS)) continue;
+          group = [0, 1, 2].map(n => idx(c + (vertical ? 0 : n), r + (vertical ? n : 0)));
+        }
         if (group.some(i => cells[i] !== TYPE.NORMAL)) continue;
         for (const i of group) cells[i] = spec.type;
         const blocked = isBlocked(); let deadEnds = 0, value = 0;
@@ -318,10 +327,10 @@
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const i = idx(c, r);
       // 首版只保留正常、抠洞、翘起；涂蜡与脆弱不进入随机地图。
-      const hn = field(c + 0.37, r + 0.61, currentSeed + 101);
+      const hn = broadField(c + 0.37, r + 0.61, currentSeed + 101);
       const cn = field(c + 0.23, r + 0.41, currentSeed + 2003);
       let type = TYPE.NORMAL;
-      if (hn > 0.735) type = TYPE.HOLE;
+      if (hn > 0.675) type = TYPE.HOLE;
       else if (cn > 0.725) type = TYPE.CURL;
       cells[i] = type;
     }
@@ -350,6 +359,8 @@
     simplifyTerrain();
     ensureTerrainVariety();
     simplifyTerrain();
+    // 若清理恰好吞掉整类地形，只在已验证无死路的位置补回一块。
+    ensureTerrainVariety();
     comp = components(normal);
     comp.groups.sort((a, b) => b.length - a.length);
     root = comp.groups[0].reduce((best, i) => {
@@ -580,7 +591,7 @@
     result.path = usePath; result.direct = direct; result.stuck = nav.stuck; return result;
   }
 
-  function recover(entity, oldX, oldY, target, dt) {
+  function recover(entity, oldX, oldY, target, dt, allowSteer = true) {
     if (!enabled) return { moved: 0, blocked: false };
     const wantedX = entity.x - oldX, wantedY = entity.y - oldY;
     entity.x = oldX; entity.y = oldY;
@@ -591,7 +602,7 @@
     }
     const baseX = entity.x, baseY = entity.y;
     let result = move(entity, wantedX, wantedY);
-    if ((result.blocked || result.moved < Math.hypot(wantedX, wantedY) * 0.25) && target && dt > 0) {
+    if (allowSteer && (result.blocked || result.moved < Math.hypot(wantedX, wantedY) * 0.25) && target && dt > 0) {
       const extra = navigate(entity, target.x, target.y, (entity.sp || 50) * 0.72, dt);
       result.blocked = result.blocked || extra.blocked; result.path = extra.path;
       result.moved = Math.hypot(entity.x - baseX, entity.y - baseY);
@@ -609,8 +620,6 @@
     if (imagesRequested || typeof Image === 'undefined') return; imagesRequested = true;
     const desk = new Image(); desk.src = 'assets/desk.jpg'; images.desk = desk;
     desk.onload = () => { cacheDirty = true; };
-    const curl = new Image(); curl.src = 'assets/curl-paper.png'; images.curl = curl;
-    curl.onload = () => { cacheDirty = true; };
   }
   function ready(im) { return im && im.complete && im.naturalWidth > 0; }
   function regionPath(ctx, region) {
@@ -631,71 +640,44 @@
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     return { canvas, ctx };
   }
-  function drawCurlTexture(ctx, region, bounds) {
-    if (!ready(images.curl)) return;
-    const im = images.curl, width = bounds.maxX - bounds.minX, height = bounds.maxY - bounds.minY;
-    // 每个连通区域只取一张真实纸纹的局部，避免平铺接缝和密集重复。
-    const scale = Math.max(width / im.naturalWidth, height / im.naturalHeight);
-    const dw = im.naturalWidth * scale, dh = im.naturalHeight * scale;
-    const dx = bounds.minX - (dw - width) * hash(region.id, 17, currentSeed + 9203);
-    const dy = bounds.minY - (dh - height) * hash(region.id, 29, currentSeed + 9211);
-    ctx.save(); regionPath(ctx, region); ctx.clip('evenodd');
-    // multiply 保留作业本横线；预处理后的低对比纸纹不会把画面压灰。
-    ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.72;
-    ctx.drawImage(im, dx, dy, dw, dh); ctx.restore();
+  function strokeWallLine(ctx, x1, y1, x2, y2, seed, width, alpha) {
+    const segments = 6, dx = x2 - x1, dy = y2 - y1;
+    const length = Math.hypot(dx, dy) || 1, nx = -dy / length, ny = dx / length;
+    ctx.strokeStyle = `rgba(35,39,48,${alpha.toFixed(3)})`;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments;
+      const drift = i > 0 && i < segments ? (hash(i, seed, currentSeed + 17471) - 0.5) * 3.4 : 0;
+      const x = x1 + dx * t + nx * drift, y = y1 + dy * t + ny * drift;
+      if (!i) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    // 少量干笔飞白保留手绘感，不形成均匀机械网格。
+    if (hash(seed, 0, currentSeed + 17479) > 0.46) {
+      ctx.strokeStyle = 'rgba(35,39,48,0.16)'; ctx.lineWidth = 0.65;
+      ctx.beginPath(); ctx.moveTo(x1 + 1.1, y1 + 0.7); ctx.lineTo(x2 + 1.1, y2 + 0.7); ctx.stroke();
+    }
   }
   function drawCurlHatching(ctx, region, bounds) {
     const width = bounds.maxX - bounds.minX, height = bounds.maxY - bounds.minY;
     if (width < 12 || height < 12) return;
     ctx.save(); regionPath(ctx, region); ctx.clip('evenodd');
-    // 每根线分多次落笔：角度、间距、笔尖抖动和断口均由地图种子决定。
-    const pad = 20;
-    let rowIndex = 0;
-    for (let y = bounds.minY - pad; y < bounds.maxY + pad + 62;
-      y += 46 + hash(0, rowIndex, currentSeed + 17293) * 16, rowIndex++) {
-      let lineIndex = 0;
-      for (let x = bounds.minX - height - pad; x < bounds.maxX + height + pad;
-        x += 19 + hash(lineIndex, rowIndex, currentSeed + 17303) * 11, lineIndex++) {
-        const seed = currentSeed + lineIndex * 131 + rowIndex * 7919;
-        if (hash(lineIndex, rowIndex, currentSeed + 17311) < 0.13) continue;
-        const len = 34 + hash(lineIndex, rowIndex, currentSeed + 17329) * 28;
-        const angle = 0.92 + hash(lineIndex, rowIndex, currentSeed + 17341) * 0.28;
-        const x1 = x + (y - bounds.minY) * 0.74 + (hash(lineIndex, rowIndex, currentSeed + 17347) - 0.5) * 13;
-        const y1 = y + (hash(lineIndex, rowIndex, currentSeed + 17359) - 0.5) * 13;
-        const dx = Math.cos(angle) * len, dy = -Math.sin(angle) * len;
-        const nx = -Math.sin(angle), ny = -Math.cos(angle);
-        const segments = 4 + Math.floor(hash(lineIndex, rowIndex, currentSeed + 17363) * 3);
-        const points = [];
-        let drift = 0;
-        for (let i = 0; i <= segments; i++) {
-          const t = i / segments;
-          if (i > 0 && i < segments) drift = drift * 0.35 + (hash(i, seed, currentSeed + 17371) - 0.5) * 5.2;
-          const along = i > 0 && i < segments ? (hash(i, seed, currentSeed + 17377) - 0.5) * 2.4 : 0;
-          points.push({ x: x1 + dx * t + nx * drift + Math.cos(angle) * along,
-            y: y1 + dy * t + ny * drift + Math.sin(angle) * along });
-        }
-        const pressure = 2.2 + hash(lineIndex, rowIndex, currentSeed + 17389) * 1.6;
-        const alpha = 0.56 + hash(lineIndex, rowIndex, currentSeed + 17393) * 0.14;
-        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        for (let i = 0; i < segments; i++) {
-          const a = points[i], b = points[i + 1];
-          let ax = a.x, ay = a.y, bx = b.x, by = b.y;
-          // 偶尔提笔留下小断口，不把整条斜线变成均匀虚线。
-          if (i > 0 && i < segments - 1 && hash(i, seed, currentSeed + 17407) < 0.17) {
-            ax += (bx - ax) * 0.27; ay += (by - ay) * 0.27;
-            bx -= (bx - a.x) * 0.27; by -= (by - a.y) * 0.27;
-          }
-          ctx.strokeStyle = `rgba(37,43,55,${alpha.toFixed(3)})`;
-          ctx.lineWidth = pressure * (0.72 + Math.sin(Math.PI * (i + 0.5) / segments) * 0.28)
-            * (0.86 + hash(i, seed, currentSeed + 17411) * 0.28);
-          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-          if (hash(i, seed, currentSeed + 17401) > 0.48) {
-            ctx.strokeStyle = 'rgba(37,43,55,0.18)';
-            ctx.lineWidth = 0.55 + hash(i, seed, currentSeed + 17419) * 0.35;
-            ctx.beginPath(); ctx.moveTo(ax + 1.1, ay + 0.7); ctx.lineTo(bx + 1.1, by + 0.7); ctx.stroke();
-          }
-        }
-      }
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // 墙体不使用独立底色：矩形内外保留同一纸面，仅以交叉排线表示阻挡。
+    const pad = 28;
+    let lineIndex = 0;
+    for (let x = bounds.minX - height - pad; x < bounds.maxX + pad;
+      x += 17 + hash(lineIndex, region.id, currentSeed + 17501) * 3, lineIndex++) {
+      strokeWallLine(ctx, x, bounds.maxY + pad, x + height + pad * 2, bounds.minY - pad,
+        region.id * 997 + lineIndex * 37, 2.15 + hash(lineIndex, region.id, currentSeed + 17509) * 0.75,
+        0.67 + hash(lineIndex, region.id, currentSeed + 17513) * 0.16);
+    }
+    lineIndex = 0;
+    for (let x = bounds.minX - height - pad; x < bounds.maxX + pad;
+      x += 32 + hash(lineIndex, region.id, currentSeed + 17521) * 5, lineIndex++) {
+      strokeWallLine(ctx, x, bounds.minY - pad, x + height + pad * 2, bounds.maxY + pad,
+        region.id * 1301 + lineIndex * 53, 1.05, 0.25);
     }
     ctx.restore();
   }
@@ -728,8 +710,7 @@
         bounds.minX = Math.min(bounds.minX, world.left + c * cw); bounds.maxX = Math.max(bounds.maxX, world.left + (c + 1) * cw);
         bounds.minY = Math.min(bounds.minY, world.top + r * ch); bounds.maxY = Math.max(bounds.maxY, world.top + (r + 1) * ch);
       }
-      // 褶皱保留真实纸纹，以手绘斜线补充形状识别，不添加区域阴影。
-      drawCurlTexture(u, region, bounds);
+      // 手绘墙体直接落在原纸面上，不添加纸纹、灰底或区域阴影。
       drawCurlHatching(u, region, bounds);
     }
     for (const region of regions) {
@@ -747,9 +728,11 @@
     }
     for (const region of regions) {
       if (region.type !== TYPE.CURL) continue;
-      // 只补一条轻细内边线来读出范围，不绘制阴影。
+      // 深墨矩形外框明确墙体边界；错位的淡干笔保留手绘线条质感。
       o.save(); regionPath(o, region); o.clip('evenodd');
-      regionPath(o, region); o.strokeStyle = 'rgba(58,65,105,0.42)'; o.lineWidth = 1.6; o.stroke();
+      o.lineJoin = 'round'; o.lineCap = 'round';
+      regionPath(o, region); o.strokeStyle = 'rgba(35,39,48,0.88)'; o.lineWidth = 3.4; o.stroke();
+      o.translate(0.8, 0.6); regionPath(o, region); o.strokeStyle = 'rgba(35,39,48,0.22)'; o.lineWidth = 0.8; o.stroke();
       o.restore();
     }
     underCache = under.canvas; overCache = over.canvas; cacheDirty = false;

@@ -1,11 +1,11 @@
-/* 三选一导演：相关卡、机制卡、自由卡；同模板互斥、近期降权与满栏入库规则。 */
+/* 三选一导演：相关卡、机制卡、自由卡；同模板互斥与近期降权。 */
 (() => {
   'use strict';
 
   const NUMERIC_SUPPORTS = new Set([
     'brutal', 'projspd', 'wide', 'firstblood', 'rapid'
   ]);
-  const NUMERIC_PASSIVES = new Set(['dmg', 'haste', 'spd', 'hpup', 'magnet', 'crit']);
+  const NUMERIC_PASSIVES = new Set(['dmg', 'haste', 'spd', 'hpup', 'magnet', 'crit', 'absorbdmg', 'surgedmg', 'inkmax', 'range']);
   const SUPPORT_GROUPS = {
     brutal: 'directDamage',
     focus: 'vulnerability', areastack: 'vulnerability', physvuln: 'vulnerability',
@@ -59,6 +59,9 @@
     if (c.kind === 'passive') return NUMERIC_PASSIVES.has(c.id) && !c.skill && !c.form && !c.shield;
     return false;
   }
+  function isStatAffix(c) {
+    return !!(c && c.kind === 'passive' && NUMERIC_PASSIVES.has(c.id) && !c.skill && !c.form && !c.shield);
+  }
   function isMechanism(c) {
     if (c.kind === 'active' || c.kind === 'opaffix') return true;
     if (c.kind === 'active+') return isEvolution(c);
@@ -109,6 +112,8 @@
         const filtered = candidates.filter(c => !category(c) || !usedGroups.has(category(c)));
         if (filtered.length) candidates = filtered;
       }
+      // 属性词条只作为稳定备选，每轮最多自然出现一张。
+      if (picks.some(isStatAffix)) candidates = candidates.filter(c => !isStatAffix(c));
       if (!candidates.length) return false;
       const wrapped = candidates.map(card => ({ card, weight: score(card) }));
       const chosen = weightedOptionPicks(wrapped, 1)[0].card;
@@ -168,6 +173,6 @@
   };
 
   window.OptionDirectorRuntime = {
-    state: S, pick, score, category, isRelated, isMechanism, isPureNumeric, isEvolution
+    state: S, pick, score, category, isRelated, isMechanism, isPureNumeric, isStatAffix, isEvolution
   };
 })();

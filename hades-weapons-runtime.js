@@ -14,7 +14,7 @@
     pageslash: { name: '断页斩', desc: '短暂蓄力后斩出 240° 大刀光，高伤并斩断敌弹，纸面留下裂痕' },
     piercerush: { name: '交叉贯枪', desc: '双枪影交叉贯穿，交叉点产生剪切爆发，角色原地施放' },
     spinlance: { name: '钉页旋枪', desc: '投出长枪钉在远处持续旋转，到期后飞回并切割沿途敌人' },
-    shieldrush: { name: '三层盾印', desc: '获得三层盾印，受击消耗一层并减伤反击，结束时按剩余层数盾震' },
+    shieldrush: { name: '三层盾印', desc: '3.6 秒内受击减伤 40% 并反击；普通攻击耗一层，Boss 一击破三层，结束按剩余层数盾震' },
     ricoshield: { name: '折跃飞盾', desc: '大盾在敌人之间弹射，最后返回；接住盾牌可刷新本技能当前冷却' },
     perfectarrow: { name: '完美一箭', desc: '自动完成蓄力，在完美区间释放高伤贯穿箭' },
     arrowfocus: { name: '群箭批注', desc: '标记目标并悬停箭阵，随后依次转向集火同一目标' },
@@ -261,7 +261,7 @@
     if (S.shieldRush) return false;
     const target = nearest(player.x, player.y, 380);
     const angle = target ? Math.atan2(target.y - player.y, target.x - player.x) : player.faceA;
-    S.shieldRush = { angle, t: 0, duration: 3.6, layers: 3, c, counters: 0, done: false };
+    S.shieldRush = { angle, t: 0, duration: 3.6, layers: 3, consumeT: 0, c, counters: 0, done: false };
     fx('ring', player.x, player.y, 58, c.col, 0.35);
     return true;
   }
@@ -276,27 +276,37 @@
     blast(player.x, player.y, (82 + d.layers * 18) * d.c.rad, damage, d.c, 'shieldrush', d.c.col);
     S.shieldRush = null;
   }
-  function consumeShieldRush(d) {
+  function consumeShieldRush(d, amount = 1) {
     if (!d || d.done || d.layers <= 0) return;
-    d.layers--; d.counters++;
+    const consumed = Math.min(d.layers, Math.max(0, amount));
+    if (!consumed) return;
+    d.layers -= consumed;
+    d.counters++;   // 一次有效攻击只反击一次，Boss 破三层也不会连续反击三次
     blast(player.x, player.y, 76 * d.c.rad, 18 * d.c.dmg, d.c, 'shieldrush', d.c.col);
-    fx('shieldbreak', player.x, player.y, 54, d.c.col, 0.32, { layer: d.layers });
+    if (d.formCounter) {
+      const target = nearest(player.x, player.y, 420);
+      if (target) spawnBolt({ kind: 'shieldpiece', skill: 'shieldrush', x: player.x, y: player.y,
+        angle: Math.atan2(target.y - player.y, target.x - player.x), speed: 720,
+        damage: 18 * d.c.dmg, c: d.c, radius: 8, life: 0.7, _noExpand: true });
+    }
+    fx('shieldbreak', player.x, player.y, 54, d.c.col, 0.32, { layer: d.layers, broken: consumed });
     if (d.layers <= 0) finishShieldRush(d);
+  }
+  function onShieldBulletHit(d, source) {
+    const hooks = window.__weaponPassives;
+    fx('ring', player.x, player.y, 28, d.c.col, 0.2);
+    if (hooks) hooks.onShieldBlock(d, source);
+    if (!has('shield_reflect')) return;
+    const target = source && !source.dead ? source : nearest(player.x, player.y, 520);
+    const angle = target ? Math.atan2(target.y - player.y, target.x - player.x) : d.angle + Math.PI;
+    spawnBolt({ kind: 'rail', skill: 'shieldrush', x: player.x, y: player.y,
+      angle, speed: 640, damage: 34 * d.c.dmg, c: d.c, radius: 5, life: 0.8 });
   }
   function updateShieldRush(dt) {
     const d = S.shieldRush; if (!d) return;
-    const hooks = window.__weaponPassives;
     d.t += dt;
-    for (const eb of ebullets) {
-      if (eb.life <= 0 || Math.hypot(eb.x - player.x, eb.y - player.y) > 76 + (eb.r || 0)) continue;
-      eb.life = 0; fx('ring', eb.x, eb.y, 28, d.c.col, 0.2);
-      if (hooks) hooks.onShieldBlock(d, eb);
-      if (has('shield_reflect')) {
-        const dx = eb.x - player.x, dy = eb.y - player.y;
-        spawnBolt({ kind: 'rail', skill: 'shieldrush', x: eb.x, y: eb.y,
-          angle: Math.atan2(-dy, -dx), speed: 640, damage: 34 * d.c.dmg, c: d.c, radius: 5, life: 0.8 });
-      }
-    }
+    d.consumeT = Math.max(0, (d.consumeT || 0) - dt);
+    // 敌弹必须由真实碰撞结算；盾印不再提前零伤消弹。
     if (d.t >= d.duration) finishShieldRush(d);
   }
 
@@ -590,8 +600,15 @@
     if (player.diving || hitStopT > 0 || player.goldT > 0 || player.hurtT > 0) return baseHurtPlayer(dmg, kind, source);
     const shield = S.shieldRush;
     if (shield && shield.layers > 0) {
-      const result = baseHurtPlayer(dmg * 0.25, kind, source);
-      consumeShieldRush(shield);
+      const result = baseHurtPlayer(dmg * 0.6, kind, source);
+      if (kind === 'bullet') onShieldBulletHit(shield, source);
+      if (source && source.boss) {
+        // Boss 破盾优先于普通耗层间隔，一次攻击直接清除剩余层数。
+        consumeShieldRush(shield, shield.layers);
+      } else if ((shield.consumeT || 0) <= 0) {
+        consumeShieldRush(shield);
+        shield.consumeT = 0.25;
+      }
       return result;
     }
     return baseHurtPlayer(dmg, kind, source);

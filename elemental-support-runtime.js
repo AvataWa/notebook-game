@@ -12,7 +12,7 @@
     firespark: ['火星四溅', 'fire', '燃烧敌人每 0.6 秒迸出 2 颗 25% 火星，每级 +10%'],
     fireblast: ['爆燃', 'fire', '燃烧目标死亡时爆出 60% 范围伤害，每级 +20%；不能连锁爆燃'],
     icedmg: ['低温凝墨', 'ice', '冰霜伤害 +20%/级'], icecrit: ['冰晶锋刃', 'ice', '冰霜暴击率 +8%/级'],
-    icefrost: ['寒霜', 'ice', '冰伤叠加减速，满 3 层冻结普通怪 0.5 秒；Boss 只减速'],
+    icefrost: ['寒霜', 'ice', '冰伤叠加减速，满 3 层冻结普通怪 0.5 秒；Boss 仅走位减速，攻击不受影响'],
     iceshard: ['碎冰', 'ice', '命中减速目标发射 3 枚 30% 碎冰，每级 +10%，每个技能独立计算 0.3 秒触发间隔'],
     icefield: ['冰面留痕', 'ice', '冰技能留下 2 秒减速冰面，每级持续 +0.4 秒'],
     thunderdmg: ['过压墨迹', 'thunder', '雷电伤害 +20%/级'], thundercrit: ['雷击校准', 'thunder', '雷电暴击率 +8%/级'],
@@ -41,7 +41,7 @@
       case 'fireburn': return '燃烧每层每秒 ' + (8 + 4 * (l - 1)) + '% 伤害，持续 3 秒，最多 3 层';
       case 'firespark': return '燃烧敌人每 0.6 秒迸出 2 颗 ' + (25 + 10 * (l - 1)) + '% 火星';
       case 'fireblast': return '燃烧目标死亡爆出 ' + (60 + 20 * (l - 1)) + '% 范围伤害，不连锁';
-      case 'icefrost': return '冰伤叠加 ' + (6 + 2 * (l - 1)) + '% 减速，最多 3 层；满层冻结普通怪 0.5 秒';
+      case 'icefrost': return '冰伤叠加 ' + (6 + 2 * (l - 1)) + '% 减速，最多 3 层；满层冻结普通怪 0.5 秒；Boss 仅走位减速，攻击不受影响';
       case 'iceshard': return '命中减速目标发射 3 枚 ' + (30 + 10 * (l - 1)) + '% 碎冰，每个技能独立计算 0.3 秒触发间隔';
       case 'icefield': return '冰技能留下 ' + (2 + 0.4 * (l - 1)).toFixed(1) + ' 秒减速冰面';
       case 'thunderstatic': return '同目标每第 4 次雷伤落下 ' + (60 + 20 * (l - 1)) + '% 静电雷';
@@ -141,9 +141,9 @@
       e.physVulnT = Math.max(0, (e.physVulnT || 0) - dt); e.elFrostT = Math.max(0, (e.elFrostT || 0) - dt);
       if (e.elFrostT <= 0) e.elFrostN = 0;
       const fieldSlow = e.elIceFieldT > 0 ? 0.15 : 0, frostSlow = (e.elFrostN || 0) * (e.elFrostPower || 0);
-      const factor = Math.max(0.35, 1 - fieldSlow - frostSlow); if (factor < 1) { slowed.push([e, e.sp]); e.sp *= factor; }
+      const factor = Math.max(0.35, 1 - fieldSlow - frostSlow); if (factor < 1) { slowed.push([e, e.sp]); e.elSpBeforeFrost = e.sp; e.sp *= factor; }
     }
-    try { baseUpdate(dt); } finally { for (const pair of slowed) pair[0].sp = pair[1]; }
+    try { baseUpdate(dt); } finally { for (const pair of slowed) { pair[0].sp = pair[1]; delete pair[0].elSpBeforeFrost; } }
     if (state !== 'play') return;
     for (const e of enemies) {
       if (e.dead) continue;
@@ -151,7 +151,7 @@
       if (e.elBurns) {
         let total = 0; for (const b of e.elBurns) { b.t -= dt; total += b.t > 0 ? b.dps : 0; }
         e.elBurns = e.elBurns.filter(b => b.t > 0);
-        if (total > 0) { const dealt = Math.min(e.hp, total * dt); e.hp -= dealt; recordSkillDamage(e.elBurns[e.elBurns.length - 1].skill, dealt); if (e.hp <= 0) { killEnemy(e); continue; } }
+        if (total > 0) { const dealt = Math.min(e.hp, total * dt); e.hp -= dealt; recordSkillDamage(e.elBurns[e.elBurns.length - 1].skill, dealt); if (window.__recordElementalBurnDamage) window.__recordElementalBurnDamage(e, dealt, dt); if (e.hp <= 0) { killEnemy(e); continue; } }
         const latest = e.elBurns[e.elBurns.length - 1];
         if (latest) { const sl = level(latest.skill, 'firespark');
           if (sl) { const timers = e.elSparkT || (e.elSparkT = Object.create(null)); timers[latest.skill] = (timers[latest.skill] || 0) - dt;
@@ -165,7 +165,24 @@
     S.nets = S.nets.filter(n => n.t > 0);
   };
   function draw() {
-    for (const z of S.iceZones) { ctx.globalAlpha = Math.min(0.18, z.t * 0.1); ctx.fillStyle = ICE_LIGHT; ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 0.5; jcircle(z.x, z.y, z.r, ICE_DARK, 2); }
+    const iceVisuals = [];
+    for (const z of S.iceZones) {
+      let duplicate = false;
+      for (const v of iceVisuals) if ((v.x - z.x) ** 2 + (v.y - z.y) ** 2 < 100 && Math.abs(v.r - z.r) < 10) { duplicate = true; break; }
+      if (duplicate) continue;
+      iceVisuals.push(z);
+      const fade = Math.min(1, z.t / 0.5), seed = Math.abs(Math.sin(z.x * 12.9898 + z.y * 78.233 + z.r * 0.173));
+      ctx.globalAlpha = 0.045 * fade; ctx.fillStyle = ICE_LIGHT;
+      ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.2 * fade; ctx.strokeStyle = ICE_DARK; ctx.lineWidth = 1.2; ctx.lineCap = 'round'; ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const angle = seed * Math.PI * 2 + i * 2.4, distance = z.r * (0.25 + i * 0.13), length = Math.min(9, z.r * 0.14);
+        const x = z.x + Math.cos(angle) * distance, y = z.y + Math.sin(angle) * distance;
+        const dx = Math.cos(angle + 0.7) * length, dy = Math.sin(angle + 0.7) * length;
+        ctx.moveTo(x - dx, y - dy); ctx.lineTo(x + dx, y + dy);
+      }
+      ctx.stroke();
+    }
     for (const n of S.nets) { ctx.globalAlpha = Math.min(0.65, n.t); jline(n.x1, n.y1, n.x2, n.y2, ATTR_COLOR.thunder, 3); }
     ctx.globalAlpha = 1;
   }
@@ -173,5 +190,5 @@
   window.__drawWorldExtras = function() { if (previousExtras) previousExtras(); draw(); };
   const baseReset = resetGame;
   resetGame = function() { baseReset(); S.iceZones.length = 0; S.nets.length = 0; S.shardCd = Object.create(null); S.netCd = Object.create(null); S.noProc = false; };
-  window.__elementalSupports = { defs: DEFS, removed: REMOVED, state: S, level };
+  window.__elementalSupports = { defs: DEFS, removed: REMOVED, state: S, level, draw };
 })();

@@ -97,6 +97,7 @@
     // 五件金装全部通过制作获得，Boss 只掉落制作材料。
     const cores = 2 + (enemy.bossTookHit ? 0 : 1);
     drops.push({ kind: 'material', bossSet: set.id, material: 'cores', amount: cores, x: enemy.x - 34, y: enemy.y + 24, bob: 1.7 });
+    ensureCoreDropReachable(drops[drops.length - 1]);
     const special = !d.firstHorn || d.hornDry >= 2 || Math.random() < 0.35; d.kills++;
     if (special) {
       drops.push({ kind: 'material', bossSet: set.id, material: 'horns', amount: 1, x: enemy.x + 34, y: enemy.y + 24, bob: 3.4 });

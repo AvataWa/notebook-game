@@ -13,7 +13,7 @@ eval(src + `
 ;globalThis.G = {
   resetGame, fireSkill, skillCalc, spawnEnemy, hurtEnemy, hurtPlayer, killEnemy, areaHit, applyOption, supportUsable, supDesc,
   get SKILL_DEFS() { return SKILL_DEFS; }, get SUPPORTS() { return SUPPORTS; }, get PASSIVES() { return PASSIVES; },
-  get player() { return player; }, get enemies() { return enemies; }, get bullets() { return bullets; },
+  get player() { return player; }, get enemies() { return enemies; }, get bullets() { return bullets; }, get blades() { return blades; },
   get ebullets() { return ebullets; }, get lightnings() { return lightnings; }, get floats() { return floats; },
   get followups() { return followups; }, get state() { return state; }, set state(v) { state = v; },
   get cards() { return cards; }, set cards(v) { cards = v; }, get gameTime() { return gameTime; }, set gameTime(v) { gameTime = v; },
@@ -54,18 +54,30 @@ test('墨刺丛生每秒生成多根有伤害的墨刺', () => {
   G.E.updateZones(0.35); assert(e.hp < hp && G.E.state.fx.some(f => f.type === 'spike'), '墨刺没有伤害或实体表现');
 });
 
-test('外圈齿线只伤害外侧环带', () => {
-  fresh('cyclone', ['areaouter']); const outer = target(125, 0), inner = target(15, 0); cast();
-  const outerHp = outer.hp, innerHp = inner.hp; G.E.updateZones(0.3);
-  assert(outer.hp < outerHp && inner.hp === innerHp, '外圈伤害误伤内圈或没有命中外圈');
+test('浓墨重彩只延长连笔，外圈齿线沿线段两端结算且不误伤线外', () => {
+  fresh('cyclone', ['wide', 'areaouter']); const focus = target(60, 0), c = calc(); cast();
+  const stroke = G.blades.find(b => b.kind === 'scribble'), zone = G.E.state.zones[0];
+  assert(stroke && zone && zone.shape === 'line', '连笔辅助仍生成圆形区域');
+  assert(Math.abs(stroke.length - 50 * 1.15) < 0.001 && stroke.width === 8 && c.rad === 1, '浓墨重彩改变了宽度或没有延长 15%');
+  assert(zone.x1 === stroke.points[0].x && zone.x2 === stroke.points[1].x && zone.width === stroke.width, '辅助线段与实际笔画不一致');
+  const dx = (zone.x2 - zone.x1) / zone.length, dy = (zone.y2 - zone.y1) / zone.length;
+  const outer = target(zone.x + dx * zone.length * 0.45, zone.y + dy * zone.length * 0.45);
+  const inner = target(zone.x, zone.y);
+  const outside = target(zone.x + dx * zone.length * 0.45 - dy * 45, zone.y + dy * zone.length * 0.45 + dx * 45);
+  const outerHp = outer.hp, innerHp = inner.hp, outsideHp = outside.hp;
+  G.E.updateZones(0.3);
+  assert(outer.hp < outerHp && inner.hp === innerHp && outside.hp === outsideHp, '端部、中心或线外伤害判定错误');
+  assert(G.E.state.fx.some(f => f.type === 'outer' && f.shape === 'line'), '齿线仍使用圆形表现');
 });
 
 test('蜡笔引力锚定短直线目标，不会把怪物牵引向角色', () => {
-  fresh('cyclone', ['areagravity']); const focus = target(110, 0), pulled = target(160, 0); cast();
+  fresh('cyclone', ['areagravity']); const focus = target(110, 0); cast();
   const zone = G.E.state.zones[G.E.state.zones.length - 1];
-  assert(zone && zone.x === focus.x && zone.y === focus.y && !zone.follow, '引力区域没有锚定短直线目标');
-  const x = pulled.x, hp = pulled.hp; G.E.updateZones(0.25);
-  assert(pulled.x < x && pulled.hp < hp, '近敌没有被拉向短直线中心或受到周期伤害');
+  assert(zone && zone.shape === 'line' && zone.x === focus.x && zone.y === focus.y && !zone.follow, '引力区域没有锚定短直线目标');
+  const dx = (zone.x2 - zone.x1) / zone.length, dy = (zone.y2 - zone.y1) / zone.length;
+  const pulled = target(zone.x - dy * 10, zone.y + dx * 10), before = Math.hypot(pulled.x - zone.x, pulled.y - zone.y), hp = pulled.hp;
+  G.E.updateZones(0.25);
+  assert(Math.hypot(pulled.x - zone.x, pulled.y - zone.y) < before && pulled.hp < hp, '线上近敌没有被拉向中心或受到周期伤害');
   assert(focus.x === 110 && G.player.x === 0, '牵引错误移动了主目标或角色');
   const zx = zone.x; G.player.x = -100; G.E.updateZones(0.1);
   assert(zone.x === zx, '角色移动仍然带走了蜡笔牵引区域');

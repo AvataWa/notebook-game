@@ -41,7 +41,7 @@ test('第 21 关正式入口、数值、纸色与独立外观完整，旧 Boss �
   assert(G.BOSS_DEFS[19].name === '终页·混生母体' && G.BOSS_DEFS[19].page === 28, '第 20 关旧 Boss 被改动');
   const e = freshBoss(); G.render();
   assert(e.name === '透明胶鳐' && e.type === 'bossTapeRay' && e.creatureId === 'bossTapeRay', '胶鳐正式外观未接入');
-  assert(e.r === 64 && e.sp === 68 && e.dmg === 235 && close(e.hp, 235000 * 1.1 * 2.5 * 1.15), '胶鳐基础数值或分关倍率错误');
+  assert(e.r === 64 && e.sp === 68 && e.dmg === 165 && close(e.hp, 235000 * 1.1 * 1.875 * 1.15 * 1.3), '胶鳐基础数值或分关倍率错误');
   G.player.level = 200; assert(G.curSt() === 20, '200 级没有停在第 20 关');
   G.player.level = 201; assert(G.curSt() === 21, '201 级没有进入第 21 关');
   G.player.level = 999; assert(G.curSt() === 21, '当前篇章上限没有收束到第 21 关');

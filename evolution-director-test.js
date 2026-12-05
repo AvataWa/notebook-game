@@ -8,7 +8,7 @@ const files = [
   'meta-config.js', 'character-config.js', 'dive-counter-runtime.js', 'combat-feel-runtime.js',
   'equipment-rework-runtime.js', 'meta-runtime.js', 'character-runtime.js', 'idle-runtime.js',
   'ui-copy.js', 'ui-detail-runtime.js', 'desktop-runtime.js', 'loadout-runtime.js',
-  'acquisition-runtime.js', 'option-director-runtime.js'
+  'option-director-runtime.js'
 ];
 const src = files.map(f => fs.readFileSync(__dirname + '/' + f, 'utf8').replace("'use strict';", '')).join('\n');
 const fakeCtx = new Proxy({}, { get(t, k) {
@@ -155,7 +155,7 @@ test('移动积雨云与等级进化共存并实际移动', () => {
   assert(Math.hypot(cl.x - x, cl.y - y) > 5, '移动积雨云没有移动');
 });
 
-test('抽卡导演保留满栏 0.65 权重并设置进化与数值权重', () => {
+test('抽卡导演保留自定义权重并设置进化与数值权重', () => {
   fresh('chainclip', 2);
   assert(near(G.D.score({ kind: 'active', id: 'cola', weight: 0.65 }), 0.65), '满栏主动权重被改变');
   assert(near(G.D.score({ kind: 'active+', skill: 'chainclip' }), 1.5), '三级进化权重不是 1.5');

@@ -184,19 +184,19 @@ test('左手保持摇杆时右手长按墨潮，松开技能不影响移动触�
   assert(G.joy.active && G.joy.dx > 0 && !G.player.surgeCharging && G.player.special === 0, '松开墨潮影响摇杆或未释放技能');
   pointer('pointerup', 1, home.x + 35, home.y);
 });
-test('跳字两帧长到 2 倍，闪白延长一帧后恢复并回缩', () => {
+test('跳字放大后保持片刻，闪白延长后恢复并缓慢回缩', () => {
   const f = { t: 0.8 };
-  assert(G.floatPopScale(f) === 1.5 && G.floatIsFlashing(f), '跳字初始不是 1.5 倍或没有闪白');
-  f.t = f.maxT - 1 / 60;
-  assert(Math.abs(G.floatPopScale(f) - 1.75) < 1e-8, '第一帧没有展示到 1.75 倍');
-  f.t = f.maxT - 2 / 60;
-  assert(Math.abs(G.floatPopScale(f) - 2) < 1e-8, '第二帧没有长到 2 倍');
-  f.t = f.maxT - (2 / 60 + 0.06);
-  assert(Math.abs(G.floatPopScale(f) - 1.625) < 1e-8 && G.floatIsFlashing(f), '跳字回缩曲线或延长后的闪白窗口错误');
-  f.t = f.maxT - 0.1;
-  assert(!G.floatIsFlashing(f), '闪白超过增加一帧后的时长仍未结束');
+  assert(G.floatPopScale(f) === 1.65 && G.floatIsFlashing(f), '跳字初始不是 1.65 倍或没有闪白');
+  f.t = f.maxT - 3 / 60;
+  assert(Math.abs(G.floatPopScale(f) - 2.3) < 1e-8, '第三帧没有长到 2.3 倍');
+  f.t = f.maxT - 0.14;
+  assert(Math.abs(G.floatPopScale(f) - 2.3) < 1e-8 && G.floatIsFlashing(f), '峰值停留或延长后的闪白窗口错误');
+  f.t = f.maxT - 0.17;
+  assert(!G.floatIsFlashing(f), '闪白超过延长后的时长仍未结束');
+  f.t = f.maxT - (3 / 60 + 0.12 + 0.09);
+  assert(Math.abs(G.floatPopScale(f) - 1.8125) < 1e-8, '跳字缓慢回缩曲线错误');
   f.t = 0;
-  assert(G.floatPopScale(f) === 1.5, '跳字稳定尺寸不是 1.5 倍');
+  assert(G.floatPopScale(f) === 1.65, '跳字稳定尺寸不是 1.65 倍');
 });
 test('三个操作按钮使用红黄绿手绘圆，吸墨最大且常驻文字只保留技能名', () => {
   fresh(); G.player.special = 100; drawTexts.length = 0; drawRects.length = 0; drawArcs.length = 0; G.render();
@@ -225,7 +225,7 @@ test('三个操作按钮使用红黄绿手绘圆，吸墨最大且常驻文字�
   const skills = drawTexts.filter(t => t.x === 16 && t.y === 70);
   const equipment = drawTexts.filter(t => t.x === 16 && /^装备 \d+\/5$/.test(t.txt));
   assert(skills.length > 0 && equipment.length === 1 && equipment[0].y > skills[skills.length - 1].y, '折叠装备没有紧跟技能列表');
-  assert(texts.some(t => /^辅 \d+\/4$/.test(t)) && !texts.some(t => t.startsWith('[头]')), '辅助或装备仍展开显示');
+  assert(texts.some(t => /^辅 \d+\/2$/.test(t)) && !texts.some(t => t.startsWith('[头]')), '开局辅助没有按每主动 2 槽折叠显示，或装备仍展开显示');
   assert(!drawRects.some(r => r.x === 10 && r.y === 58), '技能和装备仍有白色背景板');
   assert([...skills, ...equipment].every(t => t.shadowBlur === 4), '技能和装备文字缺少浅色阴影');
 });
@@ -297,8 +297,8 @@ test('五类大标签置于卡片顶部，原技能定位保留为小标签', ()
     assert(G.cardRoleLabel(card) === role, '原技能定位小标签错误：' + role);
   }
   assert(new Set(cases.map(entry => entry[1])).size === 5, '主标签数量不是五类');
-  assert(G.cardTypeLabel({ kind: 'active', id: 'cyclone', acquire: true }) === '新主动 · 入库', '新主动入库状态缺失');
-  assert(G.cardTypeLabel({ kind: 'support', skill: 'cyclone', sup: 'brutal', acquire: true }) === '新辅助 · 入库', '新辅助入库状态缺失');
+  assert(G.cardTypeLabel({ kind: 'active', id: 'cyclone' }) === '新主动', '新主动标签错误');
+  assert(G.cardTypeLabel({ kind: 'support', skill: 'cyclone', sup: 'brutal' }) === '新辅助', '新辅助标签错误');
   G.cards.length = 0;
   G.cards.push({ kind: 'active', id: 'cyclone', tagColor: '#000000', name: '连笔蜡笔', desc: '测试' });
   G.layoutCards(1);
@@ -399,13 +399,13 @@ test('所有无敌状态显示黄色圈，普通状态不显示', () => {
   G.player.diving = false; drawStrokes.length = 0; G.render();
   assert(!hasGuard(), '普通状态错误显示黄色无敌圈');
 });
-test('跳字闪白延长一帧，结束后恢复原色并保留原色光晕', () => {
+test('跳字延长闪白，结束后恢复原色并保留原色光晕', () => {
   fresh(); const f = { x: 0, y: 0, txt: '99', t: 0.7, color: '#1a2b8f' }; G.floats.push(f);
   drawTexts.length = 0; G.render(); let text = drawTexts.find(t => t.txt === '99');
   assert(text && text.color === '#ffffff' && text.shadowBlur === 5, '跳字首帧没有白色闪光和原色光晕');
-  f.t = f.maxT - 0.09; drawTexts.length = 0; G.render(); text = drawTexts.find(t => t.txt === '99');
-  assert(text && text.color === '#ffffff', '原闪白结束后额外一帧没有保持白色');
-  f.t = f.maxT - 0.1; drawTexts.length = 0; G.render(); text = drawTexts.find(t => t.txt === '99');
+  f.t = f.maxT - 0.15; drawTexts.length = 0; G.render(); text = drawTexts.find(t => t.txt === '99');
+  assert(text && text.color === '#ffffff', '延长闪白窗口内没有保持白色');
+  f.t = f.maxT - 0.17; drawTexts.length = 0; G.render(); text = drawTexts.find(t => t.txt === '99');
   assert(text && text.color === '#1a2b8f', '延长闪白结束后没有恢复原色');
 });
 test('墨迹持续伤害跳字使用低透小字且不闪白', () => {

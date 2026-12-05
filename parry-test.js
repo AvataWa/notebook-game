@@ -144,6 +144,38 @@ test('吸墨反弹挥击伤害并僵直攻击者，玩家不受伤', () => {
   assert(near(G.player.special, 57), '近战弹反没有充能 20%，或小墨潮错误改变了充能');
   assert(G.floats.every(f => f.txt === '弹反！' || /^\d+!?$/.test(f.txt)), '近战弹反出现了小墨潮或具体回墨跳字：' + JSON.stringify(G.floats.map(f => f.txt)));
 });
+test('四种普通挥击精英被弹反后都会立即断招', () => {
+  for (const type of ['elitePencil', 'inkthief', 'eliteEraser', 'eliteEye']) {
+    fresh(); const e = enemy(type, 30, 0); e.hp = e.maxhp = 5000;
+    const hp = G.player.hp;
+    e.swingT = 0.13; e.swingHit = false; e.swingDamage = false; G.castAbsorb(); G.updateMeleeSwing(e, 0.02);
+    assert(G.player.hp === hp, type + ' 弹反后仍伤害玩家');
+    assert(e.swingT === 0, type + ' 弹反后挥击仍未结束');
+    assert(e.stunT >= 0.19, type + ' 弹反后没有精英僵直');
+    const swing = e.swingT; G.updateMeleeSwing(e, 0.18);
+    assert(e.swingT === swing && G.player.hp === hp, type + ' 僵直期间继续结算挥击');
+  }
+});
+test('弹反橡皮弩手连射会取消剩余子弹并僵直来源怪', () => {
+  fresh(); const e = enemy('eliteCrossbow', 0, -100); e.hp = e.maxhp = 5000;
+  e.shotWindup = 0.01; G.updateShooter(e, 0.02); G.updateShooter(e, 0.01);
+  assert(G.ebullets.length === 1 && e.burstLeft === 2, '连射前置状态错误');
+  const eb = G.ebullets[0]; eb.x = G.player.x; eb.y = G.player.y; eb.vx = 0; eb.vy = 100;
+  G.castAbsorb(); assert(G.reflectEnemyBullet(eb), '普通连射子弹无法弹反');
+  assert(e.burstLeft === 0 && e.burstT === 0 && e.shotWindup === 0, '弹反后仍保留后续连射或前摇');
+  assert(e.stunT >= 0.19, '连射来源怪没有进入僵直');
+  G.updateShooter(e, 0.01); G.updateShooter(e, 0.19); G.updateShooter(e, 0.19);
+  assert(G.ebullets.filter(b => b.life > 0 && b.sourceId === e.id).length === 0, '弹反后仍生成剩余连射');
+});
+test('不可弹反的重弩重击不会取消连射或僵直来源怪', () => {
+  fresh(); const e = enemy('eliteCrossbow', 0, -100); e.hp = e.maxhp = 5000; e.stunT = 0;
+  e.shotCount = 2; e.shotWindup = 0.01; e.heavyBurst = true;
+  G.updateShooter(e, 0.02); G.updateShooter(e, 0.01);
+  assert(G.ebullets.length === 1 && G.ebullets[0].reflectable === false && e.burstLeft === 2, '重击前置状态错误');
+  const eb = G.ebullets[0]; eb.x = G.player.x; eb.y = G.player.y;
+  G.castAbsorb(); assert(!G.reflectEnemyBullet(eb), '不可弹反重击被错误吸收');
+  assert(eb.life > 0 && e.burstLeft === 2 && e.stunT === 0, '重击被错误打断或来源怪被僵直');
+});
 test('近战攻击圈与弹反圈相交即可弹反，不要求角色中心进入攻击圈', () => {
   fresh(); const e = enemy('stick', 90, 0); e.hp = e.maxhp = 500;
   const hp = G.player.hp, ehp = e.hp;
@@ -257,5 +289,5 @@ test('子弹与近战弹反成功后吸墨冷却均为 0.5 秒', () => {
   assert(melee.swingT === 0, '近战弹反未成功');
   assert(near(G.player.absorbCd, 0.5) && !G.castAbsorb(), '近战弹反后的吸墨冷却不是 0.5 秒');
 });
-console.log(failed ? 'PARRY_TEST_FAILURES: ' + failed : 'PARRY_TEST_OK (25/25)');
+console.log(failed ? 'PARRY_TEST_FAILURES: ' + failed : 'PARRY_TEST_OK (28/28)');
 process.exit(failed ? 1 : 0);

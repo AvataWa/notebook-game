@@ -89,7 +89,9 @@ async function run() {
     try { render(); } finally { ctx.fillText = original; }
     return seen;
   })()`);
-  assert.ok(texts.includes('完成结算'), '构筑回顾缺少完成结算按钮');
+  assert.ok(texts.includes('收下批改'), '老师判卷页缺少收下批改按钮');
+  assert.ok(texts.includes('想象力不错，下次把结局画完整！'), '老师判卷评语缺失');
+  assert.ok(!texts.some(value => value.includes('本局表现') || value.includes('认证 ')), '结算首屏仍堆叠分数公式或认证记录');
   assert.ok(!texts.includes('下一步'), '构筑回顾仍显示下一步');
   assert.ok(!texts.some(value => value.includes('装订') || value.includes('回收')), '仍绘制装备装订或回收页');
   await shot('01-run-summary');
@@ -113,6 +115,21 @@ async function run() {
   assert.equal(after.repeatFinish, false);
   await shot('02-home');
 
+  await evaluate(`(() => { const m=window.__metaRuntime; m.beginRun(); state='play'; player.level=100;
+    m.run.flawlessBosses=5; m.settleRun(true); render(); })()`);
+  await stateIs('metaRunSummary');
+  const perfectTexts = await evaluate(`(() => {
+    const seen = [], original = ctx.fillText;
+    ctx.fillText = function(value, ...args) { seen.push(String(value)); return original.call(this, value, ...args); };
+    try { render(); } finally { ctx.fillText = original; }
+    return seen;
+  })()`);
+  assert.ok(perfectTexts.includes('100') && perfectTexts.includes('当前 100 分'), '桌面满分成绩没有正确绘制');
+  assert.ok(perfectTexts.includes('满分！这份涂鸦幻想值得贴上小红花！'), '桌面满分评语未同步');
+  await shot('03-desktop-score-100');
+  await clickLogical(640, 661);
+  await stateIs('metaHome');
+
   await evaluate(`window.__metaRuntime.beginRun()`);
   assert.equal(await evaluate(`player.equip.hands.key`), 'glove');
   assert.equal(await evaluate(`player.equip.hands.rarity`), 1);
@@ -120,7 +137,7 @@ async function run() {
 
   console.log(JSON.stringify({
     result: 'SETTLEMENT_FLOW_DESKTOP_OK',
-    checks: ['run-summary-button', 'real-mouse-completion', 'direct-meta-home', 'no-binding-or-salvage', 'outside-equipment-preserved'],
+    checks: ['run-summary-button', 'real-mouse-completion', 'direct-meta-home', 'no-binding-or-salvage', 'desktop-score-100-comment', 'outside-equipment-preserved'],
     consoleErrors: errors.length,
     screenshots
   }, null, 2));

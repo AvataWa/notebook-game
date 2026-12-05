@@ -8,7 +8,7 @@
   const facePoint = (e, a, d) => ({ x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d });
   const rest = (min, max) => ({ min, max });
   const enraged = id => e => e.phase === 2 ? [id] : [];
-  const summonAvailable = () => normalEnemyCount() < normalEnemyCap();
+  const summonAvailable = type => () => canSpawnEnemyType(type);
   const move = (name, kind, data) => Object.assign({
     name, kind, weight: 1, cooldown: 0.6, zones: ['any'], rest: rest(0.35, 0.7)
   }, data);
@@ -42,7 +42,7 @@
   }, data));
   const summon = (name, data) => move(name, 'summon', Object.assign({
     minRange: 0, maxRange: 800, zones: ['back', 'side'], count: 3, mob: 'spider', cooldown: 7,
-    windup: 0.9, active: 0.25, recover: 0.7, lockTime: 0.4, available: summonAvailable
+    windup: 0.9, active: 0.25, recover: 0.7, lockTime: 0.4, available: summonAvailable(data.mob || 'spider')
   }, data));
   const shape = (name, kind, data) => move(name, kind, Object.assign({
     minRange: 0, maxRange: 900, damage: 0.9, windup: 0.72, active: 0.55,
@@ -676,10 +676,12 @@
         else if (m.kind === 'charge') {
           if (!m.unparryable && typeof DiveCounterRuntime !== 'undefined' && distance(e, player) < e.r + DiveCounterRuntime.radius() + 18) DiveCounterRuntime.trigger();
           if (!m.unparryable && player.absorbT > 0 && distance(e, player) < e.r + player.absorbRadius + 18 && parry(e, e.r + 28)) return;
+          const oldX = e.x, oldY = e.y;
           const nx = clampW(e.x + e.lockDx * m.speed * dt, e.r), ny = clampH(e.y + e.lockDy * m.speed * dt, e.r);
           if (Math.abs(nx - e.x) < 0.001 && Math.abs(ny - e.y) < 0.001) e.huntT = 0;
           e.x = nx; e.y = ny;
-          if (!e.actionHit && distance(e, player) < e.r + player.r + m.width * 0.3) {
+          // 只让 Boss 身体扫过的轨迹命中；预警宽度不再额外扩大侧面碰撞。
+          if (!e.actionHit && AI.pointSegmentDistance(player, { x: oldX, y: oldY }, e) < e.r + player.r) {
             e.actionHit = true;
             if (m.unparryable && player.absorbT > 0) unparryableFeedback(player.x, player.y);
             hurtPlayer(Math.round(e.dmg * m.damage), 'enemy', e);
@@ -825,12 +827,14 @@
   }
   function drawCharge(e, m, active) {
     const preview = !active && e.chargeShiftX !== null && e.chargeShiftX !== undefined;
-    const start = preview ? { x: e.chargeShiftX, y: e.chargeShiftY } : { x: e.x, y: e.y };
-    const a = e.faceA || 0, end = facePoint(start, a, m.range);
+    const start = active ? { x: e.attackStartX, y: e.attackStartY } : preview ? { x: e.chargeShiftX, y: e.chargeShiftY } : { x: e.x, y: e.y };
+    const a = e.faceA || 0, length = active ? Math.min(m.range, distance(start, e) + e.r + 10) : m.range;
+    const end = facePoint(start, a, length);
+    // 前摇显示完整路线；启动后只加亮身体已经扫过的部分，避免攻击视觉上先于 Boss 到达。
     if (m.unparryable) drawUnparryableSegmentArea(start, end, m.width, active);
     ctx.save(); ctx.globalAlpha = active ? 0.9 : 0.78;
-    for (let d = e.r + 12; d < m.range; d += 42) {
-      const p0 = facePoint(start, a, d), p1 = facePoint(start, a, d + 24);
+    for (let d = e.r + 12; d < length; d += 42) {
+      const p0 = facePoint(start, a, d), p1 = facePoint(start, a, Math.min(length, d + 24));
       jline(p0.x, p0.y, p1.x, p1.y, m.unparryable ? DARK : (active ? RED : ENEMY_AIM), active ? 4 : 3);
     }
     if (preview) {
@@ -1002,6 +1006,10 @@
     startAttack: (e, kind, chained) => controllerFor(e).start(e, kind, CTX, { chained: !!chained }),
     finishMove: e => controllerFor(e).finishMove(e, CTX),
     updateProjectile,
+    isCharge: (e, unparryableOnly = false) => {
+      const m = profile(e) && moveOf(e);
+      return e.huntMode === 'active' && !!m && m.kind === 'charge' && (!unparryableOnly || !!m.unparryable);
+    },
     debugCandidates: e => controllerFor(e).candidates(e, CTX).map(m => m.id),
     debugLines: (e, kind, progress = 0) => lineSpecs(e, PROFILES[e.stage].moves[kind], progress),
     debugCurves: (e, kind) => curveSpecs(e, PROFILES[e.stage].moves[kind]),

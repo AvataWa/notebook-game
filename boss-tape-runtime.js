@@ -43,7 +43,7 @@
     release: {
       minRange: 0, maxRange: 720, zones: ['back', 'side'], weight: 0.8, cooldown: 7,
       windup: 0.85, active: 0.25, recover: 0.65, lockTime: 0.4, rest: rest(0.55, 0.9),
-      available: () => normalEnemyCount() < normalEnemyCap()
+      available: () => canSpawnEnemyType('spider')
     },
     reload: {
       minRange: 0, zones: ['any'], weight: 3, cooldown: 0,

@@ -93,6 +93,8 @@
 
   hurtEnemy = function(e, dmg, dotDps, sx, sy, vuln, critAdd, bossMul, hitCol, weakFloat, skillId) {
     if (e.dead) return;
+    if (skillId === 'absorb') dmg *= player.absorbDmgMul || 1;
+    else if (skillId === 'surge') dmg *= player.surgeDmgMul || 1;
     if (player.taken.inkpower && playerOnOwnInk()) dmg *= BATTLE.traits.inkDamageMul;
     if (e.vulnT > 0) dmg *= 1 + e.vuln;
     if (e.areaVulnT > 0) dmg *= 1 + e.areaVuln;
@@ -105,11 +107,13 @@
     const critMul = hasItem('glove') ? itemV('glove', 'mul') : 2;
     if (critChance > 0 && Math.random() < critChance) { dmg *= critMul; crit = true; }
     e.lastHitDamage = dmg; e.lastHitCrit = crit; e.lastHitSkill = skillId || 'other';
+    const chargePoise = e.boss && typeof BossStandardRuntime !== 'undefined' && BossStandardRuntime.isCharge(e, true);
     recordSkillDamage(skillId, Math.min(Math.max(0, e.hp), dmg));
-    e.hp -= dmg; e.flash = 0.12; e.squash = SQUASH_T;
+    e.hp -= dmg; e.flash = 0.12; e.squash = chargePoise ? 0 : SQUASH_T;
     const kx = e.x - (sx === undefined ? player.x : sx), ky = e.y - (sy === undefined ? player.y : sy);
     const kd = Math.hypot(kx, ky) || 1, kbMul = e.boss ? 0.1 : (e.elite ? 0.35 : 1);
-    if (!(e.parryKbT > 0)) { e.kbx = kx / kd * KNOCK_V * kbMul; e.kby = ky / kd * KNOCK_V * kbMul; }
+    if (chargePoise) { e.kbx = 0; e.kby = 0; }
+    else if (!(e.parryKbT > 0)) { e.kbx = kx / kd * KNOCK_V * kbMul; e.kby = ky / kd * KNOCK_V * kbMul; }
     if (dotDps) { e.dotDps = Math.max(e.dotDps, dotDps); e.dotT = 3; e.dotSkill = skillId || 'other'; }
     sparks.push({ x: e.x + (Math.random() - 0.5) * e.r, y: e.y + (Math.random() - 0.5) * e.r, t: 0.18, color: hitCol || INK });
     addEnemyDamageFloat(e, dmg, crit, hitCol, weakFloat, skillId);

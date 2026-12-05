@@ -2,14 +2,14 @@
    战斗关键参数（日常调平衡只改这里）
    时间单位：秒；距离单位：像素；速度单位：像素/秒
    ============================================================ */
-// 所有 Boss 的额外血量倍率：1 = 原难度，1.2 = 增加 20%，0.8 = 减少 20%
-const BOSS_HP_MUL = 2.5;
+// 所有 Boss 的额外血量倍率：由 2.5 × 0.75 调整为 1.875，保留原有分关成长
+const BOSS_HP_MUL = 1.875;
 
 const BATTLE_CONFIG = {
   player: {
     radius: 12,             // 角色碰撞半径
     hp: 100,                // 初始生命
-    baseDamageMul: 1.30,    // 裸装基础伤害倍率；装备攻击在此基础上另算
+    baseDamageMul: 1.625,   // 裸装基础伤害由 1.30 × 1.25 调整；装备攻击在此基础上另算
     speed: 168,             // 基础移动速度
     maxInk: 100,            // 墨水上限
     hitInvuln: 0.65         // 每次实际受击后的无敌时间，防止被围时同帧连续扣血
@@ -17,7 +17,16 @@ const BATTLE_CONFIG = {
 
   progression: {
     earlyXpStages: 5,       // 前 5 页普通怪击杀经验加成；Boss 补级不受影响
-    earlyXpMul: 1.15        // 第 6 页起恢复基础经验曲线
+    earlyXpMul: 1.15,       // 第 6 页起恢复基础经验曲线
+    // 槽位跟随主动栏位而非技能。第 2～15 页每次只扩展一格，第 15 页达到 4×4。
+    slotProgression: {
+      activeStages: [1, 1, 4, 8],
+      supportBase: [2, 2, 0, 0],
+      supportUnlocks: [[2, 7], [3, 9], [5, 6, 10, 13], [11, 12, 14, 15]],
+      singleSupportBase: 6,
+      singleSupportUnlocks: [6, 10],
+      noticeInputLock: 1.2
+    }
   },
 
   feedback: {
@@ -45,6 +54,57 @@ const BATTLE_CONFIG = {
     triggerExtra: 32        // 进入攻击范围外多少像素时开始挥击
   },
 
+  specialAttacks: {
+    spider: {
+      trigger: 140,         // 进入此距离后锁定方向，不再追踪玩家
+      windup: 0.38,         // 伏地预备时间
+      active: 0.34,         // 扑击移动与命中时间
+      recover: 0.38,        // 扑空后的硬直
+      speed: 400,           // 扑击速度；仍沿用原攻击伤害
+      distance: 145         // 最大扑击距离，墙壁会提前截停
+    },
+    crumple: {
+      trigger: 250,
+      windup: 0.65,
+      active: 1.30,          // 距离翻倍后同步加倍出手时间，保持冲撞速度不变
+      recover: 0.75,        // 冲撞结束或撞墙后的硬直
+      speed: 350,
+      distance: 440,        // 最大冲撞距离由 220 提升至 440
+      distanceScale: 2      // 按目标距离规划路径时也翻倍，避免只有上限翻倍
+    },
+    rage: {
+      trigger: 120,
+      windup: 0.50,         // 起手锁定正面扇区，之后不再追踪
+      range: 96,            // 扇形只判角色中心，不额外扩张隐形半径
+      arc: 1.70,
+      swipes: 3,
+      active: 0.16,
+      gap: 0.12,
+      recover: 0.45         // 整套三连击最多造成一次原伤害
+    },
+    plane: {
+      trigger: 340,
+      windup: 0.55,
+      active: 0.58,
+      recover: 0.55,
+      speed: 520,
+      distance: 300         // 锁定直线掠过，连续碰撞且墙壁截停
+    },
+    inkRing: {
+      count: 5,             // 五向均匀慢弹，保留 72° 的安全缝隙
+      speed: 82,
+      radius: 9,
+      life: 3.6,
+      maxOrbs: 36           // 全场景浓墨慢弹总上限
+    },
+    inkLob: {
+      flight: 0.55,         // 前摇结束后墨团的飞行时间
+      radius: 44,           // 落点预警与实际中心判定共用此半径
+      poolDuration: 2.4,    // 落地灰墨只保留既有减速，不追加持续伤害
+      maxPools: 12          // 全场景的小怪落点与残留墨区总上限
+    }
+  },
+
   enemyAttack: {
     earlyMin: 2.5,          // 第 1 关随机出招间隔下限
     earlyMax: 3,            // 第 1 关随机出招间隔上限
@@ -61,8 +121,13 @@ const BATTLE_CONFIG = {
   },
 
   spawning: {
-    baseNormal: 20,         // 第 1 关普通怪、精英和召唤怪合计上限
-    perStage: 10            // 之后每关增加的上限；Boss 额外保留 1 个位置
+    baseMelee: 10,          // 第 1～3 关近战普通怪、精英和召唤怪合计上限
+    perTier: 5,             // 每档增加的近战上限；Boss 额外保留 1 个位置
+    stagesPerTier: 3,       // 每 3 关提升一档，同一档内上限不变
+    rangedRatio: 0.4,       // 远程独立上限 = 近战上限 × 40%，向下取整
+    spawnRateMul: 0.5,      // 自然刷怪速度减半
+    hordeSizeMul: 0.5,      // 每波编队数量减半
+    inkLobRangedShare: 0.2  // 喷墨涂鸦与墨囊怪合计占可用普通远程怪的 20%
   },
 
   equipment: {
@@ -159,7 +224,7 @@ const BATTLE_CONFIG = {
     pageslash: 3.2,     // 断页斩
     piercerush: 3.5,    // 交叉贯枪
     spinlance: 4,       // 钉页旋枪
-    shieldrush: 3,      // 三层盾印
+    shieldrush: 5,      // 三层盾印
     ricoshield: 3.5,    // 折跃飞盾
     perfectarrow: 2.5,  // 完美一箭
     arrowfocus: 4,      // 群箭批注

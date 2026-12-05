@@ -30,15 +30,48 @@
     ctx.fillText(String(value), x, y, maxWidth);
   }
   function lines(value, x, y, width, lineHeight = 20, maxLines = 3) {
-    const result = []; let line = '';
+    const result = []; let line = '', originalFont = ctx.font;
+    // 测量与绘制必须使用同一最终字号；桌面字号只在这里放大一次。
+    const measuredFont = originalFont.replace(/(\d+(?:\.\d+)?)px/, (_, size) => Math.round(Number(size) * 1.12) + 'px');
+    ctx.font = measuredFont;
     for (const ch of String(value || '')) {
       if (ch === '\n') { result.push(line); line = ''; continue; }
       if (line && ctx.measureText(line + ch).width > width) { result.push(line); line = ch; }
       else line += ch;
     }
     if (line || !result.length) result.push(line);
-    result.slice(0, maxLines).forEach((s, i) => txt(s, x, y + i * lineHeight));
+    ctx.textAlign = 'left';
+    result.slice(0, maxLines).forEach((s, i) => ctx.fillText(s, x, y + i * lineHeight));
+    ctx.font = originalFont;
     return Math.min(result.length, maxLines);
+  }
+  function cardTitle(value, x, y, width, color) {
+    const text = String(value || '');
+    let fontSize = Math.round(20 * 1.12), rows = [];
+    const wrap = () => {
+      ctx.font = 'bold ' + fontSize + 'px ' + FONT;
+      const result = []; let line = '';
+      for (const ch of text) {
+        if (ch === '\n') { result.push(line); line = ''; continue; }
+        if (line && ctx.measureText(line + ch).width > width) { result.push(line); line = ch; }
+        else line += ch;
+      }
+      if (line || !result.length) result.push(line);
+      return result;
+    };
+    rows = wrap();
+    // 先适度缩小，再换成两行；不再靠 maxWidth 把整行标题横向压扁。
+    while (rows.length > 1 && fontSize > 17) { fontSize--; rows = wrap(); }
+    while (rows.length > 2 && fontSize > 15) { fontSize--; rows = wrap(); }
+    if (rows.length > 2) {
+      rows = rows.slice(0, 2);
+      while (rows[1] && ctx.measureText(rows[1] + '…').width > width) rows[1] = rows[1].slice(0, -1);
+      rows[1] += '…';
+    }
+    ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.font = 'bold ' + fontSize + 'px ' + FONT;
+    const firstY = rows.length > 1 ? y - 13 : y;
+    rows.forEach((row, i) => ctx.fillText(row, x, firstY + i * 22));
+    return rows.length;
   }
   function button(rect, label, action, options = {}) {
     const enabled = options.enabled !== false, color = options.color || INK;
@@ -93,16 +126,17 @@
       jrect(r.x, r.y, r.w, r.h, frameColor, 2.4);
       txt('[' + (i + 1) + ']', r.x + r.w - 20, r.y + 30, 13, GRAY, 'right');
       const iconMeta = window.SkillIconRuntime && SkillIconRuntime.cardMeta(cd);
-      if (iconMeta) SkillIconRuntime.drawCard(cd, r.x + 20, r.y + 49, 58);
+      if (iconMeta) SkillIconRuntime.drawCard(cd, r.x + 20, r.y + 47, 54);
       const titleX = r.x + 20 + (iconMeta ? 70 : 0);
       const titleW = r.w - 40 - (iconMeta ? 70 : 0);
-      txt(cd.name, titleX, r.y + 66, 20, neutralActive ? frameColor : INK, 'left', true, titleW);
-      if (cd.roleLabel) drawTagChip(cd.roleLabel, titleX, r.y + 78, color, 12, titleW);
-      ctx.font = '14px ' + FONT;
+      cardTitle(cd.name, titleX, r.y + 66, titleW, neutralActive ? frameColor : INK);
+      // 标签放到图标下方并使用整卡宽度，不遮图标，也不挤在标题旁。
+      if (cd.roleLabel) drawTagChip(cd.roleLabel, r.x + 20, r.y + 106, color, 11, r.w - 40);
+      ctx.font = '14px ' + FONT; ctx.fillStyle = DARK;
       const short = cd.shortDesc || String(cd.desc || '').replace(/^Lv1：/, '');
-      const count = lines(short, r.x + 20, r.y + 136, r.w - 40, 22, 4);
+      const count = lines(short, r.x + 20, r.y + 140, r.w - 40, 22, 4);
       const detail = (cd.detailLines || []).join('');
-      if (detail) { ctx.font = '12px ' + FONT; ctx.fillStyle = GRAY; lines(detail, r.x + 20, r.y + 146 + count * 22, r.w - 40, 18, 3); }
+      if (detail) { ctx.font = '12px ' + FONT; ctx.fillStyle = GRAY; lines(detail, r.x + 20, r.y + 150 + count * 22, r.w - 40, 18, 3); }
       txt(locked ? '0.5 秒后可选择' : '点击或按 ' + (i + 1) + ' 选择', r.x + 20, r.y + r.h - 24, 12, locked ? GRAY : color, 'left', true);
       drawCardTypeBadge(cd, r, 15);
     });
@@ -117,44 +151,49 @@
     txt('养成  Tab', buildRect.x + buildRect.w / 2, buildRect.y + 25, 14, INK, 'center', true);
   };
   const baseDrawHUD = drawHUD;
-  drawHUD = function() {
-    if (!active()) return baseDrawHUD();
+  drawHUD = function(options = {}) {
+    if (!active()) return baseDrawHUD(options);
     setSeed(42);
     const boss = enemies.find(e => e.boss && !e.dead), t = Math.floor(gameTime);
     const time = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
-    ctx.fillStyle = 'rgba(255,250,238,0.9)'; ctx.fillRect(12, 10, W - 24, 52);
-    jline(18, 62, W - 18, 62, 'rgba(26,43,143,0.35)', 1.2);
-    txt('Lv.' + player.level, 28, 34, 16, INK, 'left', true);
-    jrect(92, 24, 220, 10, PICKUP, 1.5);
-    const xpRatio = Math.max(0, Math.min(1, player.xp / player.xpNext));
-    if (xpRatio > 0) { ctx.save(); ctx.beginPath(); ctx.rect(93, 25, 218 * xpRatio, 8); ctx.clip(); scribbleFill(93, 25, 218 * xpRatio, 8, PICKUP); ctx.restore(); }
-    txt(curStage + '-' + (((player.level - 1) % 10) + 1), W / 2, 37, 23, INK, 'center', true);
-    txt(time, W / 2, 55, 11, GRAY, 'center');
-    txt('击杀 ' + kills + (killChain >= 5 ? ' · ' + killChain + ' 连擦' : ''), W - 30, 39, 15, killChain >= 25 ? RED : INK, 'right', true);
+    if (!options.extraction) {
+      ctx.fillStyle = 'rgba(255,250,238,0.9)'; ctx.fillRect(12, 10, W - 24, 52);
+      jline(18, 62, W - 18, 62, 'rgba(26,43,143,0.35)', 1.2);
+      txt('Lv.' + player.level, 28, 34, 16, INK, 'left', true);
+      jrect(92, 24, 220, 10, PICKUP, 1.5);
+      const xpRatio = Math.max(0, Math.min(1, player.xp / player.xpNext));
+      if (xpRatio > 0) { ctx.save(); ctx.beginPath(); ctx.rect(93, 25, 218 * xpRatio, 8); ctx.clip(); scribbleFill(93, 25, 218 * xpRatio, 8, PICKUP); ctx.restore(); }
+      txt(curStage + '-' + (((player.level - 1) % 10) + 1), W / 2, 37, 23, INK, 'center', true);
+      txt(time, W / 2, 55, 11, GRAY, 'center');
+      txt('击杀 ' + kills + (killChain >= 5 ? ' · ' + killChain + ' 连擦' : ''), W - 30, 39, 15, killChain >= 25 ? RED : INK, 'right', true);
+    }
     if (boss) {
       const bw = 500, bx = (W - bw) / 2, by = 80;
       const controlled = controlledBossRuntime(boss);
-      // Boss 名称、血条与部位状态必须落在纸色底衬上，不能直接压木纹桌面。
-      ctx.fillStyle = 'rgba(255,250,238,0.96)'; ctx.fillRect(bx - 14, by - 26, bw + 28, 76);
-      jrect(bx - 14, by - 26, bw + 28, 76, 'rgba(26,43,143,0.38)', 1.2);
+      const statusExtra = window.ElementalStatusFxRuntime ? ElementalStatusFxRuntime.bossHudExtra(boss, true) : 0;
+      // Boss 名称、血条、属性与部位状态都落在纸色底衬上，异常行会向下扩位而非覆盖招式文字。
+      ctx.fillStyle = 'rgba(255,250,238,0.96)'; ctx.fillRect(bx - 14, by - 26, bw + 28, 76 + statusExtra);
+      jrect(bx - 14, by - 26, bw + 28, 76 + statusExtra, 'rgba(26,43,143,0.38)', 1.2);
       txt(boss.name + (boss.phase === 2 ? ' · 暴走' : ''), W / 2, by - 8, 15, RED, 'center', true);
       ctx.fillStyle = '#e7ded1'; ctx.fillRect(bx, by, bw, 15);
       jrect(bx, by, bw, 15, RED, 2);
       const ratio = Math.max(0, boss.hp / boss.maxhp);
       if (ratio > 0) { ctx.save(); ctx.beginPath(); ctx.rect(bx + 2, by + 2, (bw - 4) * ratio, 11); ctx.clip(); scribbleFill(bx + 2, by + 2, (bw - 4) * ratio, 11, RED); ctx.restore(); }
-      if (controlled) controlled.drawHUD(boss, bx, by, bw, true);
+      if (controlled) controlled.drawHUD(boss, bx, by + statusExtra, bw, true);
     }
     ctx.save(); ctx.shadowColor = PAPER; ctx.shadowBlur = 5;
     player.actives.forEach((a, i) => {
       const y = 100 + i * 28, icons = window.SkillIconRuntime;
-      if (icons) icons.draw(a.id, 'active', 22, y - 18, 24, { level: a.lvl, state: a.supports.length + '/' + supportCap() });
+      if (icons) icons.draw(a.id, 'active', 22, y - 18, 24, { level: a.lvl, state: a.supports.length + '/' + supportCap(i) });
       txt(SKILL_DEFS[a.id].name + (icons ? '' : '  Lv.' + a.lvl), icons ? 54 : 26, y, 14, attrOf(a.id), 'left', true);
-      txt('辅 ' + a.supports.length + '/' + supportCap(), 226, y, 11, PURPLE, 'right');
+      txt('辅 ' + a.supports.length + '/' + supportCap(i), 226, y, 11, PURPLE, 'right');
     });
     const equipCount = SLOTS.filter(s => player.equip[s]).length;
     txt('装备 ' + equipCount + '/' + SLOTS.length, 26, 112 + player.actives.length * 28, 12, equipCount ? INK : GRAY);
     ctx.restore();
+    const extractionChannel = options.extraction && window.ExtractionRuntime && (ExtractionRuntime.state.search || ExtractionRuntime.state.extract);
     toasts.forEach((toastValue, i) => {
+      if (extractionChannel) return;
       ctx.globalAlpha = Math.min(1, toastValue.t);
       txt(toastValue.txt, W / 2, H - 132 - i * 23, 15, DARK, 'center', true); ctx.globalAlpha = 1;
     });
@@ -351,34 +390,72 @@
     }
     return SLOTS.filter(slot => s.build.equip[slot]).map(slot => ({ slot, eq: s.build.equip[slot] }));
   }
+  function summaryTargetText(s) {
+    if (s.newRank >= 18) return '大师认证已完成';
+    if (s.needsClear && s.nextRankScore <= 0) return '完成通关晋升大师';
+    if (s.nextRankScore > 100) return '先提升前两席成绩';
+    return '再得 ' + s.nextRankScore + ' 分晋升';
+  }
+  function drawTeacherUnderlines(cx, y, width) {
+    ctx.save(); ctx.strokeStyle = RED; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.globalAlpha = 0.9; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(cx - width * 0.5, y + 3);
+    ctx.bezierCurveTo(cx - width * 0.2, y + 1, cx + width * 0.15, y - 2, cx + width * 0.52, y - 4); ctx.stroke();
+    ctx.globalAlpha = 0.72; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - width * 0.43, y + 11);
+    ctx.bezierCurveTo(cx - width * 0.12, y + 8, cx + width * 0.18, y + 5, cx + width * 0.47, y + 2); ctx.stroke();
+    ctx.restore();
+  }
+  function drawSummaryHeading(s) {
+    const m = meta();
+    panel('', '');
+    txt(s.win ? '挑战成功' : '挑战失败', 48, 68, 29, RED, 'left', true);
+    txt(String(s.score), W - 80, 72, 43, RED, 'center', true);
+    drawTeacherUnderlines(W - 80, 84, 100);
+    txt(m.teacherComment(s), 48, 110, 15, RED, 'left', true);
+    const ratio = Math.max(0, Math.min(1, s.score / 100));
+    ctx.fillStyle = 'rgba(255,250,238,0.94)'; ctx.fillRect(48, 128, W - 96, 16); jrect(48, 128, W - 96, 16, INK, 1.4);
+    if (ratio > 0) {
+      ctx.save(); ctx.beginPath(); ctx.rect(50, 130, (W - 100) * ratio, 12); ctx.clip();
+      scribbleFill(50, 130, (W - 100) * ratio, 12, RED); ctx.restore();
+    }
+    txt('当前 ' + s.score + ' 分', 48, 165, 12, DARK);
+    const rank = s.promoted ? m.rankInfo(s.oldRank).name + ' → ' + m.rankInfo(s.newRank).name : m.rankInfo(s.newRank).name;
+    txt(rank, W / 2, 165, s.promoted ? 13 : 17, INK, 'center', true);
+    txt(summaryTargetText(s), W - 48, 165, 12, RED, 'right', true);
+    const seconds = Math.floor(s.time || 0), time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    txt('第 ' + s.stage + ' 页 · Lv.' + s.level + ' · 击杀 ' + s.kills + ' · ' + time + ' · 墨点 +' + s.earned, 48, 190, 13, DARK);
+  }
   function drawSummary() {
     const m = meta(), s = m.settlement; if (!s) return;
-    panel('本关构筑回顾', '普通模式');
-    const seconds = Math.floor(s.time || 0), time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-    txt((s.win ? '挑战成功' : '挑战失败') + ' · 第 ' + s.stage + ' 页 · Lv.' + s.level + ' · 击杀 ' + s.kills + ' · ' + time + ' · 墨点 +' + s.earned, 48, 88, 14, s.win ? INK : RED, 'left', true);
-    txt('本局表现 ' + s.score + ' = 深度 ' + s.depthScore + ' + Boss 无伤 ' + s.flawlessBosses, 48, 116, 15, INK, 'left', true);
-    const scores = [0, 1, 2].map(i => s.rankScores[i] == null ? '--' : s.rankScores[i]).join(' / ');
-    txt('认证 ' + scores + ' · 平均 ' + (Math.round(s.rankAverage * 10) / 10).toFixed(1), 48, 140, 14, DARK);
-    const progress = m.rankProgress();
-    const next = m.data.rank >= 18 ? '大师认证已完成' : (progress.needsClear && progress.requiredScore <= 0 ? '完成一次通关晋升大师' : (progress.requiredScore > 100 ? '先提升前两席成绩' : '再打出 ' + progress.requiredScore + ' 分晋升'));
-    txt(next + (s.promoted ? ' · 已晋升 ' + m.rankInfo(s.newRank).name : ''), 48, 162, 13, PURPLE, 'left', true);
-    [['skills', '技能'], ['affixes', '词条'], ['equipment', '装备'], ['damage', '伤害']].forEach(([id, name], i) => button({ x: 48 + i * 140, y: 174, w: 124, h: 34 }, name, () => { m.summaryTab = id; page = 0; }, { active: m.summaryTab === id }));
+    drawSummaryHeading(s);
+    [['skills', '技能'], ['affixes', '词条'], ['equipment', '装备'], ['damage', '伤害']].forEach(([id, name], i) => button({ x: 48 + i * 140, y: 202, w: 124, h: 34 }, name, () => { m.summaryTab = id; page = 0; }, { active: m.summaryTab === id }));
     const entries = summaryEntries(), per = 6, shown = entries.slice(page * per, page * per + per);
     shown.forEach((entry, i) => {
-      const col = i % 2, row = Math.floor(i / 2), r = { x: 48 + col * 602, y: 224 + row * 126, w: 570, h: 104 };
+      const col = i % 2, row = Math.floor(i / 2), r = { x: 48 + col * 602, y: 248 + row * 108, w: 570, h: 96 };
       let name = '', color = INK, desc = '', right = '';
-      if (m.summaryTab === 'skills') { name = SKILL_DEFS[entry.id].name + ' Lv.' + entry.lvl; color = attrOf(entry.id); desc = window.UICopy ? window.UICopy.skillShort(entry.id) : SKILL_DEFS[entry.id].desc; right = '辅 ' + entry.supports.length + '/' + supportCap(); }
-      else if (m.summaryTab === 'affixes') { name = entry.def.name + (entry.count > 1 ? ' ×' + entry.count : ''); desc = window.UICopy ? window.UICopy.affixShort(entry.def) : entry.def.desc; }
+      if (m.summaryTab === 'skills') { name = SKILL_DEFS[entry.id].name + ' Lv.' + entry.lvl; color = attrOf(entry.id); desc = window.UICopy ? window.UICopy.skillShort(entry.id) : SKILL_DEFS[entry.id].desc; right = '辅 ' + entry.supports.length + '/' + supportCap(page * per + i, s.stage); }
+      else if (m.summaryTab === 'affixes') { name = entry.def.name + (entry.count > 1 ? ' ×' + entry.count : ''); desc = STAT_AFFIX_IDS.has(entry.def.id) && window.AffixQualityRuntime ? AffixQualityRuntime.statSummary(entry.def.id) : (window.UICopy ? window.UICopy.affixShort(entry.def) : entry.def.desc); }
       else if (m.summaryTab === 'equipment') { const eq = entry.eq; name = ITEM_DEFS[eq.key].name; color = RARITY_LIST[rarityIndex(eq)].color; desc = window.UICopy ? window.UICopy.itemShort(eq.key, rarityIndex(eq), eq.roll) : itemDescription(eq.key, rarityIndex(eq), eq.roll); right = equipmentLevelText(eq, s.growth); }
-      else { name = damageSourceName(entry.id); color = damageSourceColor(entry.id); right = Math.round(entry.value).toLocaleString() + ' 伤害'; desc = '伤害占比 ' + (entry.total ? (entry.value / entry.total * 100).toFixed(1) : '0.0') + '%'; }
+      else { name = damageSourceName(entry.id); color = damageSourceColor(entry.id); right = Math.round(entry.value).toLocaleString() + ' 伤害'; }
       ctx.fillStyle = 'rgba(255,250,238,0.94)'; ctx.fillRect(r.x, r.y, r.w, r.h); jrect(r.x, r.y, r.w, r.h, color, 1.6);
-      txt(name, r.x + 16, r.y + 30, 16, color, 'left', true); txt(right, r.x + r.w - 16, r.y + 29, 12, DARK, 'right');
-      ctx.font = '12px ' + FONT; ctx.fillStyle = DARK; lines(desc, r.x + 16, r.y + 60, r.w - 32, 18, 2);
-      if (m.summaryTab !== 'damage') hits.push({ rect: r, action: () => { if (!window.UICopy) return; if (m.summaryTab === 'skills') window.UICopy.skillDetail(entry); else if (m.summaryTab === 'affixes') window.UICopy.affixDetail(entry); else window.UICopy.itemDetail(entry.eq, entry.slot, s.growth); }, enabled: true });
+      txt(name, r.x + 16, r.y + 29, 16, color, 'left', true); txt(right, r.x + r.w - 16, r.y + 28, 12, DARK, 'right');
+      if (m.summaryTab === 'damage') {
+        const share = entry.total > 0 ? entry.value / entry.total : 0, trackW = r.w - 120;
+        ctx.fillStyle = 'rgba(228,223,211,0.65)'; ctx.fillRect(r.x + 16, r.y + 51, trackW, 10); jrect(r.x + 16, r.y + 51, trackW, 10, 'rgba(90,80,60,0.18)', 0.7);
+        if (share > 0) {
+          ctx.save(); ctx.beginPath(); ctx.rect(r.x + 18, r.y + 53, (trackW - 4) * share, 6); ctx.clip();
+          scribbleFill(r.x + 18, r.y + 53, Math.max(1, (trackW - 4) * share), 6, color); ctx.restore();
+        }
+        txt((share * 100).toFixed(1) + '%', r.x + r.w - 16, r.y + 65, 14, color, 'right', true);
+      } else {
+        ctx.font = '12px ' + FONT; ctx.fillStyle = DARK; lines(desc, r.x + 16, r.y + 58, r.w - 32, 18, 2);
+        hits.push({ rect: r, action: () => { if (!window.UICopy) return; if (m.summaryTab === 'skills') window.UICopy.skillDetail(entry, page * per + i, s.stage); else if (m.summaryTab === 'affixes') window.UICopy.affixDetail(entry); else window.UICopy.itemDetail(entry.eq, entry.slot, s.growth); }, enabled: true });
+      }
     });
-    if (!shown.length) txt('本局暂无记录', W / 2, 350, 17, GRAY, 'center');
-    pager(entries.length, per, 590);
-    button({ x: W / 2 - 150, y: 638, w: 300, h: 46 }, '完成结算', () => m.continueSettlement(), { size: 16 });
+    if (!shown.length) txt('本局暂无记录', W / 2, 380, 17, GRAY, 'center');
+    pager(entries.length, per, 584);
+    button({ x: W / 2 - 150, y: 638, w: 300, h: 46 }, '收下批改', () => m.continueSettlement(), { size: 16, color: RED });
   }
 
   function drawTestEnd() {
@@ -425,8 +502,8 @@
     shown.forEach((entry, i) => {
       const col = i % 2, row = Math.floor(i / 2), r = { x: 70 + col * 580, y: 196 + row * (per === 6 ? 108 : 174), w: 550, h: per === 6 ? 90 : 150 };
       let name = '', desc = '', color = INK, right = '', tag = '', iconMeta = null, equipmentIcon = null;
-      if (view.tab === 'skills') { name = SKILL_DEFS[entry.id].name; desc = window.UICopy ? window.UICopy.skillShort(entry.id) : SKILL_DEFS[entry.id].desc; color = attrOf(entry.id); right = '辅 ' + entry.supports.length + '/' + supportCap(); tag = '主动 · ' + skillTagText(entry.id); iconMeta = { id: entry.id, kind: 'active', level: entry.lvl, state: entry.supports.length + '/' + supportCap() }; }
-      else if (view.tab === 'affixes') { name = entry.def.name + (entry.count > 1 ? ' ×' + entry.count : ''); desc = window.UICopy ? window.UICopy.affixShort(entry.def) : entry.def.desc; }
+      if (view.tab === 'skills') { name = SKILL_DEFS[entry.id].name; desc = window.UICopy ? window.UICopy.skillShort(entry.id) : SKILL_DEFS[entry.id].desc; color = attrOf(entry.id); right = '辅 ' + entry.supports.length + '/' + supportCap(view.page * per + i); tag = '主动 · ' + skillTagText(entry.id); iconMeta = { id: entry.id, kind: 'active', level: entry.lvl, state: entry.supports.length + '/' + supportCap(view.page * per + i) }; }
+      else if (view.tab === 'affixes') { name = entry.def.name + (entry.count > 1 ? ' ×' + entry.count : ''); desc = STAT_AFFIX_IDS.has(entry.def.id) && window.AffixQualityRuntime ? AffixQualityRuntime.statSummary(entry.def.id) : (window.UICopy ? window.UICopy.affixShort(entry.def) : entry.def.desc); }
       else { const eq = entry.eq, ri = rarityIndex(eq); name = ITEM_DEFS[eq.key].name; desc = window.UICopy ? window.UICopy.itemShort(eq.key, ri, eq.roll) : itemDescription(eq.key, ri, eq.roll); color = RARITY_LIST[ri].color; right = equipmentLevelText(eq) + ' · ' + RARITY_LIST[ri].name; equipmentIcon = eq; }
       ctx.fillStyle = 'rgba(255,250,238,0.95)'; ctx.fillRect(r.x, r.y, r.w, r.h); jrect(r.x, r.y, r.w, r.h, color, 1.7);
       const hasIcon = (iconMeta && window.SkillIconRuntime) || (equipmentIcon && window.EquipmentIconRuntime);
