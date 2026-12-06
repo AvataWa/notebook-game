@@ -35,7 +35,7 @@ function findOneCellPockets(map) {
 }
 function runGenerationTests(amount) {
   const started = Date.now();
-  let minOpen = 1, maxOpen = 0, bossRoutes = 0;
+  let minOpen = 1, maxOpen = 0, bossRoutes = 0, edgeOpenings = 0;
   for (let seed = 1; seed <= amount; seed++) {
     const map = setup(seed);
     assert.strictEqual(map.cells.length, 560);
@@ -51,9 +51,17 @@ function runGenerationTests(amount) {
       assert(region.cells.length >= 3, `seed ${seed}: tiny interleaved region ${region.id}`);
     }
     for (let i = 0; i < map.cells.length; i++) {
+      const c = i % 20, r = Math.floor(i / 20);
+      if (map.cells[i] === T.TYPE.HOLE) {
+        if (c === 0 || c === 19 || r === 0 || r === 27) edgeOpenings++;
+        if (c === 1) assert.strictEqual(map.cells[i - 1], T.TYPE.HOLE, `seed ${seed}: left edge has a thin paper strip`);
+        if (c === 18) assert.strictEqual(map.cells[i + 1], T.TYPE.HOLE, `seed ${seed}: right edge has a thin paper strip`);
+        if (r === 1) assert.strictEqual(map.cells[i - 20], T.TYPE.HOLE, `seed ${seed}: top edge has a thin paper strip`);
+        if (r === 26) assert.strictEqual(map.cells[i + 20], T.TYPE.HOLE, `seed ${seed}: bottom edge has a thin paper strip`);
+      }
       if (map.cells[i] === T.TYPE.NORMAL) {
         assert.strictEqual(regionByCell[i], -1);
-        const c = i % 20, r = Math.floor(i / 20); let blockedSides = 0;
+        let blockedSides = 0;
         for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           const nc = c + d[0], nr = r + d[1];
           if (nc >= 0 && nc < 20 && nr >= 0 && nr < 28 && map.cells[nr * 20 + nc] !== T.TYPE.NORMAL) blockedSides++;
@@ -61,7 +69,7 @@ function runGenerationTests(amount) {
         assert(blockedSides < 3, `seed ${seed}: one-cell C-shaped dead end at ${i}`);
         continue;
       }
-      const id = regionByCell[i], c = i % 20, r = Math.floor(i / 20);
+      const id = regionByCell[i];
       assert(id >= 0 && regions[id].type === map.cells[i], `seed ${seed}: invalid region membership`);
       let expected = 0;
       if (r > 0 && regionByCell[i - 20] === id) expected |= 1;
@@ -91,7 +99,8 @@ function runGenerationTests(amount) {
     }
     if (seed % 100 === 0) console.log(`generated ${seed}/${amount}`);
   }
-  return { amount, bossRoutes, minOpen, maxOpen, ms: Date.now() - started };
+  assert(edgeOpenings > 0, 'test set did not exercise any paper-edge openings');
+  return { amount, bossRoutes, edgeOpenings, minOpen, maxOpen, ms: Date.now() - started };
 }
 function runInteractionTests() {
   let map = setup(20261130);
@@ -160,6 +169,65 @@ function runInteractionTests() {
   assert(finalDistance < 24, `wall chase stuck: ${initial} -> ${finalDistance}`);
   return { curlDive: true, projectileRules: true, wallChase: { seed: pair.seed, initial, finalDistance, usedPath } };
 }
+function runContourRoundingTests() {
+  setup(42);
+  let corners = 0, curves = 0, straightSamples = 0, paperEdgeBleed = 0;
+  const byType = new Set();
+  const recorder = {
+    beginPath() {}, moveTo() {}, closePath() {},
+    lineTo() {}, quadraticCurveTo() { curves++; }
+  };
+  for (const region of T._regions()) {
+    let regionCorners = 0;
+    for (const loop of region.loops) for (const point of loop) {
+      if (region.type === T.TYPE.HOLE) {
+        if (point.x < world.left || point.x > world.right || point.y < world.top || point.y > world.bottom) paperEdgeBleed++;
+        assert(point.x !== world.left && point.x !== world.right && point.y !== world.top && point.y !== world.bottom,
+          `region ${region.id}: paper-edge hole contour was not expanded beyond the paper`);
+      }
+      if (point.corner) { corners++; regionCorners++; byType.add(region.type); }
+      else straightSamples++;
+    }
+    assert(regionCorners >= 4, `region ${region.id}: contour has no rounded grid corners`);
+    T._regionPath(recorder, region);
+  }
+  assert(corners > 0 && curves === corners, `rounded path curve count mismatch: ${curves}/${corners}`);
+  assert(byType.has(T.TYPE.HOLE) && byType.has(T.TYPE.CURL), 'both holes and walls need rounded corners');
+  assert(straightSamples > corners, 'hand-drawn edge samples were incorrectly all marked as corners');
+  assert(paperEdgeBleed > 0, 'paper-edge holes did not exercise outward contour bleed');
+  return { corners, curves, straightSamples, paperEdgeBleed, types: Array.from(byType) };
+}
+function runPaperShadowTests() {
+  setup(3);
+  const originalDocument = global.document;
+  let cutoutMode = '', translated = null, rectArgs = null, drawn = null;
+  const fillRules = [], fillStyles = [];
+  const shadowCtx = {
+    setTransform() {}, save() {}, restore() {},
+    translate(x, y) { translated = [x, y]; },
+    fillRect(...args) { rectArgs = args; },
+    beginPath() {}, moveTo() {}, lineTo() {}, quadraticCurveTo() {}, closePath() {},
+    fill(rule) { fillRules.push(rule); fillStyles.push(this.fillStyle); },
+    set globalCompositeOperation(value) { cutoutMode = value; }
+  };
+  const canvas = { width: 0, height: 0, getContext: () => shadowCtx };
+  global.document = { createElement: () => canvas };
+  try {
+    T.drawPaperShadow({ drawImage(...args) { drawn = args; } });
+    const holeLoops = T._regions().filter(r => r.type === T.TYPE.HOLE).reduce((n, r) => n + r.loops.length, 0);
+    assert.strictEqual(cutoutMode, 'destination-out', 'paper shadow does not erase each hole independently');
+    assert.deepStrictEqual(translated, [9, 11], 'paper shadow offset changed');
+    assert.deepStrictEqual(rectArgs, [world.left + 9, world.top + 11, world.width, world.height], 'paper shadow outer rectangle changed');
+    assert.strictEqual(fillRules.length, holeLoops, 'paper shadow omitted a hole loop');
+    assert(fillRules.every(rule => rule === 'evenodd'), 'paper shadow hole fill rule changed');
+    assert(fillStyles.every(color => color === '#000000'), 'paper shadow cutout must be fully opaque');
+    assert(drawn && drawn[0] === canvas && drawn[1] === world.left - 32 && drawn[2] === world.top - 32,
+      'padded paper shadow cache was not drawn at the correct origin');
+    return { holeLoops, cutoutMode, offset: translated };
+  } finally {
+    if (originalDocument === undefined) delete global.document; else global.document = originalDocument;
+  }
+}
 function runAllStageTests() {
   const bossRadii = [51, 40, 30, 62, 38, 46, 58, 42, 54, 70, 58, 72, 64, 68, 76, 61, 57, 70, 63, 82];
   let checked = 0;
@@ -195,5 +263,7 @@ function runAllStageTests() {
 function setupSnapshot() { return T.snapshot(); }
 const generation = runGenerationTests(1000);
 const interactions = runInteractionTests();
+const contourRounding = runContourRoundingTests();
+const paperShadow = runPaperShadowTests();
 const allStages = runAllStageTests();
-console.log(JSON.stringify({ generation, interactions, allStages }, null, 2));
+console.log(JSON.stringify({ generation, interactions, contourRounding, paperShadow, allStages }, null, 2));

@@ -83,8 +83,8 @@
     const level = savedLevel(id);
     if (level >= 5) return false;
     const cost = CHARACTER_CONFIG.costs[level - 1];
-    if (meta().data.ink < cost) return false;
-    meta().data.ink -= cost; meta().data.characters[id] = level + 1; meta().save(); return true;
+    if (meta().data.characterTokens < cost) return false;
+    meta().data.characterTokens -= cost; meta().data.characters[id] = level + 1; meta().save(); return true;
   }
   function confirmSelection() {
     if (!pending) return false;
@@ -1419,7 +1419,7 @@
   }
   function drawCharacters() {
     hits = []; const desktop = isDesktopLayout(), start = state === 'metaCharacterSelect';
-    panel(start ? '选择出战角色' : '角色手账', start ? '每次战斗前可更换' : '墨点 ' + meta().data.ink);
+    panel(start ? '选择出战角色' : '角色手账', start ? '每次战斗前可更换' : '角色墨章 ' + meta().data.characterTokens);
     // 返回选角前的入口；Boss 选角单独保留来源。
     const goBack = () => { const source = pending && pending.kind === 'boss' ? 'metaBossChallenge' : 'metaHome'; pending = null; if (source === 'metaHome') meta().goHome(); else state = source; };
     button(desktop ? { x: 70, y: 630, w: 120, h: 40 } : { x: 296, y: 628, w: 58, h: 28 }, '返回', goBack);
@@ -1442,8 +1442,9 @@
       if (!start) {
         if (level < 5) text('下一级：' + d.levels[level], 184, 554, 12, GRAY); else text('五项能力已全部解锁', 184, 554, 12, PURPLE);
       }
+      if (!start) text('正式 Boss 每次掉落 1 个 · 消耗 2 / 4 / 6 / 8，升满共 20 个', 184, 580, 11, PURPLE);
       if (!start) button({ x: 934, y: 406, w: 250, h: 46 }, meta().data.character === d.id ? '当前出战' : '设为出战', () => selectCharacter(d.id), meta().data.character !== d.id, meta().data.character === d.id);
-      if (!start) button({ x: 934, y: 474, w: 250, h: 46 }, level >= 5 ? '已满级' : '升级 · ' + CHARACTER_CONFIG.costs[level - 1] + ' 墨点', () => upgradeCharacter(d.id), level < 5 && meta().data.ink >= CHARACTER_CONFIG.costs[level - 1]);
+      if (!start) button({ x: 934, y: 474, w: 250, h: 46 }, level >= 5 ? '已满级' : '升级 · ' + CHARACTER_CONFIG.costs[level - 1] + ' 角色墨章', () => upgradeCharacter(d.id), level < 5 && meta().data.characterTokens >= CHARACTER_CONFIG.costs[level - 1]);
       button({ x: 934, y: 542, w: 250, h: 46 }, start ? '开始战斗' : '以此角色出战', () => start ? CharacterRuntime.confirmSelection() : selectCharacter(d.id), true, false, d.color);
     } else {
       DEFS.forEach((d, i) => {
@@ -1479,7 +1480,7 @@
       }
       if (!start) {
         button({ x: 20, y: 568, w: 108, h: 38 }, meta().data.character === d.id ? '出战中' : '设为出战', () => selectCharacter(d.id), meta().data.character !== d.id, meta().data.character === d.id);
-        button({ x: 137, y: 568, w: 218, h: 38 }, level >= 5 ? '已满级' : '升级 · ' + CHARACTER_CONFIG.costs[level - 1] + ' 墨点', () => upgradeCharacter(d.id), level < 5 && meta().data.ink >= CHARACTER_CONFIG.costs[level - 1]);
+        button({ x: 137, y: 568, w: 218, h: 38 }, level >= 5 ? '已满级' : '升级 · ' + CHARACTER_CONFIG.costs[level - 1] + ' 角色墨章', () => upgradeCharacter(d.id), level < 5 && meta().data.characterTokens >= CHARACTER_CONFIG.costs[level - 1]);
       } else button({ x: 58, y: 578, w: 259, h: 46 }, '开始战斗 · ' + d.name, () => CharacterRuntime.confirmSelection(), true, false, d.color);
     }
   }

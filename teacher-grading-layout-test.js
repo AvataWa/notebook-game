@@ -82,7 +82,8 @@ async function run() {
   })()`);
   assert.equal(curveCount, 2, '分数下方应只有两条手写曲线');
   const firstPage = await visibleTexts();
-  assert.ok(firstPage.includes('47') && firstPage.includes('当前 47 分'));
+  assert.ok(firstPage.includes('47') && firstPage.includes('47 / -- / --') && firstPage.includes('最佳三局'));
+  assert.ok(!firstPage.includes('当前 47 分'), '结算页仍重复显示本局分数');
   assert.ok(firstPage.includes('想象力不错，下次把结局画完整！'));
   assert.ok(firstPage.includes('7. 墨潮') && !firstPage.some(text => text.startsWith('8. ')));
   await shot('01-mobile-teacher-grading');
@@ -104,7 +105,7 @@ async function run() {
     await evaluate(`(() => { const m=window.__metaRuntime; m.resetAll(); m.beginRun(); state='play'; player.level=100;
       m.run.flawlessBosses=${flawless}; m.settleRun(true); render(); })()`);
     const texts = await visibleTexts();
-    assert.ok(texts.includes(String(score)) && texts.includes('当前 ' + score + ' 分') && texts.includes(comment), '高分结算或评语错误：' + score);
+    assert.ok(texts.includes(String(score)) && texts.includes(score + ' / -- / --') && texts.includes(comment), '三席成绩、高分结算或评语错误：' + score);
     await shot(name);
   }
   await clickLogical(187, 634);

@@ -39,8 +39,8 @@ isDesktopLayout = () => false; resize();
   get cam() { return { x: camX, y: camY }; }, get view() { return { w: VIEW_W, h: VIEW_H }; },
   get bounds() { return { l: WORLD_L, r: WORLD_R, t: WORLD_T, b: WORLD_B }; }
 };`);
-let failed = 0;
-function test(name, fn) { try { fn(); console.log('OK  ' + name); } catch (e) { failed++; console.log('ERR ' + name + ': ' + e.message); } }
+let failed = 0, passed = 0;
+function test(name, fn) { try { fn(); passed++; console.log('OK  ' + name); } catch (e) { failed++; console.log('ERR ' + name + ': ' + e.message); } }
 function assert(ok, msg) { if (!ok) throw new Error(msg); }
 function fresh() { G.resetGame(); G.applyOption(0); }
 function pointer(type, id, x, y) { handlers[type]({ pointerId: id, clientX: x, clientY: y, preventDefault() {} }); }
@@ -325,6 +325,27 @@ test('竖屏四选一紧凑居中且避开养成，普通三选一宽度不变',
   G.layoutCards(3);
   assert(G.cardRects.every(r => r.w === 280 && r.x === 47), '普通三选一卡片宽度被意外修改');
 });
+test('竖屏四选一 worst-case 长卡片不碰放弃刷新和养成', () => {
+  fresh(); G.state = 'levelup'; G.cards.length = 0;
+  window.CharacterRuntime = global.CharacterRuntime = { hasRerolls: () => true };
+  try {
+    const long = '这是一段用于验证四选一最坏布局的长说明，必须完整换行并且不能侵入底部操作按钮。';
+    for (let i = 0; i < 4; i++) G.cards.push({ kind: 'active+', skill: 'cyclone', name: '长说明技能 Lv2', desc: long });
+    G.layoutCards(4); G.drawCards('测试');
+    const first = G.cardRects[0], last = G.cardRects[G.cardRects.length - 1];
+    assert(first.y >= 66, '四选一长卡片向上越界：' + first.y);
+    assert(last.y + last.h + 12 <= G.skipOptionRect.y,
+      '第四张卡片与放弃/刷新操作行重叠：' + JSON.stringify({ card: last, action: G.skipOptionRect }));
+    assert(G.skipOptionRect.y + G.skipOptionRect.h + 12 <= G.buildY,
+      '放弃/刷新操作行与养成按钮重叠：' + JSON.stringify({ action: G.skipOptionRect, buildY: G.buildY }));
+    for (let i = 0; i < G.cardRects.length; i++) {
+      const r = G.cardRects[i], c = G.cards[i], detail = c.detailLines.length;
+      if (!detail) continue;
+      const detailY = r.y + 59 + (c.roleLabel ? 12 : 0) + c.descLines.length * 12 + (detail - 1) * 10;
+      assert(detailY <= r.y + r.h - 10, '长卡片补充说明压到底部选择提示');
+    }
+  } finally { delete window.CharacterRuntime; delete global.CharacterRuntime; }
+});
 test('最长三选一收窄后仍为刷新按钮和养成预留间距', () => {
   fresh(); G.state = 'levelup'; G.player.characterId = 'draft'; G.cards.length = 0;
   window.CharacterRuntime = global.CharacterRuntime = { hasRerolls: () => true };
@@ -414,5 +435,5 @@ test('墨迹持续伤害跳字使用低透小字且不闪白', () => {
   assert(text && text.color === '#1a2b8f' && text.shadowBlur === 0, '持续伤害跳字仍闪白或带光晕');
   assert(text.font.startsWith('10px') && Math.abs(text.alpha - 0.58) < 1e-8, '持续伤害跳字没有使用低透小字');
 });
-console.log(failed ? 'UI_TEST_FAILURES: ' + failed : 'UI_TEST_OK (23/23)');
+console.log(failed ? 'UI_TEST_FAILURES: ' + failed : `UI_TEST_OK (${passed}/${passed + failed})`);
 process.exit(failed ? 1 : 0);

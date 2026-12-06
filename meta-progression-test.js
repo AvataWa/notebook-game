@@ -111,7 +111,8 @@ test('老师判卷保存构筑，以红笔双线分数和评语替代密集公�
   assert(M.summaryTab === 'damage', '构筑回顾没有默认展示伤害统计');
   M.summaryTab = 'skills'; drawTexts.length = 0; drawCurves.length = 0; G.render();
   assert(drawTexts.some(t => t.includes('挑战失败')) && drawTexts.some(t => t.includes('Lv.3')) && drawTexts.includes('辅 1/2'), '失败结果或开局两辅助槽的主动回顾缺失');
-  assert(drawTexts.includes('当前 2 分') && drawTexts.includes('想象力不错，下次把结局画完整！') && drawTexts.includes('收下批改'), '老师评分、评语或按钮缺失');
+  assert(drawTexts.includes('最佳三局') && drawTexts.includes('2 / -- / --') && drawTexts.includes('想象力不错，下次把结局画完整！') && drawTexts.includes('收下批改'), '三席成绩、老师评语或按钮缺失');
+  assert(!drawTexts.includes('当前 2 分'), '大分数下方仍重复显示本局分数');
   assert(drawCurves.length === 2, '分数下方不是两条手写曲线：' + drawCurves.length);
   assert(!drawTexts.some(t => t.includes('本局表现') || t.includes('认证 ')), '首屏仍显示详细分数公式或认证记录');
   M.summaryTab = 'affixes'; drawTexts.length = 0; G.render(); assert(drawTexts.some(t => t.includes('×2')) && drawTexts.includes('潜墨'), '三选一词条回顾缺失');

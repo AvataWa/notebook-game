@@ -1,6 +1,6 @@
 /* 出战角色：固定起手、独立五级成长与差异化战斗规则。 */
 const CHARACTER_CONFIG = {
-  costs: [80, 160, 320, 600],
+  costs: [2, 4, 6, 8], // 角色墨章：单个角色升满共消耗 20 个
   /* 一笔到底只从清怪、单体与操作门槛都适合开局的主动中随机。 */
   singleStarters: [
     'cyclone', 'volcanic', 'tornado', 'arc', 'spark', 'ballista', 'boomerang',

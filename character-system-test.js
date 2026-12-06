@@ -37,9 +37,11 @@ eval(src + `
   resetGame, resetInkField, render, resize, skillCalc, buildOptions, applyOption, rerollOptions,
   applyLevelEquipment: (...args) => window.__buildRuntime.applyLevelEquipment(...args),
   chargeParry, chargeTurf, showParryFloat, updateSkills, enterDive, exitDive, toggleDive, update, castAbsorb, castInkSurge,
-  reflectEnemyBullet, reflectMeleeSwing, hurtEnemy, hurtPlayer, killEnemy, spawnEnemy, supportUsable,
+  reflectEnemyBullet, reflectMeleeSwing, hurtEnemy, hurtPlayer, killEnemy, spawnEnemy, spawnBoss, supportUsable,
+  collectCharacterToken,
   get player() { return player; }, get enemies() { return enemies; }, get minions() { return minions; },
   get bullets() { return bullets; }, get ebullets() { return ebullets; }, get cards() { return cards; }, get floats() { return floats; },
+  get drops() { return drops; }, set drops(v) { drops = v; },
   get lightnings() { return lightnings; }, get damageStats() { return damageStats; }, get BATTLE() { return BATTLE; }, get keys() { return keys; },
   get camX() { return camX; }, get camY() { return camY; }, get VIEW_W() { return VIEW_W; }, get VIEW_H() { return VIEW_H; },
   get state() { return state; }, set state(v) { state = v; },
@@ -76,15 +78,42 @@ function target() {
   e.hp = e.maxhp = 9999; e.stunT = 999; e.r = 8; return e;
 }
 
-test('存档包含角色与五级数据，升级扣墨点并持久化', () => {
+test('角色升级消耗 2／4／6／8 枚墨章，总计 20，墨点不变并持久化', () => {
   G.M.resetAll();
-  assert(G.M.data.character === 'draft' && G.M.data.characters.draft === 1, '默认角色存档错误');
-  G.M.data.ink = 1000;
-  assert(G.C.upgradeCharacter('draft') && G.M.data.characters.draft === 2 && G.M.data.ink === 920, '角色一级升级扣费错误');
-  G.M.data.characters.draft = 4; G.M.data.ink = 600;
-  assert(G.C.upgradeCharacter('draft') && G.M.data.characters.draft === 5 && G.M.data.ink === 0, '五级升级扣费错误');
-  assert(!G.C.upgradeCharacter('draft'), '满级后仍可消费');
+  assert(G.M.data.character === 'draft' && G.M.data.characters.draft === 1 && G.M.data.characterTokens === 0, '默认角色存档错误');
+  G.M.data.ink = 1000; G.M.data.characterTokens = 20;
+  for (const cost of [2, 4, 6, 8]) {
+    const before = G.M.data.characterTokens, level = G.M.data.characters.draft;
+    assert(G.C.upgradeCharacter('draft') && G.M.data.characters.draft === level + 1 && G.M.data.characterTokens === before - cost, '角色升级档位或扣费错误：' + cost);
+    assert(G.M.data.ink === 1000, '角色升级仍消耗墨点');
+  }
+  assert(G.M.data.characterTokens === 0 && !G.C.upgradeCharacter('draft'), '总消耗不是 20 或满级后仍可消费');
+  const saved = JSON.parse(stored['notebook-meta-v1']);
+  assert(saved.characters.draft === 5 && saved.characterTokens === 0 && saved.ink === 1000, '角色等级或墨章没有保存');
   assert(G.C.selectCharacter('parry') && JSON.parse(stored['notebook-meta-v1']).character === 'parry', '出战选择没有保存');
+});
+
+test('墨章不足不能升级，旧角色等级不会因新材料重算', () => {
+  G.M.resetAll(); G.M.data.ink = 5000; G.M.data.characters.draft = 4; G.M.data.characterTokens = 5;
+  assert(!G.C.upgradeCharacter('draft') && G.M.data.characters.draft === 4 && G.M.data.characterTokens === 5, '不足 8 枚仍能升到五级');
+  assert(G.M.data.ink === 5000, '升级失败仍扣墨点');
+});
+
+test('正式 Boss 必掉一枚角色墨章，实际拾取后才永久入库', () => {
+  fresh(); G.drops = []; G.spawnBoss(1); const boss = G.enemies[G.enemies.length - 1];
+  G.killEnemy(boss);
+  const token = G.drops.find(dr => dr.material === 'characterToken');
+  assert(token && token.amount === 1 && G.M.data.characterTokens === 0, 'Boss 墨章未掉落或未拾取提前入账');
+  G.player.x = token.x; G.player.y = token.y; G.update(0.01);
+  assert(G.M.data.characterTokens === 1 && !G.drops.includes(token), '靠近后没有实际拾取墨章');
+  assert(JSON.parse(stored['notebook-meta-v1']).characterTokens === 1, '拾取墨章没有立即写入存档');
+  assert(!G.collectCharacterToken(token) && G.M.data.characterTokens === 1, '同一掉落可重复入库');
+});
+
+test('Boss 练习模式不掉角色墨章', () => {
+  G.M.resetAll(); G.C.selectCharacter('draft'); G.M.beginBossTest(1); G.state = 'play';
+  G.killEnemy(G.enemies[G.enemies.length - 1]);
+  assert(!G.drops.some(dr => dr.material === 'characterToken') && G.M.data.characterTokens === 0, '练习模式仍产出角色墨章');
 });
 
 test('普通局和 Boss 都经过选角，并使用所选角色起手', () => {

@@ -124,7 +124,8 @@ async function run() {
     try { render(); } finally { ctx.fillText = original; }
     return seen;
   })()`);
-  assert.ok(perfectTexts.includes('100') && perfectTexts.includes('当前 100 分'), '桌面满分成绩没有正确绘制');
+  assert.ok(perfectTexts.includes('100') && perfectTexts.includes('100 / 2 / --') && perfectTexts.includes('最佳三局'), '桌面三席成绩或满分成绩没有正确绘制');
+  assert.ok(!perfectTexts.includes('当前 100 分'), '桌面结算仍重复显示本局分数');
   assert.ok(perfectTexts.includes('满分！这份涂鸦幻想值得贴上小红花！'), '桌面满分评语未同步');
   await shot('03-desktop-score-100');
   await clickLogical(640, 661);

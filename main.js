@@ -15,7 +15,7 @@ function isDesktopLayout() {
   const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   return window.innerWidth > 600 && !coarse;
 }
-// 地图 = 一本 16 开笔记本（184×260mm，高:宽 = 1.413），左装订三边纸边
+// 地图 = 一本 16 开笔记本（184×260mm，高:宽 = 1.413），铺在写实木纹桌面上
 const WORLD_W = 950, WORLD_H = 1342;
 const WORLD_L = -WORLD_W / 2, WORLD_R = WORLD_W / 2, WORLD_T = -WORLD_H / 2, WORLD_B = WORLD_H / 2;
 function clampW(v, m) { return Math.max(WORLD_L + m, Math.min(WORLD_R - m, v)); }
@@ -27,12 +27,10 @@ const ARC = '#4d9fff';
 const FLASH = '#b9b9ae';
 const PAPER = '#f5f1e6', LINE = '#c3d6ec', GRAY = '#9a9a9a';
 const FONT = '"Comic Sans MS","Segoe Print","Yuanti SC",cursive';
-/* 照片级写实素材：木纹桌面 + 金属铁环（衬托纸面的手绘涂鸦） */
+/* 写实木纹桌面衬托纸面的手绘涂鸦。 */
 const IMG = {};
 if (typeof Image !== 'undefined') {
-  for (const kv of [['desk', 'assets/desk.jpg'], ['ring', 'assets/ring.png']]) {
-    const im = new Image(); im.src = kv[1]; IMG[kv[0]] = im;
-  }
+  const im = new Image(); im.src = 'assets/desk.jpg'; IMG.desk = im;
 }
 function imgReady(im) { return !!im && im.complete && im.naturalWidth > 0; }
 const MAX_ACTIVES = 4, MAX_SUPPORTS = 4, MAX_LVL = 5;
@@ -872,7 +870,7 @@ function terrainSafe(entity, reference) {
   if (safe) { entity.x = safe.x; entity.y = safe.y; }
 }
 function ensureCoreDropReachable(dr) {
-  if (!dr || dr.kind !== 'material' || dr.material !== 'cores') return false;
+  if (!dr || dr.kind !== 'material' || !['cores', 'characterToken'].includes(dr.material)) return false;
   if (!terrainOn()) { dr.x = clampW(dr.x, 12); dr.y = clampH(dr.y, 12); return false; }
   const radius = player.r || 12;
   const reachable = TerrainRuntime.canOccupy(dr.x, dr.y, radius) &&
@@ -883,6 +881,26 @@ function ensureCoreDropReachable(dr) {
     TerrainRuntime.findSafe(player.x, player.y, radius, null);
   if (!safe) return false;
   dr.x = safe.x; dr.y = safe.y;
+  return true;
+}
+function spawnCharacterTokenDrop(enemy) {
+  const m = typeof window !== 'undefined' && window.__metaRuntime;
+  if (!enemy || !enemy.boss || !m || !m.run || m.run.mode === 'bossTest') return false;
+  drops.push({ kind: 'material', material: 'characterToken', amount: 1,
+    x: enemy.x, y: enemy.y + 66, bob: 2.55, dropT: 0 });
+  ensureCoreDropReachable(drops[drops.length - 1]);
+  return true;
+}
+function collectCharacterToken(dr) {
+  const m = typeof window !== 'undefined' && window.__metaRuntime;
+  if (!dr || dr.got || dr.kind !== 'material' || dr.material !== 'characterToken' || !m) return false;
+  const amount = Math.max(1, Math.floor(dr.amount || 1));
+  dr.got = true;
+  m.data.characterTokens = Math.min(999999, (m.data.characterTokens || 0) + amount);
+  drops = drops.filter(x => x !== dr);
+  m.save();
+  floats.push({ x: dr.x, y: dr.y - 18, txt: '角色墨章 +' + amount, t: 1.1, color: PURPLE });
+  toast('角色墨章 +' + amount + ' · 已收入角色手账');
   return true;
 }
 function resetGame() {
@@ -1682,8 +1700,10 @@ function killEnemy(e) {
   }
   if (e.boss) {
     shakeT = 0.5;
-    if (window.ExtractionRuntime && ExtractionRuntime.active()) { ExtractionRuntime.onBossKilled(e); return; }
     const bossTest = typeof window !== 'undefined' && window.__metaRuntime && window.__metaRuntime.run && window.__metaRuntime.run.mode === 'bossTest';
+    // 正式 Boss 必掉 1 枚角色墨章；仍须靠近拾取，练习与搜打撤提前返回也不会漏掉规则。
+    if (!bossTest) spawnCharacterTokenDrop(e);
+    if (window.ExtractionRuntime && ExtractionRuntime.active()) { ExtractionRuntime.onBossKilled(e); return; }
     // 局内不再投放装备；Boss 仅由套装系统投放永久制作材料。
     if (!bossTest && typeof BossSetRuntime !== 'undefined') BossSetRuntime.spawnBossRewards(e);
     if (bossTest) { crumpleT = 0.8; state = 'win'; }
@@ -2877,8 +2897,9 @@ function wrapCardDescription(text, maxWidth) {
   return lines;
 }
 function layoutCards(n) {
-  const compact = n === 4;
-  const baseH = compact ? 86 : 94, gap = compact ? 18 : 20;
+  const compact = n === 4, compactMobile = compact && !isDesktopLayout();
+  const baseH = compact ? (compactMobile ? 84 : 86) : 94;
+  const gap = compact ? (compactMobile ? 15 : 18) : 20;
   const cardW = compact ? 230 : 280, textW = cardW - 32;
   ctx.save();
   const heights = cards.map(c => {
@@ -2908,9 +2929,11 @@ function layoutCards(n) {
   });
   ctx.restore();
   const total = heights.reduce((sum, h) => sum + h, 0) + (n - 1) * gap;
-  // 升级时始终为“放弃本次”及可能出现的刷新按钮预留底部操作行。
-  const bottomLimit = buildRect.y - (state === 'levelup' ? 69 : 12);
-  const y0 = Math.max(74, Math.min(130 + (430 - total) / 2, bottomLimit - total));
+  // 四选一长卡片使用完整操作区预算：卡片 → 放弃/刷新 → 养成，各自保留 12px 间距。
+  const actionReserve = compactMobile ? 62 : 69;
+  const bottomLimit = buildRect.y - (state === 'levelup' ? actionReserve : 12);
+  const topLimit = compactMobile ? 66 : 74;
+  const y0 = Math.max(topLimit, Math.min(130 + (430 - total) / 2, bottomLimit - total));
   let y = y0;
   cardRects = cards.map((c, i) => {
     const h = heights[i], rect = { x: n === 4 ? (W - cardW) / 2 : 47, y, w: cardW, h };
@@ -3360,7 +3383,7 @@ function updateHazards(dt) {
 /* ---------- 主更新 ---------- */
 function update(dt) {
   const extraction = !!(window.ExtractionRuntime && ExtractionRuntime.active());
-  if (!extraction && finalRewardsPending && !drops.some(dr => dr.bossSet)) { finalRewardsPending = false; crumpleT = 0.8; state = 'win'; return; }
+  if (!extraction && finalRewardsPending && !drops.some(dr => dr.bossSet || dr.material === 'characterToken')) { finalRewardsPending = false; crumpleT = 0.8; state = 'win'; return; }
   gameTime += dt;
   updateTemporaryInkPatches(dt);
   regenInkResourceBudgets(dt);
@@ -3998,6 +4021,7 @@ function update(dt) {
     dr.bob += dt * 4;
     dr.dropT = (dr.dropT || 0) + dt;
     if (!window.__buildRuntime && Math.hypot(player.x - dr.x, player.y - dr.y) < 20) {
+      if (dr.material === 'characterToken') { collectCharacterToken(dr); continue; }
       dr.got = true;
       const it = ITEM_DEFS[dr.item];
       const cur = player.equip[it.slot];
@@ -4049,9 +4073,11 @@ function drawPaper(st) {
   // 保留木纹质感，但整体提亮，避免桌面上的 HUD 被深色背景吃掉
   ctx.fillStyle = 'rgba(255,244,224,0.38)';
   ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-  // 纸张投影 + 纸面
-  ctx.fillStyle = 'rgba(40,30,20,0.28)';
-  ctx.fillRect(WORLD_L + 9, WORLD_T + 11, WORLD_W, WORLD_H);
+  // 刻字先落在木桌上，后续纸面自然遮挡；抠洞缓存使用同一世界坐标复绘。
+  if (window.DeskEngravingRuntime) DeskEngravingRuntime.draw(ctx);
+  // 纸张投影与纸面使用相同的洞口轮廓；无地形时保留原来的矩形投影。
+  if (terrainOn() && TerrainRuntime.drawPaperShadow) TerrainRuntime.drawPaperShadow(ctx);
+  else { ctx.fillStyle = 'rgba(40,30,20,0.28)'; ctx.fillRect(WORLD_L + 9, WORLD_T + 11, WORLD_W, WORLD_H); }
   ctx.fillStyle = STAGE_PAPER[st - 1]; ctx.fillRect(WORLD_L, WORLD_T, WORLD_W, WORLD_H);
   ctx.save();
   ctx.beginPath(); ctx.rect(WORLD_L, WORLD_T, WORLD_W, WORLD_H); ctx.clip();
@@ -4131,33 +4157,7 @@ function drawPaper(st) {
   }
   if (terrainOn()) TerrainRuntime.drawBase(ctx, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
   ctx.restore();
-  // 左侧铁环装订：打孔 + 露出纸面的铁环 + 装订压痕
-  setSeed(77);
-  ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(0,0,0,0.13)'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(WORLD_L + 26, WORLD_T + 10); ctx.lineTo(WORLD_L + 26, WORLD_B - 10); ctx.stroke();
-  ctx.setLineDash([]);
-  for (let y = WORLD_T + 50; y < WORLD_B - 30; y += 80) {
-    if (imgReady(IMG.ring)) {
-      // 照片级金属铁环：只画纸外的金属弧，伸进纸里的弧线整段藏到纸下，只露两个穿孔铁环头
-      ctx.fillStyle = 'rgba(0,0,0,0.22)';
-      ctx.beginPath(); ctx.ellipse(WORLD_L + 2, y + 13, 15, 4, 0, 0, 7); ctx.fill();
-      ctx.save();
-      ctx.beginPath(); ctx.rect(x0, y0, WORLD_L - x0, y1 - y0); ctx.clip();   // 纸面以外才绘制
-      ctx.drawImage(IMG.ring, WORLD_L - 25, y - 18, 36, 36);
-      ctx.restore();
-      // 两个穿纸孔（深色小孔）
-      ctx.fillStyle = 'rgba(30,25,20,0.85)';
-      ctx.beginPath(); ctx.ellipse(WORLD_L + 4, y - 6.5, 3.2, 1.6, 0, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(WORLD_L + 4, y + 6.5, 3.2, 1.6, 0, 0, 7); ctx.fill();
-      // 孔口露出的两小段金属（从原图右弧裁出）
-      const s = 36 / 256;
-      ctx.drawImage(IMG.ring, 198, 26, 58, 70, WORLD_L - 25 + 198 * s, y - 18 + 26 * s, 58 * s, 70 * s);
-      ctx.drawImage(IMG.ring, 198, 160, 58, 70, WORLD_L - 25 + 198 * s, y - 18 + 160 * s, 58 * s, 70 * s);
-    } else {
-      jcircle(WORLD_L - 7, y, 11, '#8a8a8a', 3);  // 退回手绘铁环
-    }
-  }
-  // 上/右/下三边：真实纸张裁切边，不再画手绘线（保留纸张投影即可）
+  // 纸张仅保留裁切边与投影，不再绘制金属装订环、穿孔或压痕。
 }
 
 function drawBoss(e, c) {
@@ -5039,6 +5039,29 @@ function drawBossMaterialDrop(dr, bobY) {
   ctx.fillStyle = darkGold; ctx.textAlign = 'center'; ctx.fillText(label, dr.x, ly + 2, bw - 10);
   ctx.restore();
 }
+function drawCharacterTokenDrop(dr, bobY) {
+  const color = '#7250a5', pale = '#eadcff', dark = '#3d285d';
+  const age = Math.max(0, dr.dropT || 0), reveal = Math.min(1, age / 0.3);
+  const pulse = 0.5 + 0.5 * Math.sin(dr.bob * 1.4), beamH = 68 * reveal;
+  ctx.save();
+  ctx.globalAlpha = 0.1 + pulse * 0.025; ctx.fillStyle = color;
+  ctx.fillRect(dr.x - 13, dr.y - beamH, 26, beamH + 5);
+  ctx.globalAlpha = 0.82; ctx.strokeStyle = color; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(dr.x, dr.y + 5, 20 + pulse * 2, 7 + pulse, 0, 0, Math.PI * 2); ctx.stroke();
+  // 一张带批改印章的小纸片，和 Boss 制作材料的暗金菱形明确区分。
+  ctx.globalAlpha = 1; ctx.translate(dr.x, bobY); ctx.rotate(-0.08);
+  ctx.fillStyle = '#fff8e9'; ctx.fillRect(-12, -15, 24, 30); jrect(-12, -15, 24, 30, dark, 1.8);
+  jline(-7, -9, 7, -9, color, 1.2); jline(-7, -5, 4, -5, GRAY, 1);
+  jcircle(0, 5, 7, color, 1.8); jline(-4, 5, -1, 8, color, 1.8); jline(-1, 8, 5, 1, color, 1.8);
+  ctx.rotate(0.08); ctx.translate(-dr.x, -bobY);
+  const label = '角色墨章 ×' + Math.max(1, Math.floor(dr.amount || 1));
+  ctx.font = 'bold 13px ' + FONT;
+  const bw = Math.max(94, (ctx.measureText(label).width || 80) + 18), ly = dr.y - 32;
+  ctx.globalAlpha = 0.96; ctx.fillStyle = '#fff8e9'; ctx.fillRect(dr.x - bw / 2, ly - 14, bw, 23);
+  ctx.globalAlpha = 1; jrect(dr.x - bw / 2, ly - 14, bw, 23, color, 1.6);
+  ctx.fillStyle = dark; ctx.textAlign = 'center'; ctx.fillText(label, dr.x, ly + 2, bw - 10);
+  ctx.restore();
+}
 function render() {
   ctx.setTransform(viewScale, 0, 0, viewScale, 0, 0);
   ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
@@ -5167,7 +5190,8 @@ function render() {
   for (const dr of drops) {
     const bobY = dr.y + Math.sin(dr.bob) * 3;
     setSeed(7000 + Math.floor(dr.x));
-    if (dr.kind === 'material' && dr.bossSet) drawBossMaterialDrop(dr, bobY);
+    if (dr.kind === 'material' && dr.material === 'characterToken') drawCharacterTokenDrop(dr, bobY);
+    else if (dr.kind === 'material' && dr.bossSet) drawBossMaterialDrop(dr, bobY);
     else {
       jrect(dr.x - 8, bobY - 8, 16, 16, PICKUP, 2);
       jline(dr.x - 4, bobY, dr.x + 4, bobY, PICKUP, 2);

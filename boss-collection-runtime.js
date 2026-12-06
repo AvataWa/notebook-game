@@ -106,6 +106,7 @@
     m.save(); return true;
   }
   function collectMaterial(dr) {
+    if (dr && dr.material === 'characterToken') return collectCharacterToken(dr);
     if (dr && dr.bossSet === 'scribble' && Legacy) return Legacy.collectMaterial(dr);
     if (!dr || dr.kind !== 'material' || !setById[dr.bossSet] || !['cores', 'horns'].includes(dr.material)) return false;
     const d = data(dr.bossSet); if (!d) return false;

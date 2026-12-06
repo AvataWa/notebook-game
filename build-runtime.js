@@ -284,7 +284,8 @@
 
     const nearDrop = !player.surgeCharging && drops.find(dr => Math.hypot(player.x - dr.x, player.y - dr.y) < equipmentRule().pickupRadius);
     if (nearDrop) {
-      if (nearDrop.kind === 'material' && typeof BossSetRuntime !== 'undefined') BossSetRuntime.collectMaterial(nearDrop);
+      if (nearDrop.material === 'characterToken') collectCharacterToken(nearDrop);
+      else if (nearDrop.kind === 'material' && typeof BossSetRuntime !== 'undefined') BossSetRuntime.collectMaterial(nearDrop);
       else collectEquipment(nearDrop);
       if (state === 'equipment') return;
     }

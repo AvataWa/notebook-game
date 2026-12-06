@@ -308,15 +308,18 @@
     button({ x: 48, y: 630, w: 120, h: 40 }, '返回 Esc', () => m.goHome());
     [['basic', '基础'], ['active', '主动'], ['ink', '墨水']].forEach(([id, name], i) => button({ x: 48 + i * 150, y: 86, w: 134, h: 40 }, name, () => { m.tab = id; page = 0; }, { active: m.tab === id }));
     button({ x: W - 190, y: 86, w: 142, h: 40 }, '重置天赋', () => m.resetTalents(), { color: PURPLE });
-    const entries = talentEntries(), per = 6, shown = entries.slice(page * per, page * per + per);
+    const entries = talentEntries(), per = 8, shown = entries.slice(page * per, page * per + per);
     shown.forEach((entry, i) => {
-      const col = i % 2, row = Math.floor(i / 2), r = { x: 48 + col * 602, y: 158 + row * 142, w: 570, h: 118 };
+      const col = i % 4, row = Math.floor(i / 4), r = { x: 48 + col * 302, y: 150 + row * 214, w: 278, h: 200 };
       const maxed = entry.level >= entry.max, cost = maxed ? 0 : entry.costs[entry.level];
+      const sign = entry.id === 'cd' ? '' : '+', current = sign + entry.level * entry.per + entry.unit;
       ctx.fillStyle = 'rgba(255,250,238,0.94)'; ctx.fillRect(r.x, r.y, r.w, r.h); jrect(r.x, r.y, r.w, r.h, maxed ? GRAY : INK, 1.6);
-      txt(entry.name + '  Lv.' + entry.level + '/' + entry.max, r.x + 18, r.y + 32, 17, INK, 'left', true);
-      const sign = entry.id === 'cd' ? '' : '+';
-      txt(entry.desc + ' ' + sign + entry.level * entry.per + entry.unit + (maxed ? '' : ' → ' + sign + (entry.level + 1) * entry.per + entry.unit), r.x + 18, r.y + 65, 14, DARK);
-      button({ x: r.x + r.w - 122, y: r.y + 66, w: 100, h: 38 }, maxed ? '已满' : cost + ' 墨点', () => m.upgradeTalent(entry.id), { enabled: !maxed && m.data.ink >= cost });
+      txt(entry.name, r.x + 16, r.y + 32, 17, INK, 'left', true, r.w - 32);
+      txt('Lv.' + entry.level + ' / ' + entry.max, r.x + 16, r.y + 60, 12, PURPLE, 'left', true);
+      txt('当前 · ' + entry.desc + ' ' + current, r.x + 16, r.y + 94, 13, DARK, 'left', false, r.w - 32);
+      txt(maxed ? '已经练到最高等级' : '下级 · ' + entry.desc + ' ' + sign + (entry.level + 1) * entry.per + entry.unit,
+        r.x + 16, r.y + 123, 13, maxed ? GRAY : DARK, 'left', false, r.w - 32);
+      button({ x: r.x + 16, y: r.y + 148, w: r.w - 32, h: 36 }, maxed ? '已满级' : '升级 · ' + cost + ' 墨点', () => m.upgradeTalent(entry.id), { enabled: !maxed && m.data.ink >= cost });
     });
     pager(entries.length, per, 620);
   }
@@ -413,13 +416,9 @@
     txt(String(s.score), W - 80, 72, 43, RED, 'center', true);
     drawTeacherUnderlines(W - 80, 84, 100);
     txt(m.teacherComment(s), 48, 110, 15, RED, 'left', true);
-    const ratio = Math.max(0, Math.min(1, s.score / 100));
-    ctx.fillStyle = 'rgba(255,250,238,0.94)'; ctx.fillRect(48, 128, W - 96, 16); jrect(48, 128, W - 96, 16, INK, 1.4);
-    if (ratio > 0) {
-      ctx.save(); ctx.beginPath(); ctx.rect(50, 130, (W - 100) * ratio, 12); ctx.clip();
-      scribbleFill(50, 130, (W - 100) * ratio, 12, RED); ctx.restore();
-    }
-    txt('当前 ' + s.score + ' 分', 48, 165, 12, DARK);
+    txt('最佳三局', 48, 142, 14, GRAY, 'left', true);
+    const scores = [0, 1, 2].map(i => s.rankScores[i] == null ? '--' : s.rankScores[i]).join(' / ');
+    txt(scores, 158, 142, 18, INK, 'left', true);
     const rank = s.promoted ? m.rankInfo(s.oldRank).name + ' → ' + m.rankInfo(s.newRank).name : m.rankInfo(s.newRank).name;
     txt(rank, W / 2, 165, s.promoted ? 13 : 17, INK, 'center', true);
     txt(summaryTargetText(s), W - 48, 165, 12, RED, 'right', true);

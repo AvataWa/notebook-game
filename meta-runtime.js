@@ -30,7 +30,7 @@
     return result;
   }
   function defaults() {
-    return { version: 3, ink: 0, paper: 0, talents: {}, specs: {}, inventory: [], inherited: null,
+    return { version: 3, ink: 0, paper: 0, characterTokens: 0, talents: {}, specs: {}, inventory: [], inherited: null,
       loadout: { head: null, body: null, hands: null, feet: null, acc: null }, bossSets: defaultBossSets(), equipment: createEquipmentGrowth(),
       character: 'draft', characters: { draft: 1 },
       rank: 0, rankScores: [], firstStages: [], firstBosses: [], stats: { runs: 0, wins: 0, highestStage: 1 } };
@@ -50,6 +50,7 @@
     const d = defaults();
     if (!raw || typeof raw !== 'object') return d;
     d.ink = clampInt(raw.ink, 0, 99999999, 0); d.paper = clampInt(raw.paper, 0, 99999999, 0);
+    d.characterTokens = clampInt(raw.characterTokens, 0, 999999, 0);
     // 保留旧版本已经取得的段位；新成绩只会继续提升，不会倒扣。
     d.rank = clampInt(raw.rank, 0, 18, 0);
     d.rankScores = Array.isArray(raw.rankScores) ? raw.rankScores.filter(x => Number.isFinite(+x))
@@ -481,15 +482,17 @@
     panel('墨点天赋', '墨点 ' + meta.ink); button(backButton(), '返回');
     const tabs = [{ id: 'basic', name: '基础' }, { id: 'active', name: '主动' }, { id: 'ink', name: '墨水' }];
     tabs.forEach((t, i) => button({ x: 24 + i * 111, y: 79, w: 105, h: 34 }, t.name, true, metaTab === t.id));
-    const entries = talentEntries(), per = 5, shown = entries.slice(metaPage * per, metaPage * per + per);
+    const entries = talentEntries(), per = 6, shown = entries.slice(metaPage * per, metaPage * per + per);
     shown.forEach((entry, i) => {
-      const y = 128 + i * 84, maxed = entry.level >= entry.max, cost = maxed ? 0 : entry.costs[entry.level];
-      const current = entry.level * entry.per, next = (entry.level + 1) * entry.per;
-      ctx.fillStyle = 'rgba(255,250,238,0.92)'; ctx.fillRect(24, y, 327, 76); jrect(24, y, 327, 76, maxed ? GRAY : INK, 1.4);
-      text(entry.name + '  Lv.' + entry.level + '/' + entry.max, 36, y + 25, 13, INK, 'left', true);
-      const sign = entry.id === 'cd' ? '' : '+';
-      text(entry.desc + ' ' + sign + current + entry.unit + (maxed ? '' : ' → ' + sign + next + entry.unit), 36, y + 51, 11, DARK);
-      button({ x: 269, y: y + 22, w: 68, h: 34 }, maxed ? '已满' : String(cost), !maxed && meta.ink >= cost);
+      const col = i % 2, row = Math.floor(i / 2), r = { x: col ? 193 : 24, y: 128 + row * 132, w: 158, h: 122 };
+      const maxed = entry.level >= entry.max, cost = maxed ? 0 : entry.costs[entry.level];
+      const current = entry.level * entry.per, next = (entry.level + 1) * entry.per, sign = entry.id === 'cd' ? '' : '+';
+      ctx.fillStyle = 'rgba(255,250,238,0.92)'; ctx.fillRect(r.x, r.y, r.w, r.h); jrect(r.x, r.y, r.w, r.h, maxed ? GRAY : INK, 1.4);
+      text(entry.name, r.x + 10, r.y + 22, 13, INK, 'left', true);
+      text('Lv.' + entry.level + ' / ' + entry.max, r.x + 10, r.y + 42, 10, PURPLE, 'left', true);
+      text('当前 ' + entry.desc + ' ' + sign + current + entry.unit, r.x + 10, r.y + 62, 10, DARK);
+      text(maxed ? '已满级' : '下级 ' + sign + next + entry.unit, r.x + 10, r.y + 79, 10, maxed ? GRAY : DARK);
+      button({ x: r.x + 10, y: r.y + 88, w: r.w - 20, h: 26 }, maxed ? '已满' : cost + ' 墨点', !maxed && meta.ink >= cost);
     });
     if (!shown.length) text('暂无可升级项目', W / 2, 300, 13, GRAY, 'center');
     const pg = pager(entries.length, per, 552); drawTalents.pg = pg;
@@ -608,13 +611,8 @@
     text(String(s.score), 297, 75, 36, RED, 'center', true);
     drawTeacherUnderlines(297, 82, 64);
     text(teacherComment(s), 30, 110, 11, RED, 'left', true);
-    const ratio = Math.max(0, Math.min(1, s.score / 100));
-    ctx.fillStyle = 'rgba(255,250,238,0.94)'; ctx.fillRect(30, 130, 315, 15); jrect(30, 130, 315, 15, INK, 1.2);
-    if (ratio > 0) {
-      ctx.save(); ctx.beginPath(); ctx.rect(32, 132, 311 * ratio, 11); ctx.clip();
-      scribbleFill(32, 132, 311 * ratio, 11, RED); ctx.restore();
-    }
-    text('当前 ' + s.score + ' 分', 30, 161, 9, DARK);
+    text('最佳三局', 30, 141, 10, GRAY, 'left', true);
+    text(scoreText(s.rankScores), 105, 141, 13, INK, 'left', true);
     const rank = s.promoted ? rankInfo(s.oldRank).name + ' → ' + rankInfo(s.newRank).name : rankInfo(s.newRank).name;
     text(rank, W / 2, 162, s.promoted ? 9 : 12, INK, 'center', true);
     text(summaryTargetText(s), 345, 161, 9, RED, 'right', true);
@@ -767,12 +765,15 @@
     if (state === 'metaTalents') {
       const tabs = ['basic', 'active', 'ink'];
       for (let i = 0; i < 3; i++) if (hit(p, { x: 24 + i * 111, y: 79, w: 105, h: 34 })) { metaTab = tabs[i]; metaPage = 0; return; }
-      const entries = talentEntries(), per = 5, shown = entries.slice(metaPage * per, metaPage * per + per);
-      for (let i = 0; i < shown.length; i++) if (hit(p, { x: 269, y: 128 + i * 84 + 22, w: 68, h: 34 })) { upgradeTalent(shown[i].id); return; }
+      const entries = talentEntries(), per = 6, shown = entries.slice(metaPage * per, metaPage * per + per);
+      for (let i = 0; i < shown.length; i++) {
+        const col = i % 2, row = Math.floor(i / 2);
+        if (hit(p, { x: (col ? 193 : 24) + 10, y: 128 + row * 132 + 88, w: 138, h: 26 })) { upgradeTalent(shown[i].id); return; }
+      }
       const pg = drawTalents.pg;
       if (pg && hit(p, pg.prev)) { metaPage = Math.max(0, metaPage - 1); return; }
       if (pg && hit(p, pg.next)) { metaPage = Math.min(pg.pages - 1, metaPage + 1); return; }
-      if (hit(p, { x: 119, y: 603, w: 137, h: 32 })) resetTalents();
+      if (hit(p, { x: 24, y: 610, w: 90, h: 32 })) resetTalents();
       return;
     }
     if (state === 'metaInventory') {

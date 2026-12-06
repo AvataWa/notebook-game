@@ -17,8 +17,8 @@
   const images = Object.create(null);
   let imagesRequested = false;
   let regions = [], regionByCell = new Int32Array(COUNT), masks = new Uint8Array(COUNT);
-  let underCache = null, overCache = null, cacheDirty = true;
-  const CACHE_SCALE = 1.25;
+  let underCache = null, overCache = null, cacheDirty = true, paperShadowCache = null;
+  const CACHE_SCALE = 1.25, PAPER_SHADOW_PAD = 32;
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function hash(x, y, seed) {
@@ -136,6 +136,7 @@
       if (c > 0 && regionByCell[i - 1] === id) masks[i] |= 8;
     }
     for (const region of regions) region.loops = traceRegionLoops(region);
+    paperShadowCache = null;
     cacheDirty = true;
   }
 
@@ -156,7 +157,7 @@
     }
     const loops = [];
     while (edges.size) {
-      const start = edges.keys().next().value; let current = start, previousDir = -1;
+      const start = edges.keys().next().value; let current = start, previousDir = -1, firstDir = -1;
       const points = []; let closed = false;
       for (let guard = 0; guard < 4096; guard++) {
         const candidates = edges.get(current); if (!candidates || !candidates.length) break;
@@ -167,20 +168,36 @@
           if (score > choiceScore) { choiceScore = score; choice = k; }
         }
         const edge = candidates.splice(choice, 1)[0]; if (!candidates.length) edges.delete(current);
+        if (firstDir < 0) firstDir = edge.dir;
         const parts = current.split(','), x0 = Number(parts[0]), y0 = Number(parts[1]);
         const wx0 = world.left + x0 * cw, wy0 = world.top + y0 * ch;
-        points.push({ x: wx0, y: wy0 });
+        // 只标记真正的网格拐角；边上的手抖采样点仍保持直线，避免把纸笔质感整体抹圆。
+        points.push({ x: wx0, y: wy0, corner: previousDir >= 0 && edge.dir !== previousDir });
         const wx1 = world.left + edge.x * cw, wy1 = world.top + edge.y * ch;
         const dx = wx1 - wx0, dy = wy1 - wy0;
+        const onPaperEdge = region.type === TYPE.HOLE && (
+          (edge.dir === 0 && y0 === 0) || (edge.dir === 1 && x0 === COLS) ||
+          (edge.dir === 2 && y0 === ROWS) || (edge.dir === 3 && x0 === 0));
         for (const t of [0.33, 0.67]) {
           const jitter = 1.2 + hash(Math.round(wx0 * 3 + t * 100), Math.round(wy0 * 3), currentSeed + region.id * 17) * 2.4;
           const normals = [[0, 1], [-1, 0], [0, -1], [1, 0]][edge.dir];
-          points.push({ x: wx0 + dx * t + normals[0] * jitter, y: wy0 + dy * t + normals[1] * jitter });
+          // 贯通纸边的洞口向外溢出，避免手绘抖动在纸边留下发丝级白纸。
+          const offset = onPaperEdge ? -8 : jitter;
+          points.push({ x: wx0 + dx * t + normals[0] * offset, y: wy0 + dy * t + normals[1] * offset });
         }
         previousDir = edge.dir; current = edge.to;
         if (current === start) { closed = true; break; }
       }
-      if (closed && points.length >= 4) loops.push(points);
+      if (closed && points.length >= 4) {
+        points[0].corner = previousDir >= 0 && firstDir !== previousDir;
+        if (region.type === TYPE.HOLE) for (const point of points) {
+          if (point.x === world.left) point.x -= 8;
+          else if (point.x === world.right) point.x += 8;
+          if (point.y === world.top) point.y -= 8;
+          else if (point.y === world.bottom) point.y += 8;
+        }
+        loops.push(points);
+      }
     }
     return loops;
   }
@@ -322,6 +339,37 @@
     }
   }
 
+  function connectEdgeHoles() {
+    // 距纸边仅一格的洞口直接贯通边缘，避免留下狭长、难以使用的纸条。
+    const source = cells.slice();
+    for (let i = 0; i < COUNT; i++) {
+      if (source[i] !== TYPE.HOLE) continue;
+      const c = i % COLS, r = Math.floor(i / COLS);
+      if (c === 1) cells[idx(0, r)] = TYPE.HOLE;
+      if (c === COLS - 2) cells[idx(COLS - 1, r)] = TYPE.HOLE;
+      if (r === 1) cells[idx(c, 0)] = TYPE.HOLE;
+      if (r === ROWS - 2) cells[idx(c, ROWS - 1)] = TYPE.HOLE;
+    }
+  }
+
+  function clearThinPaperStrips() {
+    // 连通修复若重新补上了纸边，则取消这一格洞口；只打开纸面，不会切断通路。
+    for (let pass = 0; pass < COUNT; pass++) {
+      let changed = false;
+      for (let i = 0; i < COUNT; i++) {
+        if (cells[i] !== TYPE.HOLE) continue;
+        const c = i % COLS, r = Math.floor(i / COLS);
+        const thinLeft = c === 1 && cells[idx(0, r)] !== TYPE.HOLE;
+        const thinRight = c === COLS - 2 && cells[idx(COLS - 1, r)] !== TYPE.HOLE;
+        const thinTop = r === 1 && cells[idx(c, 0)] !== TYPE.HOLE;
+        const thinBottom = r === ROWS - 2 && cells[idx(c, ROWS - 1)] !== TYPE.HOLE;
+        if (thinLeft || thinRight || thinTop || thinBottom) { cells[i] = TYPE.NORMAL; changed = true; }
+      }
+      if (!changed) break;
+      simplifyTerrain();
+    }
+  }
+
   function generate(seed) {
     currentSeed = seed | 0;
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
@@ -361,12 +409,44 @@
     simplifyTerrain();
     // 若清理恰好吞掉整类地形，只在已验证无死路的位置补回一块。
     ensureTerrainVariety();
+    // 边缘贯通、连通修复和碎块清理会相互影响，迭代到稳定后再生成轮廓。
+    for (let pass = 0; pass < 8; pass++) {
+      const before = cells.slice();
+      connectEdgeHoles();
+      comp = components(normal);
+      if (!comp.groups.length) { cells[centerIndex] = TYPE.NORMAL; comp = components(normal); }
+      comp.groups.sort((a, b) => b.length - a.length);
+      root = comp.groups[0].reduce((best, i) => {
+        const a = center(i), b = center(best);
+        return Math.hypot(a.x, a.y) + Math.abs(i - centerIndex) * 0.01 < Math.hypot(b.x, b.y) + Math.abs(best - centerIndex) * 0.01 ? i : best;
+      }, comp.groups[0][0]);
+      // 边缘贯通可能截断细条末端；把剩余纸面碎片重新接回主连通区。
+      for (let n = 1; n < comp.groups.length; n++) {
+        const group = comp.groups[n]; if (!group.length) continue;
+        let target = root, best = Infinity;
+        for (let k = 0; k < group.length; k += Math.max(1, Math.floor(group.length / 8))) {
+          const a = center(group[k]);
+          for (let j = 0; j < comp.groups[0].length; j += Math.max(1, Math.floor(comp.groups[0].length / 40))) {
+            const b = center(comp.groups[0][j]), d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (d < best) { best = d; root = group[k]; target = comp.groups[0][j]; }
+          }
+        }
+        repairConnection(root, target); root = target;
+      }
+      simplifyTerrain();
+      let stable = true;
+      for (let i = 0; i < COUNT; i++) if (cells[i] !== before[i]) { stable = false; break; }
+      if (stable) break;
+    }
+    clearThinPaperStrips();
+    // 最后一轮碎块清理可能恰好吞掉整类地形；补回后再次应用纸边约束。
+    if (!cells.includes(TYPE.HOLE) || !cells.includes(TYPE.CURL)) {
+      ensureTerrainVariety();
+      clearThinPaperStrips();
+    }
     comp = components(normal);
     comp.groups.sort((a, b) => b.length - a.length);
-    root = comp.groups[0].reduce((best, i) => {
-      const a = center(i), b = center(best);
-      return Math.hypot(a.x, a.y) + Math.abs(i - centerIndex) * 0.01 < Math.hypot(b.x, b.y) + Math.abs(best - centerIndex) * 0.01 ? i : best;
-    }, comp.groups[0][0]);
+    root = comp.groups[0][0];
     buildRegions();
     spawn = findSafe(0, 0, 12, null, true) || center(root);
     return cells;
@@ -620,16 +700,42 @@
     if (imagesRequested || typeof Image === 'undefined') return; imagesRequested = true;
     const desk = new Image(); desk.src = 'assets/desk.jpg'; images.desk = desk;
     desk.onload = () => { cacheDirty = true; };
+    const engraving = globalThis.DeskEngravingRuntime;
+    if (engraving) {
+      engraving.request();
+      engraving.onReady(() => { cacheDirty = true; });
+    }
   }
   function ready(im) { return im && im.complete && im.naturalWidth > 0; }
-  function regionPath(ctx, region) {
-    ctx.beginPath();
+  function appendRegionPath(ctx, region) {
     for (const loop of region.loops) {
       if (!loop.length) continue;
-      ctx.moveTo(loop[0].x, loop[0].y);
-      for (let i = 1; i < loop.length; i++) ctx.lineTo(loop[i].x, loop[i].y);
+      const count = loop.length;
+      const rounded = loop.map((p, i) => {
+        if (!p.corner) return { p, entry: p, exit: p };
+        const prev = loop[(i + count - 1) % count], next = loop[(i + 1) % count];
+        const prevLength = Math.hypot(prev.x - p.x, prev.y - p.y) || 1;
+        const nextLength = Math.hypot(next.x - p.x, next.y - p.y) || 1;
+        const trim = (length) => Math.min(16, cw * 0.22, ch * 0.22, length * 0.28);
+        const before = trim(prevLength), after = trim(nextLength);
+        return {
+          p,
+          entry: { x: p.x + (prev.x - p.x) * before / prevLength, y: p.y + (prev.y - p.y) * before / prevLength },
+          exit: { x: p.x + (next.x - p.x) * after / nextLength, y: p.y + (next.y - p.y) * after / nextLength }
+        };
+      });
+      ctx.moveTo(rounded[0].exit.x, rounded[0].exit.y);
+      for (let i = 1; i <= count; i++) {
+        const point = rounded[i % count];
+        ctx.lineTo(point.entry.x, point.entry.y);
+        if (point.p.corner) ctx.quadraticCurveTo(point.p.x, point.p.y, point.exit.x, point.exit.y);
+      }
       ctx.closePath();
     }
+  }
+  function regionPath(ctx, region) {
+    ctx.beginPath();
+    appendRegionPath(ctx, region);
   }
   function makeCache() {
     if (typeof document === 'undefined') return null;
@@ -723,6 +829,7 @@
           for (let y = Math.floor(world.top / ts) * ts; y < world.bottom; y += ts) o.drawImage(images.desk, x, y, ts, ts);
         o.fillStyle = 'rgba(255,244,224,0.34)'; o.fillRect(world.left, world.top, world.width, world.height);
       }
+      if (globalThis.DeskEngravingRuntime) globalThis.DeskEngravingRuntime.draw(o);
       drawHoleDirectionalShadow(o, region);
       o.restore();
     }
@@ -738,6 +845,33 @@
     underCache = under.canvas; overCache = over.canvas; cacheDirty = false;
   }
   function ensureCaches() { if (cacheDirty) buildCaches(); }
+  function buildPaperShadowCache() {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil((world.width + PAPER_SHADOW_PAD * 2) * CACHE_SCALE);
+    canvas.height = Math.ceil((world.height + PAPER_SHADOW_PAD * 2) * CACHE_SCALE);
+    const s = canvas.getContext('2d');
+    s.setTransform(CACHE_SCALE, 0, 0, CACHE_SCALE,
+      (PAPER_SHADOW_PAD - world.left) * CACHE_SCALE, (PAPER_SHADOW_PAD - world.top) * CACHE_SCALE);
+    s.fillStyle = 'rgba(40,30,20,0.28)';
+    s.fillRect(world.left + 9, world.top + 11, world.width, world.height);
+    // 在独立投影层逐洞擦除，避免复合填充在贯通纸边处残留细条。
+    s.globalCompositeOperation = 'destination-out';
+    s.fillStyle = '#000000';
+    s.save(); s.translate(9, 11);
+    for (const region of regions) if (region.type === TYPE.HOLE) {
+      regionPath(s, region); s.fill('evenodd');
+    }
+    s.restore();
+    return canvas;
+  }
+  function drawPaperShadow(ctx) {
+    if (!enabled) return;
+    if (!paperShadowCache) paperShadowCache = buildPaperShadowCache();
+    if (paperShadowCache) ctx.drawImage(paperShadowCache,
+      world.left - PAPER_SHADOW_PAD, world.top - PAPER_SHADOW_PAD,
+      world.width + PAPER_SHADOW_PAD * 2, world.height + PAPER_SHADOW_PAD * 2);
+  }
   function drawBase(ctx) {
     if (!enabled) return; requestImages(); ensureCaches();
     if (underCache) ctx.drawImage(underCache, world.left, world.top, world.width, world.height);
@@ -756,9 +890,10 @@
   const api = {
     COLS, ROWS, TYPE, configure, setStage, active, seed, generate, snapshot, counts,
     cellAt, cellTypeAt, canOccupy, findSafe, move, navigate, recover, ensureSurface,
-    lineClear, projectileHit, findPath, drawBase, drawForeground,
+    lineClear, projectileHit, findPath, drawPaperShadow, drawBase, drawForeground,
     _components: components, _center: center, _nearestCell: nearestCell,
     _regions: () => regions, _masks: () => masks, _regionByCell: () => regionByCell,
+    _regionPath: regionPath,
     _cacheInfo: () => ({ dirty: cacheDirty, under: !!underCache, over: !!overCache, scale: CACHE_SCALE })
   };
   return api;

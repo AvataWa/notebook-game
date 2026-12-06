@@ -43,6 +43,7 @@
   }
 
   function collectMaterial(dr) {
+    if (dr && dr.material === 'characterToken') return collectCharacterToken(dr);
     const d = data();
     if (!dr || dr.kind !== 'material' || dr.bossSet !== SET || !d || !['cores', 'horns'].includes(dr.material)) return false;
     const amount = Math.max(1, Math.floor(dr.amount || 1));
