@@ -113,7 +113,7 @@ test('选卡输入锁仍然有效，解锁后可直接装备', () => {
 
 test('卡牌标签与养成页不再出现入库和备用库概念', () => {
   const p = fresh();
-  assert(G.cardTypeLabel({ kind: 'active', id: 'cyclone' }) === '新主动', '主动标签仍附加入库信息');
+  assert(G.cardTypeLabel({ kind: 'active', id: 'cyclone' }) === '新落笔', '主动标签仍附加入库信息');
   assert(G.cardTypeLabel({ kind: 'support', skill: 'cyclone', sup: 'brutal' }) === '新辅助', '辅助标签仍附加入库信息');
   G.state = 'play'; __buildView.open(); __buildView.setTab('skills'); drawTexts.length = 0; G.render();
   assert(!drawTexts.some(t => /备用|入库|仓库/.test(t)), '养成页仍有仓库文案');

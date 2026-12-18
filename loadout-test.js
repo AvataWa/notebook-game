@@ -156,7 +156,7 @@ test('辅助详情最后绘制，关闭后可继续交换且界面无仓库文�
   mobilePointer('pointerdown', from); mobilePointer('pointerup', from);
   assert(UIDetail.isOpen && UIDetail.current.title === '落雷批注 Lv.1', '落雷批注轻点没有打开详情');
   fillTextLog.length = 0; G.render();
-  assert(fillTextLog.includes('落雷批注 Lv.1') && fillTextLog.join('').includes('每 0.80 秒雷击范围内 1 敌，造成 30% 技能伤害'), '落雷批注详情没有实际绘制');
+  assert(fillTextLog.includes('落雷批注 Lv.1') && fillTextLog.join('').includes('每 0.80 秒雷击范围内 1 敌，造成 30% 落笔伤害'), '落雷批注详情没有实际绘制');
   UIDetail.close(); G.render();
   assert(G.L.move(S(0, 0), S(0, 1)) && p.actives[0].supports[0].id === 'brutal' && p.actives[0].supports[1].id === 'areastorm', '关闭详情后辅助无法交换');
 });

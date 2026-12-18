@@ -23,13 +23,13 @@
   function entryRect() { return { x: W - 42, y: 58, w: 30, h: 30 }; }
   function rowIds(wide) {
     return wide
-      ? ['sound', 'volume', 'shake', 'narrative', ...(desktop ? ['fullscreen'] : [])]
-      : ['sound', 'shake', 'narrative'];
+      ? ['sound', 'volume', 'shake', 'narrative', 'tutorial', ...(desktop ? ['fullscreen'] : [])]
+      : ['sound', 'shake', 'narrative', 'tutorial'];
   }
   function layout() {
     const wide = W >= 700, ids = rowIds(wide);
     const w = wide ? (desktop ? 520 : 460) : Math.min(327, W - 48);
-    const h = wide ? 162 + ids.length * 70 : 466;
+    const h = wide ? 162 + ids.length * 70 : 526;
     const x = (W - w) / 2, y = (H - h) / 2;
     const result = {
       wide, ids, panel: { x, y, w, h },
@@ -114,12 +114,13 @@
     text('设置', W / 2, p.y + 43, 25, INK, 'center', true);
     text(l.wide ? '所有选择自动保存 · F11 切换全屏' : '选择会自动保存', W / 2, p.y + 68, 11, GRAY, 'center');
     for (const id of l.ids) {
-      if (id === 'sound') drawRow(l[id], '声音', '命中、技能与操作音效 · M 快速静音', !CombatFeelRuntime.muted);
+      if (id === 'sound') drawRow(l[id], '声音', '命中、落笔与运墨音效 · M 快速静音', !CombatFeelRuntime.muted);
       else if (id === 'volume') {
         const volume = CombatFeelRuntime.volume;
         drawRow(l[id], '主音量', '点击调整 · 25% 一档', volume > 0, volume + '%');
       } else if (id === 'shake') drawRow(l[id], '震屏', '镜头晃动、冲击位移与缩放回弹', shakeEnabled);
       else if (id === 'narrative') drawRow(l[id], '叙事提示', '选角开场与胜负结算短句', narrativeEnabled);
+      else if (id === 'tutorial') drawRow(l[id], '新手教学', '通用一次 · 每个角色首次补充', true, '重看');
       else if (id === 'fullscreen') drawRow(l[id], '全屏模式', '窗口位置与尺寸会自动记忆', fullscreen);
     }
     const saveText = desktop
@@ -155,6 +156,7 @@
       else if (l.volume && pointInRect(p, l.volume)) CombatFeelRuntime.cycleVolume();
       else if (pointInRect(p, l.shake)) toggleShake();
       else if (pointInRect(p, l.narrative)) toggleNarrative();
+      else if (pointInRect(p, l.tutorial) && globalThis.TutorialRuntime) TutorialRuntime.resetAll();
       else if (l.fullscreen && pointInRect(p, l.fullscreen)) toggleFullscreen();
       else if (pointInRect(p, l.close)) close();
       return;

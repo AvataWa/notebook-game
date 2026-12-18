@@ -26,7 +26,7 @@
       wide: `范围/线长 +${15 * n}%`,
       saturate: `范围伤害 +${20 * n}%`,
       soak: `范围内受伤 +${8 * n}%`,
-      sheath: `范围技能释放频率提升 ${10 * n}%`,
+      sheath: `范围落笔释放频率提升 ${10 * n}%`,
       pressboss: `对 Boss 伤害 +${15 * n}%`,
       core: `区域内圈伤害 +${30 * n}%`,
       retick: `范围伤害频率提升 ${18 * n}%`,
@@ -38,7 +38,7 @@
       combo: `连击每层伤害 +${6 * n}%，最多 5 层`,
       scrit: `打击暴击率 +${10 * n}%`,
       counter: `受击后打击伤害 +${30 * n}%（2 秒）`,
-      rapid: `打击技能释放频率提升 ${15 * n}%`,
+      rapid: `打击落笔释放频率提升 ${15 * n}%`,
       sweep: `打击范围 +${20 * n}%`,
       followup: `命中追加 ${40 * n}% 伤害`,
       leech: `命中回复 ${(0.3 * n).toFixed(1)}% 生命`,
@@ -73,13 +73,13 @@
   function skillDetail(a, slotIndex = player.actives.indexOf(a), stage = buildStage()) {
     const def = SKILL_DEFS[a.id], activeIndex = Math.max(0, slotIndex);
     const lines = [def.desc, `等级 Lv.${a.lvl}`, `辅助 ${a.supports.length}/${supportCap(activeIndex, stage)}`];
-    if (!a.supports.length) lines.push('尚未镶嵌辅助技能');
+    if (!a.supports.length) lines.push('尚未镶嵌辅助');
     for (const sp of a.supports) {
       const quality = window.AffixQualityRuntime ? AffixQualityRuntime.qualities[AffixQualityRuntime.qualityForSupport(sp)] : null;
       const description = window.AffixQualityRuntime ? AffixQualityRuntime.describeSupport(sp) : supDesc(sp.id, sp.lvl);
       lines.push(`◆ ${window.CharacterRuntime ? CharacterRuntime.supportName(sp.id) : SUPPORTS[sp.id].name} Lv.${sp.lvl}${quality ? ' · ' + quality.label : ''} · ${supportTagText(sp.id)}`, description);
     }
-    show({ title: def.name, subtitle: '完整机制', tag: '主动 · ' + skillTagText(a.id), body: lines.join('\n'), color: attrOf(a.id),
+    show({ title: def.name, subtitle: '完整机制', tag: '落笔 · ' + skillTagText(a.id), body: lines.join('\n'), color: attrOf(a.id),
       icon: window.SkillIconRuntime ? { id: a.id, kind: 'active', level: a.lvl, state: a.supports.length + '/' + supportCap(activeIndex, stage) } : null });
   }
   function affixDetail(entry) {

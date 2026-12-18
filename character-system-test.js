@@ -36,9 +36,9 @@ eval(src + `
 ;globalThis.G = {
   resetGame, resetInkField, render, resize, skillCalc, buildOptions, applyOption, rerollOptions,
   applyLevelEquipment: (...args) => window.__buildRuntime.applyLevelEquipment(...args),
-  chargeParry, chargeTurf, showParryFloat, updateSkills, enterDive, exitDive, toggleDive, update, castAbsorb, castInkSurge,
+  chargeParry, chargeTurf, showParryFloat, updateSkills, enterDive, exitDive, toggleDive, diveInkCost, update, castAbsorb, castInkSurge,
   reflectEnemyBullet, reflectMeleeSwing, hurtEnemy, hurtPlayer, killEnemy, spawnEnemy, spawnBoss, supportUsable,
-  collectCharacterToken,
+  collectCharacterToken, addInkStain,
   get player() { return player; }, get enemies() { return enemies; }, get minions() { return minions; },
   get bullets() { return bullets; }, get ebullets() { return ebullets; }, get cards() { return cards; }, get floats() { return floats; },
   get drops() { return drops; }, set drops(v) { drops = v; },
@@ -157,7 +157,7 @@ test('回锋弹反刷新主动，单个主动有刷新间隔，五级精准刷�
   G.player.absorbDuration = 0.3; G.player.absorbT = 0.3; G.chargeParry();
   assert(G.player.actives.every(a => a.t === 0 && a.characterRad === 1.2), '五级精准弹反没有刷新全部并扩大范围');
   G.showParryFloat();
-  assert(G.floats.some(f => f.txt === '精准回锋 ×3'), '精准弹反缺少回锋反馈');
+  assert(G.floats.some(f => f.txt === '精准落笔 ×3'), '精准弹反缺少回锋反馈');
   assert(!G.floats.some(f => f.txt.startsWith('弹反')), '回锋角色仍重复显示通用弹反');
 });
 
@@ -169,6 +169,112 @@ test('墨底游降低纸面减伤，潜墨施放记录残影并实际重演', ()
   G.exitDive(); assert(G.C.state.echoes.length === 1 && near(G.C.state.echoes[0].mul, 0.6), '退出潜墨残影数值错误');
   const before = G.bullets.length; G.update(0.41);
   assert(G.bullets.length > before && G.C.state.echoes.length === 0, '残影没有实际施放');
+});
+
+test('墨底游残影显示深蓝角色轮廓并在出手后淡出', () => {
+  const p = fresh('dive'); G.toggleDive(); p.actives[0].t = 0; G.updateSkills(0.01);
+  const entry = G.C.state.diveLog[0];
+  assert(entry.body && entry.body.bipedRig && entry.body.characterId === 'dive', '残影没有保存角色骨架与外观');
+  const seen = [], baseDraw = global.CreatureGameRuntime.drawPlayer;
+  global.CreatureGameRuntime.drawPlayer = function(c, body, color) {
+    if (body === entry.body) seen.push(color);
+    return baseDraw(c, body, color);
+  };
+  try {
+    G.render();
+    assert(seen.length === 1 && seen[0] === '#286d9b', '潜墨记录没有复用深蓝角色本体');
+    G.exitDive(); G.update(0.41);
+    assert(G.C.state.echoes.length === 0 && G.C.state.echoGhosts.length === 1, '出手后没有保留短暂角色残影');
+    seen.length = 0; G.render();
+    assert(seen.length === 1 && seen[0] === '#286d9b', '重演出手后角色残影不可见');
+    G.update(0.43); assert(G.C.state.echoGhosts.length === 0, '残影没有在演出结束后清理');
+  } finally { global.CreatureGameRuntime.drawPlayer = baseDraw; }
+});
+
+test('墨底游专属基础耗墨 12／24，省墨叠加且其他角色不变', () => {
+  let p = fresh('dive'); G.resetInkField();
+  assert(G.diveInkCost() === 24, '墨底游非己方墨迹基础耗墨不是 24');
+  G.addInkStain(p.x, p.y, 1, 50, '#286d9b', false, false);
+  assert(G.diveInkCost() === 12, '墨底游己方墨迹基础耗墨不是 12');
+  p.affixes.dive.inksaver = true;
+  assert(near(G.diveInkCost(), 12 * 0.82), '墨底游省墨词条没有继续按比例叠加');
+  G.resetInkField(); assert(near(G.diveInkCost(), 24 * 0.82), '墨底游其他区域省墨叠加错误');
+  p = fresh('draft'); G.resetInkField();
+  assert(G.diveInkCost() === 36, '其他角色非己方墨迹耗墨被错误降低');
+  G.addInkStain(p.x, p.y, 1, 50, '#1a2b8f', false, false);
+  assert(G.diveInkCost() === 24, '其他角色己方墨迹耗墨被错误降低');
+});
+
+test('墨底游精准潜墨使用 0.30 秒与 65／100 接近半径，其他角色不变', () => {
+  let p = fresh('dive'); p.actives = []; G.resetInkField(); G.toggleDive();
+  assert(near(p.preciseDiveWindowT, 0.3) && near(window.DiveCounterRuntime.radius(), 65), '墨底游基础窗口或接近半径错误');
+  window.DiveCounterRuntime.advance(0.2);
+  assert(window.DiveCounterRuntime.proximity(p.x + 64, p.y) && p.preciseDiveUsed, '旧窗口外的 65 半径接近攻击没有触发精准');
+  p = fresh('dive'); p.actives = []; G.resetInkField();
+  G.addInkStain(p.x, p.y, 1, 50, '#286d9b', false, false); G.toggleDive();
+  assert(near(window.DiveCounterRuntime.radius(), 100), '己方墨迹上的精准半径不是 100');
+  assert(window.DiveCounterRuntime.proximity(p.x + 90, p.y), '己方墨迹上的接近攻击没有触发精准');
+  p = fresh('draft'); p.actives = []; G.toggleDive();
+  assert(near(p.preciseDiveWindowT, 0.18) && window.DiveCounterRuntime.radius() === 0, '普通角色被错误放宽精准判定');
+  assert(!window.DiveCounterRuntime.proximity(p.x + 20, p.y), '普通角色仍能远距离触发精准潜墨');
+});
+
+test('墨底游精准残印回复 12 墨水且每次潜墨只触发一次', () => {
+  const p = fresh('dive'); p.actives = []; p.ink = 40; p.maxInk = 100; G.toggleDive();
+  assert(window.DiveCounterRuntime.trigger(), '墨底游精准潜墨没有成功触发');
+  assert(near(p.ink, 52) && G.C.state.divePrecise && near(G.C.diveStatus().mul, 1), '精准回墨或本次残影强化错误');
+  const feedback = G.floats.find(f => f.txt === '精准残印 · 残影 100%');
+  assert(feedback && feedback.compact && feedback.diveEchoFeedback, '精准残印缺少紧凑倍率反馈');
+  assert(!window.DiveCounterRuntime.trigger() && near(p.ink, 52), '同一次潜墨重复精准或重复回墨');
+  G.exitDive(); assert(!G.C.state.divePrecise, '没有记录落笔时精准强化没有在退出后清零');
+});
+
+test('墨底游精准潜墨立即免费记录首个落笔残影', () => {
+  const p = fresh('dive'); p.ink = 40; p.maxInk = 100; p.actives[0].t = 1.75;
+  G.toggleDive();
+  const cooldown = p.actives[0].t, bullets = G.bullets.length;
+  assert(window.DiveCounterRuntime.trigger(), '精准潜墨没有成功触发');
+  assert(G.C.state.diveLog.length === 1 && G.C.diveStatus().count === 1, '精准没有立即获得一个残影');
+  assert(G.C.state.diveLog[0].a.id === p.actives[0].id && G.C.state.diveLog[0].body, '赠送残影没有记录首个落笔与角色轮廓');
+  assert(near(p.ink, 52) && p.actives[0].t === cooldown && G.bullets.length === bullets, '赠送残影额外扣墨、发射或改写冷却');
+  assert(G.floats.some(f => f.txt === '精准残印 · 残影 +1 · 100%'), '精准赠送残影缺少明确反馈');
+  assert(!window.DiveCounterRuntime.trigger() && G.C.state.diveLog.length === 1, '同一次潜墨重复赠送残影');
+  G.exitDive(); assert(G.C.state.echoes.length === 1 && near(G.C.state.echoes[0].mul, 1), '赠送残影没有以精准倍率进入重演');
+});
+
+test('墨底游精准强化本次残影为 100%，退出后下次恢复 60%', () => {
+  const p = fresh('dive'); G.toggleDive(); p.actives[0].t = 0; G.updateSkills(0.01);
+  assert(G.C.diveStatus().count === 1 && G.floats.some(f => f.txt === '残影记录 ×1'), '残影记录数量或反馈缺失');
+  window.DiveCounterRuntime.trigger(); G.exitDive();
+  assert(G.C.state.echoes.length === 2 && G.C.state.echoes.every(e => near(e.mul, 1)), '精准赠送或既有残影倍率不是 100%');
+  assert(!G.C.state.divePrecise && G.floats.some(f => f.txt === '残影重演 ×2 · 100%' && f.compact), '退出后强化未复位或紧凑重演反馈缺失');
+  assert(G.floats.filter(f => f.diveEchoFeedback && f.t > 0).length === 1, '精准与重演跳字互相叠加');
+  G.C.state.echoes.length = 0; p.diveCd = 0; G.toggleDive(); p.actives[0].t = 0; G.updateSkills(0.01); G.exitDive();
+  assert(G.C.state.echoes.length === 1 && near(G.C.state.echoes[0].mul, 0.6), '精准倍率残留到了下一次潜墨');
+  G.C.state.echoes.length = 0; p.diveCd = 0; G.toggleDive(); window.DiveCounterRuntime.trigger();
+  const activeFeedback = G.floats.filter(f => f.diveEchoFeedback && f.t > 0);
+  assert(activeFeedback.length === 1 && activeFeedback[0].txt === '精准残印 · 残影 +1 · 100%', '连续进潜时精准与上一次重演跳字叠加');
+});
+
+test('墨底游二级精准残影 110%，三级种类与五级二重残影继续叠加', () => {
+  let p = fresh('dive', 2); G.toggleDive(); p.actives[0].t = 0; G.updateSkills(0.01);
+  window.DiveCounterRuntime.trigger(); G.exitDive();
+  assert(G.C.state.echoes.length === 2 && G.C.state.echoes.every(e => near(e.mul, 1.1)), '二级精准赠送或既有残影不是 110%');
+  p = fresh('dive', 5); p.actives = [
+    { id: 'boomerang', lvl: 1, supports: [], t: 0, uc: 0 },
+    { id: 'ruler', lvl: 1, supports: [], t: 0, uc: 0 }
+  ];
+  G.toggleDive(); G.updateSkills(0.01); window.DiveCounterRuntime.trigger(); G.exitDive();
+  const primary = G.C.state.echoes.filter(e => !e.second), second = G.C.state.echoes.filter(e => e.second);
+  assert(primary.length === 3 && primary.every(e => near(e.mul, 1.32)), '精准赠送或三级种类加成没有作用于强化后的 110% 基础倍率');
+  assert(second.length === 3 && second.every(e => near(e.mul, 0.25)), '五级二重残影被精准强化错误改变');
+});
+
+test('墨底游潜墨按钮显示残影数量与当前倍率', () => {
+  const p = fresh('dive'); G.toggleDive(); drawTexts.length = 0; G.render();
+  assert(drawTexts.includes('残影 0 · 60%'), '潜墨按钮没有显示初始残影状态');
+  p.actives[0].t = 0; G.updateSkills(0.01); drawTexts.length = 0; G.render();
+  assert(drawTexts.includes('残影 1 · 60%'), '落笔后按钮残影数量没有更新');
 });
 
 test('过曝三段定点结算，满蓄每一段都联动全部主动', () => {
@@ -522,10 +628,10 @@ test('彩墨斩第四段减少全部主动冷却，四色收笔保留独立反�
   for (const id of ['arc', 'cyclone', 'volcanic', 'icespear']) G.hurtEnemy(e, 1, 0, 0, 0, 0, 0, 0, '#000', false, id);
   G.C.state.colorNext = 4; G.C.castColorSlash();
   assert(p.actives.every((a, i) => near(a.t, 4 + i)), '四色第四段没有给全部主动减少一秒冷却');
-  assert(G.floats.some(f => f.txt === '四色收笔 · 主动冷却 -1 秒'), '四色收笔缺少冷却反馈');
+  assert(G.floats.some(f => f.txt === '四色收笔 · 落笔冷却 -1 秒'), '四色收笔缺少冷却反馈');
   p = fresh('colors'); p.actives = [{ id: 'arc', lvl: 1, supports: [], t: 5, uc: 0 }]; target();
   G.C.state.colorNext = 4; G.C.castColorSlash();
-  assert(near(p.actives[0].t, 4) && G.floats.some(f => f.txt === '彩墨收笔 · 主动冷却 -1 秒'), '普通第四段收笔减冷却错误');
+  assert(near(p.actives[0].t, 4) && G.floats.some(f => f.txt === '彩墨收笔 · 落笔冷却 -1 秒'), '普通第四段收笔减冷却错误');
 });
 
 test('三次第四段环斩恰好充满并可释放墨潮', () => {
@@ -689,7 +795,7 @@ test('一笔到底限制单主动，逐关开放八辅助、十二级与重铸',
 test('一笔到底每局随机唯一主动，不提供自选入口', () => {
   G.M.resetAll(); G.C.requestRun(false); G.C.selectCharacter('single');
   drawTexts.length = 0; G.render();
-  assert(drawTexts.some(t => t.includes('随机主动')) && !drawTexts.includes('选择唯一主动'), '选角页仍有自选入口或未标明随机');
+  assert(drawTexts.some(t => t.includes('随机落笔')) && !drawTexts.includes('选择唯一落笔'), '选角页仍有自选入口或未标明随机');
   const originalRandom = Math.random; Math.random = () => 0;
   G.C.confirmSelection(); Math.random = originalRandom;
   assert(G.state === 'play' && G.player.actives.length === 1 && G.player.actives[0].id === 'cyclone', '开局没有按随机结果使用唯一主动');
@@ -701,7 +807,7 @@ test('角色手账、开局选角与构筑界面实际绘制角色信息', () =>
   G.C.requestRun(false); drawTexts.length = 0; G.render();
   assert(drawTexts.includes('选择出战角色') && drawTexts.some(t => t.includes('开始战斗')), '开局选角界面不完整');
   G.C.selectCharacter('single'); G.C.confirmSelection(); window.__buildView.open(); drawTexts.length = 0; G.render();
-  assert(drawTexts.some(t => t.includes('一笔到底 Lv.1 · 单技能极限')), '构筑界面缺少角色名称、等级或流派');
+  assert(drawTexts.some(t => t.includes('一笔到底 Lv.1 · 单落笔极限')), '构筑界面缺少角色名称、等级或流派');
 });
 
 test('横版选角页独立放大名称、说明与按钮，手机字号保持不变', () => {

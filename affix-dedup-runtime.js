@@ -35,11 +35,11 @@
   supDesc = function(id, l) {
     switch (id) {
       case 'brutal': return '伤害 +' + 25 * l + '%，释放频率降低 ' + 8 * l + '%';
-      case 'swift': return '连续施放不同主动时，返还前一个技能 ' + 8 * l + '% 当前冷却；重复同一技能不触发';
+      case 'swift': return '连续施放不同落笔时，返还前一个落笔 ' + 8 * l + '% 当前冷却；重复同一落笔不触发';
       case 'sharpen': return '子弹命中 125 范围内敌人时，伤害 +' + 35 * l + '%';
       case 'heavynib': return '子弹目标越远暴击率越高，600 距离时 +' + 20 * l + '%';
       case 'saturate': return '单次范围命中至少 3 敌时，伤害 +' + 25 * l + '%';
-      case 'sheath': return '范围技能结束时，每个命中过的不同敌人返还本技能 ' + l + '% 当前冷却，最多 ' + 8 * l + '%';
+      case 'sheath': return '范围落笔结束时，每个命中过的不同敌人返还本落笔 ' + l + '% 当前冷却，最多 ' + 8 * l + '%';
       case 'heavyweight': return '距上次施放至少 2 秒时，本次打击伤害 +' + 40 * l + '%';
       case 'scrit': return '打击命中 110 范围内敌人时，暴击率 +' + 20 * l + '%';
       case 'sweep': return '打击范围 +' + 15 * l + '%；外圈命中将普通怪拖向中心';
@@ -47,16 +47,16 @@
       case 'dur': return '持续/召唤时间 +' + 30 * l + '%；修正带与炮台存在上限 +' + l;
       case 'physdmg': return '物理命中叠加硬压，每层使后续物理伤害 +' + 4 * l + '%，最多 3 层，持续 3 秒';
       case 'physcrit': return '物理暴击使小怪僵直 ' + (0.25 + 0.05 * (l - 1)).toFixed(2) + ' 秒，并额外叠 1 层硬压';
-      case 'physvuln': return '不同主动的物理命中叠加破纸，每层使后续物理伤害 +' + 6 * l + '%，最多 3 层；同主动连续命中不叠层';
+      case 'physvuln': return '不同落笔的物理命中叠加破纸，每层使后续物理伤害 +' + 6 * l + '%，最多 3 层；同落笔连续命中不叠层';
       case 'firedmg': return '目标每层燃烧使火焰伤害 +' + 8 * l + '%，最多计算 3 层';
       case 'firecrit': return '火焰暴击向附近 1 敌传播 1 层燃烧；目标没有燃烧时也会生成';
       case 'fireblast': return '燃烧目标死亡爆出 ' + (60 + 20 * (l - 1)) + '% 范围伤害，并为命中敌人附加 1 层燃烧；爆炸本身不连锁';
       case 'icedmg': return '对减速目标冰伤 +' + 12 * l + '%；对冻结目标改为 +' + 24 * l + '%';
       case 'icecrit': return '冰霜暴击额外叠 1 层寒霜；满 3 层冻结普通怪 0.5 秒';
       case 'thunderdmg': return '连续命中不同敌人时，每个已有目标使雷伤 +' + 8 * l + '%，最多计算 3 个';
-      case 'thundercrit': return '雷电暴击额外传导 1 敌，造成 ' + (50 + 10 * (l - 1)) + '% 伤害，每个技能独立计算 0.5 秒触发间隔';
+      case 'thundercrit': return '雷电暴击额外传导 1 敌，造成 ' + (50 + 10 * (l - 1)) + '% 伤害，每个落笔独立计算 0.5 秒触发间隔';
       case 'thunderstatic': return '雷伤命中 4 个不同敌人后，在当前目标落下 ' + (60 + 20 * (l - 1)) + '% 静电雷';
-      case 'areaspikes': return '每秒生成 ' + (1 + l) + ' 根墨刺，每根造成 25% 技能伤害并减速；累计命中 3 次定身普通怪';
+      case 'areaspikes': return '每秒生成 ' + (1 + l) + ' 根墨刺，每根造成 25% 落笔伤害并减速；累计命中 3 次定身普通怪';
       default: return baseSupDesc(id, l);
     }
   };

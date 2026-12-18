@@ -3,7 +3,7 @@
    《坏了！我穿进作业本了！》 M2 原型 v12
    关卡制：A-B（关卡-波数）· 10 种作业本底纹 · 每关一个 Boss
    升级=波数+1，每 10 波换一关，涂掉第 10 关 Boss 即胜利
-   18 个主动技能 × 12 种辅助（辅助按技能过滤有效组合）· 技能/辅助 1-5 级 · 装备系统
+   18 个落笔 × 12 种辅助（辅助按技能过滤有效组合）· 技能/辅助 1-5 级 · 装备系统
    破绽标记易伤 · 冰冻减速 · 回力镖往返 · 墨滴撞纸边反弹 · 刀阵/墨云/烙印/新星
    ============================================================ */
 
@@ -21,7 +21,7 @@ const WORLD_L = -WORLD_W / 2, WORLD_R = WORLD_W / 2, WORLD_T = -WORLD_H / 2, WOR
 function clampW(v, m) { return Math.max(WORLD_L + m, Math.min(WORLD_R - m, v)); }
 function clampH(v, m) { return Math.max(WORLD_T + m, Math.min(WORLD_B - m, v)); }
 const INK = '#1a2b8f', ALLY = '#6b6b6b', PICKUP = '#7a9e01';
-const DARK = '#101010', RED = '#c0392b', PURPLE = '#6c3483', WARN_YELLOW = '#f2c94c';
+const DARK = '#101010', RED = '#c0392b', PURPLE = '#6c3483', WARN_YELLOW = '#f2c94c', DIVE_BLUE = '#286d9b';
 const ENEMY_AIM = '#e56b3f'; // 狙击预警使用橘红色，与红色实际伤害区域区分
 const ARC = '#4d9fff';
 const FLASH = '#b9b9ae';
@@ -209,7 +209,7 @@ const SKILL_DEFS = {
   arc:      { name: '电弧荧光笔', desc: '闪电在敌群间自动连锁' },
   spark:    { name: '慢速墨滴',   desc: '前两颗瞄准敌人；反弹后增伤 50% 并弱追踪' },
   ballista: { name: '图钉炮台',   desc: '自动射击；集火同一目标时逐发加速' },
-  boomerang:{ name: '回力橡皮擦', desc: '返程伤害 +35%；接回后返还本技能 35% 当前冷却' },
+  boomerang:{ name: '回力橡皮擦', desc: '返程伤害 +35%；接回后返还本落笔 35% 当前冷却' },
   vortex:   { name: '涂改带撕页', desc: '封住怪物所在区域，短暂延迟后整片撕起' },
   candle:   { name: '蜡烛头',     desc: '持续灼烧周围敌人，单圈伤害提升' },
   icespear: { name: '冰锥图钉',   desc: '自动射向最近敌人；对减速目标伤害 +25%' },
@@ -258,7 +258,7 @@ const ATTR_NAME = { phys: '物理', fire: '火', ice: '冰', thunder: '雷' };
 const TAG_NAME = { proj: '子弹', area: '范围', strike: '打击' };
 function skillTagText(id) { return (SKILL_TAGS[id] || []).map(t => TAG_NAME[t] || t).join(' / ') || '无标签'; }
 function supportTagText(id) { const tag = SUPPORTS[id] && SUPPORTS[id].tag; return tag === 'all' ? '通用' : (TAG_NAME[tag] || tag || '通用'); }
-const CARD_TYPE_NAMES = { newActive: '新主动', newSupport: '新辅助', upgrade: '升级', general: '通用', heal: '恢复' };
+const CARD_TYPE_NAMES = { newActive: '新落笔', newSupport: '新辅助', upgrade: '升级', general: '通用', heal: '恢复' };
 const CARD_TYPE_COLORS = { newActive: INK, newSupport: PURPLE, upgrade: '#d77b24', general: ALLY, heal: '#2f9e68' };
 function cardTypeKind(c) {
   if (!c) return '';
@@ -280,7 +280,7 @@ function cardTypeColor(c) {
 }
 function cardRoleLabel(c) {
   if (!c) return '';
-  if (c.kind === 'start' || c.kind === 'active' || c.kind === 'active+') return '主动 · ' + skillTagText(c.id || c.skill);
+  if (c.kind === 'start' || c.kind === 'active' || c.kind === 'active+') return '落笔 · ' + skillTagText(c.id || c.skill);
   if (c.kind === 'support' || c.kind === 'support+') return '辅助 · ' + supportTagText(c.sup);
   if (c.kind === 'passive') return STAT_AFFIX_IDS.has(c.id) ? '通用 · 即时生效'
     : (c.tag === '[形态]' ? '形态 · 专属' : (c.tag === '[护盾]' ? '被动 · 护盾' : '被动 · 通用'));
@@ -357,7 +357,7 @@ const SUPPORTS = {
   leech:   { name: '回锋',     tag: 'strike' },
   shock:   { name: '震荡纸面', tag: 'strike' },
   dur:     { name: '持久墨水', tag: 'strike', skills: ['vortex'] },
-  // 连携：由操作、暴击或击杀额外施放所镶嵌的主动技能
+  // 连携：由操作、暴击或击杀额外施放所镶嵌的落笔
   onabsorb:{ name: '吸墨连携', tag: 'all' },
   ondive:  { name: '潜墨连携', tag: 'all' },
   onsurge: { name: '墨潮连携', tag: 'all' },
@@ -390,8 +390,8 @@ function supDesc(id, l) {           // 辅助在 l 级时的效果描述
     case 'wide':    return '范围/半径 +' + 22 * l + '%';
     case 'saturate':return '范围伤害 +' + 20 * l + '%';
     case 'soak':    return '范围内怪物受伤加深 +' + 8 * l + '%';
-    case 'sheath':  return '范围技能释放频率提升 ' + 10 * l + '%';
-    case 'pressboss':return '范围技能对 Boss 伤害 +' + 15 * l + '%';
+    case 'sheath':  return '范围落笔释放频率提升 ' + 10 * l + '%';
+    case 'pressboss':return '范围落笔对 Boss 伤害 +' + 15 * l + '%';
     case 'core':    return '区域中心一半半径内伤害 +' + 30 * l + '%';
     case 'retick':  return '范围伤害频率提升 ' + 18 * l + '%';
     case 'linger':  return '范围持续时间 +' + 35 * l + '%';
@@ -402,17 +402,17 @@ function supDesc(id, l) {           // 辅助在 l 级时的效果描述
     case 'combo':   return '连续命中同一目标伤害递增 +' + 6 * l + '%，最多 5 层，2 秒未命中清零';
     case 'scrit':   return '打击暴击率 +' + 10 * l + '%';
     case 'counter': return '受击后 2 秒内打击伤害 +' + 30 * l + '%';
-    case 'rapid':   return '打击技能释放频率提升 ' + 15 * l + '%';
+    case 'rapid':   return '打击落笔释放频率提升 ' + 15 * l + '%';
     case 'sweep':   return '打击范围 +' + 20 * l + '%';
     case 'followup':return '命中 0.4 秒后追加 ' + 40 * l + '% 伤害';
     case 'leech':   return '打击命中回复 ' + (0.3 * l).toFixed(1) + '% 最大生命，每秒最多 3 次';
     case 'shock':   return '小怪击退 +' + 50 * l + '%，并僵直 ' + (0.2 * l).toFixed(1) + ' 秒（Boss 免疫僵直）';
     case 'dur':     return '持续/召唤时间 +' + 40 * l + '%';
-    case 'onabsorb':return '吸墨时额外施放本技能，触发伤害为 ' + (100 + 15 * (l - 1)) + '%';
-    case 'ondive':  return '进入潜墨时额外施放本技能，触发伤害为 ' + (100 + 15 * (l - 1)) + '%';
-    case 'onsurge': return '释放墨潮时额外施放本技能，触发伤害为 ' + (100 + 15 * (l - 1)) + '%';
-    case 'oncrit':  return '暴击时额外施放本技能，触发间隔 ' + (1 - 0.1 * (l - 1)).toFixed(1) + ' 秒';
-    case 'onkill':  return '怪物死亡时额外施放本技能，触发间隔 ' + (1 - 0.1 * (l - 1)).toFixed(1) + ' 秒';
+    case 'onabsorb':return '吸墨时额外施放本落笔，触发伤害为 ' + (100 + 15 * (l - 1)) + '%';
+    case 'ondive':  return '进入潜墨时额外施放本落笔，触发伤害为 ' + (100 + 15 * (l - 1)) + '%';
+    case 'onsurge': return '释放墨潮时额外施放本落笔，触发伤害为 ' + (100 + 15 * (l - 1)) + '%';
+    case 'oncrit':  return '暴击时额外施放本落笔，触发间隔 ' + (1 - 0.1 * (l - 1)).toFixed(1) + ' 秒';
+    case 'onkill':  return '怪物死亡时额外施放本落笔，触发间隔 ' + (1 - 0.1 * (l - 1)).toFixed(1) + ' 秒';
   }
   return '';
 }
@@ -426,7 +426,7 @@ const STAT_AFFIX_VALUES = Object.freeze({
 const STAT_AFFIX_IDS = new Set(Object.keys(STAT_AFFIX_VALUES));
 const PASSIVES = [
   { id: 'dmg', name: '笔力', desc: '全部伤害 +10%', fx: () => player.dmgMul *= 1.1 },
-  { id: 'haste', name: '速写', desc: '全部技能释放频率 +6%，墨潮蓄力速度 +6%', fx: () => player.cdMul /= 1.06 },
+  { id: 'haste', name: '速写', desc: '全部落笔释放频率 +6%，墨潮蓄力速度 +6%', fx: () => player.cdMul /= 1.06 },
   { id: 'spd', name: '碎步', desc: '移动速度 +6%', fx: () => player.speed *= 1.06 },
   { id: 'hpup', name: '厚纸', desc: '最大生命 +20 并回复 20', fx: () => { player.bonusHp += 20; player.maxhp += 20; player.hp = Math.min(player.maxhp, player.hp + 20); } },
   { id: 'magnet', name: '灵感', desc: '普通怪物击杀经验 +15%', fx: () => player.xpMul *= 1.15 },
@@ -434,9 +434,9 @@ const PASSIVES = [
   { id: 'absorbdmg', name: '吸墨强化', desc: '吸墨／弹反伤害 +20%', fx: () => player.absorbDmgMul *= 1.2 },
   { id: 'surgedmg', name: '墨潮强化', desc: '墨潮伤害 +15%', fx: () => player.surgeDmgMul *= 1.15 },
   { id: 'inkmax', name: '大墨囊', desc: '墨水上限 +15 并回复 15', fx: () => { player.bonusInk += 15; player.maxInk += 15; player.ink = Math.min(player.maxInk, player.ink + 15); } },
-  { id: 'range', name: '粗笔芯', desc: '全部主动与吸墨范围 +6%', fx: () => player.radMul *= 1.06 },
-  { id: 'inkmaster', name: '泼墨', desc: '全部技能与弹反范围 +15%；弹反后 2 秒内下一主动伤害 +15%', once: true, fx: () => { player.taken.inkmaster = true; player.radMul *= 1.15; } },
-  { id: 'fountain', name: '笔芯连供', desc: '全部技能释放频率提升 12%，墨潮蓄力时间 -12%，但全部伤害 -8%', once: true, fx: () => { player.taken.fountain = true; player.cdMul *= 0.88; player.dmgMul *= 0.92; } },
+  { id: 'range', name: '粗笔芯', desc: '全部落笔与吸墨范围 +6%', fx: () => player.radMul *= 1.06 },
+  { id: 'inkmaster', name: '泼墨', desc: '全部落笔与弹反范围 +15%；弹反后 2 秒内下一落笔伤害 +15%', once: true, fx: () => { player.taken.inkmaster = true; player.radMul *= 1.15; } },
+  { id: 'fountain', name: '笔芯连供', desc: '全部落笔释放频率提升 12%，墨潮蓄力时间 -12%，但全部伤害 -8%', once: true, fx: () => { player.taken.fountain = true; player.cdMul *= 0.88; player.dmgMul *= 0.92; } },
   { id: 'inkarmor', name: '墨层护膜', desc: '站在己方墨迹上，受到伤害 -20%', once: true, fx: () => player.taken.inkarmor = true },
   { id: 'inkpower', name: '领地笔意', desc: '站在己方墨迹上，全部伤害 +20%', once: true, fx: () => player.taken.inkpower = true }
 ];
@@ -454,11 +454,11 @@ const RARITY_LIST = typeof RARITIES !== 'undefined' ? RARITIES : [
 ];
 const ITEM_DEFS = typeof EQUIPMENT_ITEM_DEFS !== 'undefined' ? EQUIPMENT_ITEM_DEFS : {
   crown: { slot: 'head', name: '涂鸦王冠', atk: 8, hp: 30, fx: '升级时四选一' },
-  cap4: { slot: 'head', name: '四色笔帽', atk: 6, hp: 0, fx: '每个主动技能使伤害 +8%' },
+  cap4: { slot: 'head', name: '四色笔帽', atk: 6, hp: 0, fx: '每个落笔使伤害 +8%' },
   cloak: { slot: 'body', name: '勇者披风', atk: 0, hp: 50, fx: '生命低于 30% 时伤害 +40%' },
   stapler: { slot: 'body', name: '订书机甲', atk: 0, hp: 70, fx: '受击无敌时间 +0.2 秒' },
   glove: { slot: 'hands', name: '红笔指套', atk: 5, hp: 0, fx: '暴击率 +15%，暴击伤害 x2.5' },
-  compass: { slot: 'hands', name: '圆规护腕', atk: 5, hp: 0, fx: '每条辅助使对应技能范围 +5%' },
+  compass: { slot: 'hands', name: '圆规护腕', atk: 5, hp: 0, fx: '每条辅助使对应落笔范围 +5%' },
   shoes: { slot: 'feet', name: '弹簧拖鞋', atk: 0, hp: 20, fx: '移速 +12%，受击后移速再 +30%' },
   tape: { slot: 'feet', name: '修正带鞋', atk: 0, hp: 25, fx: '每 30 秒最多抵挡一次致命伤害' },
   pendant: { slot: 'acc', name: '墨胆吊坠', atk: 4, hp: 20, fx: '墨水上限 +25，基础回墨 +0.5/秒' },
@@ -969,7 +969,7 @@ function affixLevel(sp) {
   return window.AffixQualityRuntime ? window.AffixQualityRuntime.effectiveLevel(sp) : sp.lvl;
 }
 function skillCalc(a) {
-  // 主动等级：每级伤害 +15%、冷却 -4%；自身光环/新星每级范围 +8%；子弹技能 Lv2、Lv4 各增加 1 弹数
+  // 落笔等级：每级伤害 +15%、冷却 -4%；自身光环/新星每级范围 +8%；子弹技能 Lv2、Lv4 各增加 1 弹数
   const isStrike = (SKILL_TAGS[a.id] || []).includes('strike');
   const isProjectile = (SKILL_TAGS[a.id] || []).includes('proj');
   const selfArea = a.id === 'candle' || a.id === 'cola';
@@ -1392,7 +1392,7 @@ function updateMeleeSwing(e, dt) {
         e.swingHit = true;
         addHostileInk(e.x, e.y, 3, Math.max(18, e.r * 0.8), e.id);
       }
-      // 四色精准潜墨与普通吸墨共用攻击接近判定；潜墨不弹反，也不取消敌方挥击。
+      // 墨底游与四色使用各自的攻击接近判定；潜墨不弹反，也不取消敌方挥击。
       if (typeof DiveCounterRuntime !== 'undefined') DiveCounterRuntime.proximity(e.x, e.y, range);
       // 命中圈持续期间逐帧检测，后按吸墨也能弹反；每次挥击仍只伤害一次
       const parried = reflectMeleeSwing(e);
@@ -1718,7 +1718,7 @@ let damageStats = Object.create(null);
 const DAMAGE_SOURCE_NAMES = Object.freeze({
   surge: '墨潮', absorb: '吸墨／弹反', dive: '潜墨',
   colorSlash: '采墨斩', colorSword: '背剑副击', surgeThunder: '墨潮·雷链',
-  ink: '技能墨迹', other: '其他'
+  ink: '落笔墨迹', other: '其他'
 });
 function damageSourceName(id) {
   return (SKILL_DEFS[id] && SKILL_DEFS[id].name) || DAMAGE_SOURCE_NAMES[id] || id;
@@ -1892,7 +1892,8 @@ function diveInkCost() {
   if (hasAffix('dive', 'longbreath')) reduction += Math.min(0.3, Math.floor(player.diveT) * 0.05);
   if (player.hp < player.maxhp * 0.35 && hasAffix('dive', 'lowhpdive')) reduction += 0.25;
   if (player.surgeCharging && hasAffix('surge', 'divesurge')) reduction += 0.35;
-  return (own ? BATTLE.dive.ownCost : BATTLE.dive.otherCost) * Math.max(0.5, 1 - reduction);
+  const baseCost = player.characterId === 'dive' ? (own ? 12 : 24) : (own ? BATTLE.dive.ownCost : BATTLE.dive.otherCost);
+  return baseCost * Math.max(0.5, 1 - reduction);
 }
 function convertGrayDisk(x, y, radius) {
   const b = inkGridBounds(x, y, x, y, radius), rr = radius * radius;
@@ -2410,7 +2411,7 @@ function hurtPlayer(dmg, kind, source) {
   }
 }
 
-/* ---------- 主动技能施放 ---------- */
+/* ---------- 落笔施放 ---------- */
 function nearestEnemy(x, y, maxD, exclude) {
   let best = null, bd = maxD * maxD;
   for (const e of enemies) {
@@ -2855,7 +2856,7 @@ function addSkillStain(a, c, amount) {
     if (t) addSkillInkDisk(t.x, t.y, 10 * c.rad, c, amount);
     return;
   }
-  // 其余基础主动由真实弹体、笔痕、落点或持续区域在结算时落墨，不再额外画通用小圆。
+  // 其余基础落笔由真实弹体、笔痕、落点或持续区域在结算时落墨，不再额外画通用小圆。
   if (Object.prototype.hasOwnProperty.call(INK_COST, a.id)) return;
   const t = nearestEnemy(player.x, player.y, 380);
   addInkStain(t ? t.x : player.x, t ? t.y : player.y, amount, 18 + amount * 2.2, c.col);
@@ -2869,7 +2870,7 @@ function updateSkills(dt) {
     const cost = INK_COST[a.id] || 2;
     if (!spendSkillInk(a, cost)) {
       a.t = 0.2;
-      if (player.noInkT <= 0) { toast('墨水不足，潜入己方墨迹补墨'); player.noInkT = 2.2; }
+      if (player.noInkT <= 0) { toast('墨水不足'); player.noInkT = 2.2; }
       continue;
     }
     const c = skillCalc(a);
@@ -2968,11 +2969,11 @@ function buildOptionPool() {
   // 只提供能立即装备的新技能；满栏后自然转向升级、被动与操作词条。
   if (!activeFull) for (const id of Object.keys(SKILL_DEFS)) {
     if (getActive(id)) continue;
-    pool.push({ kind: 'active', id, tag: '[主动]', tagColor: INK,
+    pool.push({ kind: 'active', id, tag: '[落笔]', tagColor: INK,
       name: SKILL_DEFS[id].name, desc: SKILL_DEFS[id].desc });
   }
   for (const [activeIndex, a] of player.actives.entries()) {
-    // 主动技能升级（数值）
+    // 落笔升级（数值）
     if (a.lvl < activeLevelCap()) pool.push({
       kind: 'active+', skill: a.id, tag: (a.lvl + 1 === 3 || a.lvl + 1 === 5) && SKILL_EVOLUTIONS[a.id] ? '[形态进化]' : '[强化]', tagColor: INK,
       name: SKILL_DEFS[a.id].name + ' Lv' + (a.lvl + 1), desc: activeUpgradeDesc(a.id, a.lvl + 1)
@@ -3254,7 +3255,7 @@ function finishGesture(ps) {
 
 /* ---------- 输入 ---------- */
 // 结束页不能裸 resetGame：正常失败先结算，Boss 结束页交给已有的三个按钮。
-// 否则新 player 没有 characterId／初始主动，绘制却会从存档回退出战外观。
+// 否则新 player 没有 characterId／初始落笔，绘制却会从存档回退出战外观。
 function handleEndInput() {
   const runtime = window.__metaRuntime;
   if (!runtime) { resetGame(); return true; } // 独立战斗测试环境兜底
@@ -5713,7 +5714,7 @@ function render() {
   }
   // 入潜后的真实时间精准窗口：圆环收缩完毕即判定结束，不再依赖世界慢放计时。
   if (player.diving && !player.preciseDiveUsed && (player.preciseDiveWindowT || 0) > 0) {
-    const windowLength = typeof DiveCounterRuntime !== 'undefined' ? DiveCounterRuntime.WINDOW : 0.18;
+    const windowLength = typeof DiveCounterRuntime !== 'undefined' ? DiveCounterRuntime.windowLength() : 0.18;
     const progress = 1 - player.preciseDiveWindowT / windowLength;
     ctx.save(); ctx.globalAlpha = 0.55 + progress * 0.35; setSeed(8921);
     jcircle(player.x, player.y, 54 - progress * 26, inkFriendlyColor, 2.2);
@@ -5730,15 +5731,15 @@ function render() {
   drawPlayerResources();
   ctx.textAlign = 'center';
   for (const f of floats) {
-    const scale = f.weak ? 1 : floatPopScale(f), flashing = !f.weak && floatIsFlashing(f);
+    const scale = f.weak || f.compact ? 1 : floatPopScale(f), flashing = !f.weak && !f.compact && floatIsFlashing(f);
     ctx.save();
     ctx.globalAlpha = Math.min(1, f.t * 2) * (f.weak ? 0.58 : 1);
     ctx.fillStyle = flashing ? '#ffffff' : f.color;
-    ctx.shadowColor = flashing ? (f.color || INK) : 'transparent';
-    ctx.shadowBlur = flashing ? 5 : 0;
+    ctx.shadowColor = flashing ? (f.color || INK) : (f.compact ? PAPER : 'transparent');
+    ctx.shadowBlur = flashing ? 5 : (f.compact ? 3 : 0);
     // 普通跳字放大到 2.3 倍并停留；持续伤害仍用低透小字，不放大、不闪白
     ctx.translate(f.x, f.y); ctx.scale(scale, scale);
-    ctx.font = f.weak ? '10px ' + FONT : ((f.crit ? '900 18px ' : 'bold 13px ') + FONT);
+    ctx.font = f.weak ? '10px ' + FONT : (f.compact ? 'bold 13px ' + FONT : ((f.crit ? '900 18px ' : 'bold 13px ') + FONT));
     ctx.fillText(f.txt, 0, 0);
     ctx.restore();
   }
@@ -5872,6 +5873,15 @@ function drawHUD(options = {}) {
     const canDive = player.ink > 0 && player.diveCd <= 0;
     const diveState = player.diveCd > 0 ? player.diveCd.toFixed(1) : (player.diving ? diveInkCost() + '/s' : '');
     drawSmallControl('dive', diveRect, '潜墨', CONTROL_COLORS.dive, player.diving, !canDive && !player.diving, diveState);
+    if (player.characterId === 'dive' && player.diving && window.CharacterRuntime) {
+      const status = CharacterRuntime.diveStatus(), cx = diveRect.x + diveRect.w / 2, cy = diveRect.y - 11;
+      const color = status.precise ? DIVE_BLUE : CONTROL_COLORS.dive;
+      ctx.save(); ctx.fillStyle = 'rgba(255,250,238,0.94)'; ctx.fillRect(cx - 49, cy - 10, 98, 20);
+      jrect(cx - 49, cy - 10, 98, 20, color, status.precise ? 1.8 : 1.1);
+      ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.font = 'bold 10px ' + FONT;
+      ctx.fillText('残影 ' + status.count + ' · ' + Math.round(status.mul * 100) + '%', cx, cy + 4);
+      ctx.restore();
+    }
   }
   // 静止时显示默认摇杆位置，按下后移至实际触点，明确移动与技能分区
   const jx = joy.active ? joy.bx : JOY_HOME.x, jy = joy.active ? joy.by : JOY_HOME.y;

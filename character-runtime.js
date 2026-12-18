@@ -19,7 +19,7 @@
   const lvl = () => player && player.characterLevel || 1;
   const fresh = () => ({
     extraUsed: false, finalDraft: false, reforgeUsed: false, inReroll: false,
-    diveLog: [], echoes: [], echoRefund: 0, echoCasting: false,
+    diveLog: [], echoes: [], echoGhosts: [], echoRefund: 0, echoCasting: false, divePrecise: false,
     surgeLink: false, overcharge: 0, fullPageT: 0, surgeWaves: [],
     paperCasting: false, paperOverflowReady: 0,
     paperProxyReady: 5, paperProxyPending: false, paperProxyDeck: [], paperProxySerial: 0,
@@ -128,7 +128,7 @@
     S.reforgeUsed = true; toast('辅助已重铸 · 等级保留'); return true;
   }
 
-  /* 主动数值：角色减益只作用于本体，残影、纸偶和墨潮联动单独标记。 */
+  /* 落笔数值：角色减益只作用于本体，残影、纸偶和墨潮联动单独标记。 */
   const baseSkillCalc = skillCalc;
   skillCalc = function(a) {
     const c = baseSkillCalc(a);
@@ -184,7 +184,7 @@
       a.characterRad = lvl() >= 5 && count >= 3 ? 1.2 : 1;
     }
     if (lvl() >= 3 && !precise) for (const a of player.actives) if (!targets.includes(a)) a.t = Math.max(0, a.t - 0.4);
-    if (targets.length) floats.push({ x: player.x, y: player.y - 48, txt: precise ? '精准回锋 ×' + targets.length : '回锋 ×' + targets.length, t: 0.75, color: INK, crit: precise });
+    if (targets.length) floats.push({ x: player.x, y: player.y - 48, txt: precise ? '精准落笔 ×' + targets.length : '立即落笔 ×' + targets.length, t: 0.75, color: INK, crit: precise });
   }
   const baseChargeParry = chargeParry;
   chargeParry = function(...args) {
@@ -194,16 +194,44 @@
     return result;
   };
 
+  function diveBaseMul() { return (lvl() >= 2 ? 0.7 : 0.6) + (S.divePrecise ? 0.4 : 0); }
+  function diveStatus() { return { count: S.diveLog.length, mul: diveBaseMul(), precise: S.divePrecise }; }
+  function recordDiveEcho(a, quiet = false) {
+    if (!a) return false;
+    S.diveLog.push({ x: player.x, y: player.y, a: clone(a), c: Object.assign({}, skillCalc(a)),
+      body: { x: player.x, y: player.y, r: player.r, creatureId: 'player', creatureKind: 'biped',
+        bipedRig: player.bipedRig, creatureFacing: player.creatureFacing || 1, characterId: 'dive' } });
+    if (!quiet) floats.push({ x: player.x, y: player.y - 40, txt: '残影记录 ×' + S.diveLog.length,
+      t: 0.55, color: S.divePrecise ? DIVE_BLUE : INK, weak: true });
+    return true;
+  }
+  function onPreciseDive() {
+    if (!is('dive') || !player.diving) return null;
+    S.divePrecise = true;
+    /* 精准奖励只记录首个落笔，不释放、不扣墨，也不改写真实冷却。 */
+    const gifted = recordDiveEcho(player.actives[0], true);
+    const gained = refundInk(12, player.x, player.y - 30, '精准残印');
+    if (gained > 0) addPlayerInkFloat(gained, DIVE_BLUE);
+    const prefix = gifted ? '精准残印 · 残影 +1 · ' : '精准残印 · 残影 ';
+    return { text: prefix + Math.round(diveBaseMul() * 100) + '%', gained, gifted };
+  }
   function scheduleDiveEchoes() {
-    if (!S.diveLog.length) return;
+    if (!S.diveLog.length) { S.divePrecise = false; return; }
     const unique = new Set(S.diveLog.map(e => e.a.id)).size;
     const variety = lvl() >= 3 ? 1 + Math.min(4, unique) * 0.1 : 1;
-    const mul = (lvl() >= 2 ? 0.7 : 0.6) * variety;
+    const precise = S.divePrecise, mul = diveBaseMul() * variety, count = S.diveLog.length;
     for (const entry of S.diveLog) {
       S.echoes.push(Object.assign({}, entry, { t: 0.4, mul, second: false }));
       if (lvl() >= 5) S.echoes.push(Object.assign({}, entry, { t: 0.75, mul: 0.25, second: true }));
     }
-    S.diveLog = []; S.echoRefund = 0;
+    const feedbackText = '残影重演 ×' + count + ' · ' + Math.round(mul * 100) + '%';
+    let feedback = null;
+    for (let i = floats.length - 1; i >= 0; i--) if (floats[i].diveEchoFeedback) { feedback = floats[i]; break; }
+    if (feedback) Object.assign(feedback, { x: player.x, y: player.y - 64, txt: feedbackText, t: 0.85,
+      color: precise ? DIVE_BLUE : INK, crit: false, compact: true });
+    else floats.push({ x: player.x, y: player.y - 64, txt: feedbackText, t: 0.85,
+      color: precise ? DIVE_BLUE : INK, crit: false, compact: true, diveEchoFeedback: true });
+    S.diveLog = []; S.echoRefund = 0; S.divePrecise = false;
   }
   const baseExitDive = exitDive;
   exitDive = function(...args) {
@@ -348,7 +376,7 @@
     return Object.assign({}, source, { supports: lvl() >= 5 ? (source.supports || []) : [] });
   }
   function paperCalc(m, mul = 1, skillId = m.a.id) {
-    /* 局外等级决定继承强度；来源主动后续升级与辅助也会同步到已有纸偶。 */
+    /* 局外等级决定继承强度；来源落笔后续升级与辅助也会同步到已有纸偶。 */
     const a = paperActive(m, skillId);
     S.paperCasting = true;
     try {
@@ -374,7 +402,7 @@
       const picked = available[Math.floor(Math.random() * available.length)];
       S.paperProxyDeck.splice(picked.i, 1); return picked.id;
     }
-    /* 双蝶抽取时，若牌堆只剩本轮已用技能，临时从其他当前主动补抽，保留牌堆供下轮使用。 */
+    /* 双蝶抽取时，若牌堆只剩本轮已用技能，临时从其他当前落笔补抽，保留牌堆供下轮使用。 */
     const extras = ids.filter(id => !used.includes(id));
     return extras.length ? extras[Math.floor(Math.random() * extras.length)] : null;
   }
@@ -420,7 +448,7 @@
     });
     lightnings.push({ x1: m.x, y1: m.y - 3, x2: tgt.x, y2: tgt.y, t: 0.28, delay: 0, prog: 0,
       tgt, dmg: 12 * c.dmg, c: laserC, col: c.col, paperLaser: true, paperRelay: mode === 'relay', paperSync: mode === 'sync' });
-    /* 局外四级：已进化来源主动以纸偶激光版触发，不递归生成新纸偶或联动。 */
+    /* 局外四级：已进化来源落笔以纸偶激光版触发，不递归生成新纸偶或联动。 */
     const source = getActive(m.a.id) || m.a;
     if (lvl() >= 4 && source.lvl >= 5) {
       if (m.a.id === 'chainclip') {
@@ -712,7 +740,7 @@
       chargeColorSurge(100 / 3); // 每次环斩命中只充能一次，三次恰好充满。
       const refund = 1, fourColor = count === 4;
       for (const a of player.actives) a.t = Math.max(0, a.t - refund);
-      floats.push({ x: player.x, y: player.y - 58, txt: (fourColor ? '四色收笔' : '彩墨收笔') + ' · 主动冷却 -' + refund + ' 秒',
+      floats.push({ x: player.x, y: player.y - 58, txt: (fourColor ? '四色收笔' : '彩墨收笔') + ' · 落笔冷却 -' + refund + ' 秒',
         t: 0.85, color: fourColor ? PURPLE : INK, crit: fourColor });
     }
     if (count === 4) floats.push({ x: primary.x, y: primary.y - primary.r - 24,
@@ -726,6 +754,7 @@
   const baseColorEnterDive = enterDive;
   enterDive = function(...args) {
     const result = baseColorEnterDive(...args);
+    if (is('dive') && player.diving) S.divePrecise = false;
     if (is('colors') && player.diving) {
       S.colorAutoExitT = 0.3; S.colorDiveUntil = gameTime + 1; S.colorPreciseUntil = 0;
       S.colorPreciseStamp = player.preciseDiveSuccessT === undefined ? -Infinity : player.preciseDiveSuccessT;
@@ -864,9 +893,7 @@
   };
 
   function afterCast(a) {
-    if (is('dive') && player.diving && !S.echoCasting) {
-      S.diveLog.push({ x: player.x, y: player.y, a: clone(a), c: Object.assign({}, skillCalc(a)) });
-    }
+    if (is('dive') && player.diving && !S.echoCasting) recordDiveEcho(a);
     if (is('colors')) { S.colorFreecast = false; S.colorSpending = null; }
     if (a.characterBoost) { delete a.characterBoost; delete a.characterRad; }
   }
@@ -926,10 +953,17 @@
 
   const baseUpdate = update;
   update = function(dt) {
+    // 墨水耗尽等直接退潜路径也不能吞掉已经记录的残影。
+    if (is('dive') && !player.diving && (S.diveLog.length || S.divePrecise)) scheduleDiveEchoes();
     S.fullPageT = Math.max(0, S.fullPageT - dt);
+    for (const ghost of S.echoGhosts) ghost.fade -= dt;
+    S.echoGhosts = S.echoGhosts.filter(ghost => ghost.fade > 0);
     for (const echo of S.echoes) echo.t -= dt;
     const ready = S.echoes.filter(echo => echo.t <= 0); S.echoes = S.echoes.filter(echo => echo.t > 0);
-    for (const echo of ready) castEcho(echo);
+    for (const echo of ready) {
+      castEcho(echo);
+      S.echoGhosts.push(Object.assign({}, echo, { fade: 0.42, maxFade: 0.42 }));
+    }
     if (is('surge') && S.surgeWaves.length) {
       for (const wave of S.surgeWaves) wave.t -= dt;
       const waves = S.surgeWaves.filter(wave => wave.t <= 0); S.surgeWaves = S.surgeWaves.filter(wave => wave.t > 0);
@@ -1277,8 +1311,36 @@
     }
     ctx.restore();
   }
+  function drawDiveMark(entry, replay, fade = 1) {
+    const col = DIVE_BLUE;
+    ctx.save();
+    ctx.globalAlpha = (replay ? 0.58 : 0.3) * fade * (entry.second ? 0.72 : 1);
+    /* 复用角色本体与挂件：积累时是淡蓝站姿，重演时加深并在出手后淡出。 */
+    if (entry.body && typeof CreatureGameRuntime !== 'undefined') {
+      CreatureGameRuntime.drawPlayer(ctx, entry.body, col);
+    } else {
+      jcircle(entry.x, entry.y, replay ? 13 : 10, col, replay ? 1.8 : 1.1);
+      jline(entry.x - 5, entry.y + 3, entry.x, entry.y - 5, col, 1.4);
+      jline(entry.x, entry.y - 5, entry.x + 5, entry.y + 3, col, 1.4);
+    }
+    /* 脚下的小落笔图标只用于区分每次记录，不再代替角色残影。 */
+    if (window.SkillIconRuntime) SkillIconRuntime.draw(entry.a.id, 'active', entry.x - 6, entry.y + 12, 12, { bare: true, color: col });
+    if (replay) {
+      jline(entry.x - 17, entry.y + 12, entry.x - 12, entry.y + 12, col, 1.3);
+      jline(entry.x + 12, entry.y + 12, entry.x + 17, entry.y + 12, col, 1.3);
+    }
+    ctx.restore();
+  }
+  function drawDiveCombat() {
+    if (!is('dive')) return;
+    ctx.save();
+    for (const entry of S.diveLog) drawDiveMark(entry, false);
+    for (const entry of S.echoes) drawDiveMark(entry, true);
+    for (const ghost of S.echoGhosts) drawDiveMark(ghost, true, ghost.fade / ghost.maxFade);
+    ctx.restore();
+  }
   const previousCharacterExtras = window.__drawWorldExtras;
-  window.__drawWorldExtras = function() { if (previousCharacterExtras) previousCharacterExtras(); drawColorCombat(); };
+  window.__drawWorldExtras = function() { if (previousCharacterExtras) previousCharacterExtras(); drawDiveCombat(); drawColorCombat(); };
 
   /* 红线参考：长剑横向穿过躯干，由左向右微微上挑，并按获得顺序上下排开。 */
   function colorSwordLayout(keys, n, p) {
@@ -1429,7 +1491,7 @@
         ctx.fillStyle = 'rgba(255,250,238,0.96)'; ctx.fillRect(r.x, r.y, r.w, r.h); jrect(r.x, r.y, r.w, r.h, d.color, viewId === d.id ? 3 : 1.5);
         portrait(d, r.x + 42, r.y + 62, 30); text(d.name, r.x + 82, r.y + 36, 17, d.color, 'left', true);
         text(d.title + ' · Lv.' + savedLevel(d.id), r.x + 82, r.y + 63, 12, DARK);
-        text(d.id === 'single' ? '随机主动 · 开局揭晓' : (d.id === 'idle' ? '随机双主动 · 开局揭晓' : '起手 · ' + SKILL_DEFS[d.initial].name), r.x + 82, r.y + 86, 11, GRAY);
+        text(d.id === 'single' ? '随机落笔 · 开局揭晓' : (d.id === 'idle' ? '随机双落笔 · 开局揭晓' : '起手 · ' + SKILL_DEFS[d.initial].name), r.x + 82, r.y + 86, 11, GRAY);
         hits.push({ rect: r, action: () => { viewId = d.id; }, enabled: true });
       });
       const d = defOf(viewId), level = savedLevel(d.id), box = { x: 48, y: 374, w: 1184, h: 222 };
@@ -1458,7 +1520,7 @@
       const flavor = globalThis.NarrativeRuntime && NarrativeRuntime.copy.CHARACTER_LINES[d.id];
       ctx.fillStyle = 'rgba(255,250,238,0.96)'; ctx.fillRect(20, 379, 335, 176); jrect(20, 379, 335, 176, d.color, 1.8);
       text(d.name + ' · Lv.' + level, 32, 404, 16, d.color, 'left', true);
-      text(d.id === 'single' ? '随机主动 · 开局揭晓' : (d.id === 'idle' ? '随机双主动 · 开局揭晓' : '起手 · ' + SKILL_DEFS[d.initial].name), 343, 403, 10, GRAY, 'right');
+      text(d.id === 'single' ? '随机落笔 · 开局揭晓' : (d.id === 'idle' ? '随机双落笔 · 开局揭晓' : '起手 · ' + SKILL_DEFS[d.initial].name), 343, 403, 10, GRAY, 'right');
       ctx.save(); ctx.beginPath(); ctx.rect(24, 413, 323, 137); ctx.clip();
       let y = 427 - detailScroll;
       ctx.font = '10px ' + FONT; y += wrapText(d.short, 32, y, 303, 15, 2) * 15 + 5;
@@ -1540,7 +1602,7 @@
   function supportName(id) { return is('colors') && id === 'onabsorb' ? '彩墨连携' : (SUPPORTS[id] && SUPPORTS[id].name) || ''; }
   const baseCharacterSupDesc = supDesc;
   supDesc = function(id, l) {
-    if (is('colors') && id === 'onabsorb') return '每段彩墨斩首次命中后额外施放本技能，触发伤害为 ' + (100 + 15 * (l - 1)) + '%';
+    if (is('colors') && id === 'onabsorb') return '每段彩墨斩首次命中后额外施放本落笔，触发伤害为 ' + (100 + 15 * (l - 1)) + '%';
     return baseCharacterSupDesc(id, l);
   };
   const baseCharacterItemDescription = itemDescription;
@@ -1548,7 +1610,7 @@
     if (is('colors')) {
       const v = itemValues(key, rarity, roll);
       if (key === 'blankshoes') return '移速 +' + v.speed + '%；空白纸面移动留下至多 6 个纸刃；彩墨斩召回，每个造成 ' + v.dmg + ' 基础伤害';
-      if (key === 'parrygrip') return '彩墨斩命中储存至多 3 枚返墨弹；下次施放主动技能时全部射出，每枚 ' + v.dmg + ' 基础伤害';
+      if (key === 'parrygrip') return '彩墨斩命中储存至多 3 枚返墨弹；下次施放落笔时全部射出，每枚 ' + v.dmg + ' 基础伤害';
       if (key === 'cloak') return '每 3 次彩墨斩命中生成 4 秒纸影，消失释放 ' + v.dmg + '% 伤害的墨潮';
     }
     return baseCharacterItemDescription(key, rarity, roll);
@@ -1558,7 +1620,7 @@
     requestRun, requestBoss, openCharacters, selectCharacter, upgradeCharacter, confirmSelection,
     activeCap, supportCap, levelCap, extraChoice, hasRerolls, allowDiveCasting, afterCast, triggerCooldown,
     canReforge, reforgeSupport, castPaper, paperAttackInterval, addPaperXp, paperLevelFromXp,
-    triggerPaperProxy, paperProxyCooldown, operationAffix, supportName,
+    diveStatus, onPreciseDive, triggerPaperProxy, paperProxyCooldown, operationAffix, supportName,
     castColorSlash, castColorSurge, colorMovement, colorSwordKeys, colorSwordLayout,
     get defs() { return DEFS; }, get state() { return S; }, get viewId() { return viewId; }
   };

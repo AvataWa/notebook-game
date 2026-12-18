@@ -138,16 +138,16 @@
     const chipW = 86, chipH = 24;
     ctx.fillStyle = PAPER; ctx.fillRect(-chipW / 2, cardY - chipH / 2, chipW, chipH);
     jrect(-chipW / 2, cardY - chipH / 2, chipW, chipH, accent, 1.3);
-    text(n.type === 'active' ? '新主动' : '新辅助', 0, cardY + 5, 11, accent, 'center', true);
+    text(n.type === 'active' ? '新落笔' : '新辅助', 0, cardY + 5, 11, accent, 'center', true);
 
     const active = activeFor(n), activeName = active && SKILL_DEFS[active.id] ? ' · ' + SKILL_DEFS[active.id].name : '';
-    const title = n.type === 'active' ? ['一号', '二号', '三号', '四号'][n.activeIndex] + '主动槽解锁'
+    const title = n.type === 'active' ? ['一号', '二号', '三号', '四号'][n.activeIndex] + '落笔槽解锁'
       : ['一号位', '二号位', '三号位', '四号位'][n.activeIndex] + activeName;
     text(title, 0, cardY + 43, wide ? 19 : 16, INK, 'center', true, cardW - 30);
-    text((n.type === 'active' ? '主动槽  ' : '辅助槽  ') + n.before + '  →  ' + n.after,
+    text((n.type === 'active' ? '落笔槽  ' : '辅助槽  ') + n.before + '  →  ' + n.after,
       0, cardY + 76, wide ? 23 : 20, accent, 'center', true);
     drawSlots(n, cardY + 91, wide, accent);
-    text(n.type === 'active' ? '下次三选一必含可直接装备的新主动' : '下次三选一优先补上这个栏位的辅助',
+    text(n.type === 'active' ? '下次三选一必含可直接装备的新落笔' : '下次三选一优先补上这个栏位的辅助',
       0, cardY + cardH - 22, wide ? 11 : 9, DARK, 'center', false, cardW - 24);
     const locked = Date.now() < n.inputUntil;
     text(locked ? '正在标注新槽位…' : '收下扩展 · 点击 / 空格', 0, h / 2 - 15, 12, locked ? GRAY : accent, 'center', true);

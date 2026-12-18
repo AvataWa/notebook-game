@@ -84,6 +84,11 @@ async function run() {
   const firstPage = await visibleTexts();
   assert.ok(firstPage.includes('47') && firstPage.includes('47 / -- / --') && firstPage.includes('最佳三局'));
   assert.ok(!firstPage.includes('当前 47 分'), '结算页仍重复显示本局分数');
+  await evaluate(`(() => {
+    Object.assign(window.__metaRuntime.settlement, { newRank: 1, needsClear: false, nextRankScore: 31 });
+    render();
+  })()`);
+  assert.ok((await visibleTexts()).includes('下次获得 31 分可晋升'), '结算页晋升目标文案不正确');
   assert.ok(firstPage.includes('想象力不错，下次把结局画完整！'));
   assert.ok(firstPage.includes('7. 墨潮') && !firstPage.some(text => text.startsWith('8. ')));
   await shot('01-mobile-teacher-grading');

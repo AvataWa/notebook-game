@@ -1,4 +1,4 @@
-/* 局内技能整理：主动与辅助拖动交换；不改变技能数值。 */
+/* 局内技能整理：落笔与辅助拖动交换；不改变技能数值。 */
 (() => {
   'use strict';
   const DRAG_DISTANCE = 6;
@@ -38,16 +38,16 @@
   function accept(ref, item, root) {
     if (!item || !validRef(ref) || readSlot(ref, root)) { lastError = '目标槽位不可用'; return false; }
     if (ref.type === 'active') {
-      if (item.kind !== 'active') { lastError = '主动位只能放入主动技能'; return false; }
-      if (root.actives.filter(Boolean).length >= activeCap()) { lastError = '主动栏已满'; return false; }
+      if (item.kind !== 'active') { lastError = '落笔位只能放入落笔'; return false; }
+      if (root.actives.filter(Boolean).length >= activeCap()) { lastError = '落笔栏已满'; return false; }
       return true;
     }
-    if (item.kind !== 'support') { lastError = '辅助位只能放入辅助技能'; return false; }
+    if (item.kind !== 'support') { lastError = '辅助位只能放入辅助'; return false; }
     const active = root.actives[ref.activeIndex];
-    if (!active) { lastError = '这里还没有主动技能'; return false; }
+    if (!active) { lastError = '这里还没有落笔'; return false; }
     if (active.supports.filter(Boolean).length >= supportCap(ref.activeIndex)) { lastError = '辅助栏已满'; return false; }
-    if (!supportUsable(item.value.id, active.id)) { lastError = '该辅助不适配目标主动'; return false; }
-    if (active.supports.some(sp => sp && sp.id === item.value.id)) { lastError = '目标主动已有同名辅助'; return false; }
+    if (!supportUsable(item.value.id, active.id)) { lastError = '该辅助不适配目标落笔'; return false; }
+    if (active.supports.some(sp => sp && sp.id === item.value.id)) { lastError = '目标落笔已有同名辅助'; return false; }
     return true;
   }
   function canAccept(ref, item, otherRef = null, root = player) {
@@ -61,10 +61,10 @@
   }
   function transfer(source, target, root = player) {
     lastError = '';
-    if (!validRef(source) || !validRef(target)) { lastError = '请拖到一个技能槽'; return false; }
+    if (!validRef(source) || !validRef(target)) { lastError = '请拖到一个落笔槽'; return false; }
     if (sameRef(source, target)) return true;
     const sourceItem = readSlot(source, root);
-    if (!sourceItem) { lastError = '这里没有可移动的技能'; return false; }
+    if (!sourceItem) { lastError = '这里没有可移动的落笔或辅助'; return false; }
     const targetItem = readSlot(target, root);
     const oldActives = root.actives.slice();
     const oldSupports = oldActives.map(a => a.supports.slice());
@@ -113,9 +113,9 @@
     if (!source || !target) return target;
     const item = readSlot(source, root);
     if (!item) return target;
-    // 主动落到另一张卡的辅助芯片上时，仍按整张主动卡处理，避免类型误判。
+    // 落笔落到另一张卡的辅助芯片上时，仍按整张落笔卡处理，避免类型误判。
     if (item.kind === 'active' && target.type === 'support') return { type: 'active', index: target.activeIndex };
-    // 辅助落到主动卡的标题或空白处时，自动放入第一个空辅助槽。
+    // 辅助落到落笔卡的标题或空白处时，自动放入第一个空辅助槽。
     if (item.kind === 'support' && target.type === 'active') {
       const active = root.actives[target.index];
       if (active && active.supports.length < supportCap(target.index)) return { type: 'support', activeIndex: target.index, supportIndex: active.supports.length };
@@ -144,11 +144,11 @@
       if (icons) icons.drawItem(item, rect.x + 3, rect.y + (compactChip ? 2 : 7), iconSize, { connected: ref.type === 'support' });
       const textX = rect.x + (icons ? iconSize + 8 : 6), textW = rect.w - (icons ? iconSize + 12 : 12);
       const name = item.kind === 'active' ? SKILL_DEFS[item.value.id].name : SUPPORTS[item.value.id].name;
-      const label = icons ? name : slotName(item), tag = (item.kind === 'active' ? '主动 · ' + skillTagText(item.value.id) : '辅助 · ' + supportTagText(item.value.id));
+      const label = icons ? name : slotName(item), tag = (item.kind === 'active' ? '落笔 · ' + skillTagText(item.value.id) : '辅助 · ' + supportTagText(item.value.id));
       txt(label, icons ? textX : rect.x + rect.w / 2, rect.y + (compactChip ? 11 : 20), compactChip ? 9 : 11, labelColor, icons ? 'left' : 'center', true, icons ? textW : rect.w - 6);
       const tagSize = compactChip ? 7 : 8;
       drawTagChip(tag, icons ? textX : rect.x + 4, rect.y + (compactChip ? 14 : 31), slotColor(item), tagSize, icons ? textW : rect.w - 8);
-    } else if (!item && !compactChip) txt('空主动位', rect.x + rect.w / 2, rect.y + rect.h / 2 + 4, 11, GRAY, 'center');
+    } else if (!item && !compactChip) txt('空落笔位', rect.x + rect.w / 2, rect.y + rect.h / 2 + 4, 11, GRAY, 'center');
     regions.push({ ref, rect });
   }
   function drawActive(active, index, rect, desktop) {
@@ -158,9 +158,9 @@
     const icons = window.SkillIconRuntime, iconSize = desktop ? 50 : 36;
     if (icons) icons.draw(active.id, 'active', rect.x + 8, rect.y + (desktop ? 7 : 5), iconSize, { level: active.lvl, state: active.supports.length + '/' + supportCap(index) });
     const textX = rect.x + (icons ? iconSize + 16 : 12), textW = rect.w - (icons ? iconSize + 100 : 90);
-    // 主动标题单独绘制，槽位本体仍负责整卡拖动与详情。
+    // 落笔标题单独绘制，槽位本体仍负责整卡拖动与详情。
     txt(SKILL_DEFS[active.id].name + (icons ? '' : '  Lv.' + active.lvl), textX, rect.y + 21, desktop ? 16 : 14, attrOf(active.id), 'left', true, textW);
-    drawTagChip('主动 · ' + skillTagText(active.id), textX, rect.y + 26, attrOf(active.id), desktop ? 10 : 8, textW + 65);
+    drawTagChip('落笔 · ' + skillTagText(active.id), textX, rect.y + 26, attrOf(active.id), desktop ? 10 : 8, textW + 65);
     txt('辅 ' + active.supports.length + '/' + supportCap(index), rect.x + rect.w - 12, rect.y + 20, 10, PURPLE, 'right');
     if (desktop) txt(window.UICopy ? UICopy.skillShort(active.id) : SKILL_DEFS[active.id].desc, textX, rect.y + 58, 11, GRAY, 'left', false, rect.w - iconSize - 32);
     const cap = supportCap(index), columns = desktop && cap === 8 ? 8 : 4, gap = 5, pad = 10;
@@ -183,7 +183,7 @@
     const character = window.CharacterRuntime && CHARACTER_CONFIG.defs.find(c => c.id === player.characterId);
     if (character) txt(character.name + ' Lv.' + player.characterLevel + ' · ' + character.title, 27, 82, 10, character.color, 'left', true);
     button({ x: 117, y: 590, w: 140, h: 32 }, '返回', () => window.__buildView.close());
-    [['skills', '技能'], ['affixes', '词条'], ['equipment', '装备']].forEach(([id, name], i) => button({ x: 24 + i * 111, y: 100, w: 105, h: 36 }, name, () => window.__buildView.setTab(id), true, id === 'skills'));
+    [['skills', '落笔'], ['affixes', '词条'], ['equipment', '装备']].forEach(([id, name], i) => button({ x: 24 + i * 111, y: 100, w: 105, h: 36 }, name, () => window.__buildView.setTab(id), true, id === 'skills'));
     const cap = activeCap(), single = cap === 1;
     for (let i = 0; i < cap; i++) {
       const h = single ? 184 : 88, y = single ? 174 : 164 + i * 96;
@@ -197,7 +197,7 @@
     ctx.fillStyle = PAPER; ctx.fillRect(40, 42, W - 80, H - 84); jrect(40, 42, W - 80, H - 84, INK, 2.4);
     txt('角色养成', 70, 88, 25, INK, 'left', true); txt('拖动交换 · 轻点查看详情', 270, 86, 13, GRAY);
     button({ x: W - 230, y: 624, w: 160, h: 38 }, '返回 Esc', () => window.__buildView.close());
-    [['skills', '技能'], ['affixes', '词条'], ['equipment', '装备']].forEach(([id, name], i) => button({ x: 70 + i * 150, y: 112, w: 134, h: 40 }, name, () => window.__buildView.setTab(id), true, id === 'skills'));
+    [['skills', '落笔'], ['affixes', '词条'], ['equipment', '装备']].forEach(([id, name], i) => button({ x: 70 + i * 150, y: 112, w: 134, h: 40 }, name, () => window.__buildView.setTab(id), true, id === 'skills'));
     const character = window.CharacterRuntime && CHARACTER_CONFIG.defs.find(c => c.id === player.characterId);
     if (character) { txt(character.name + ' Lv.' + player.characterLevel + ' · ' + character.title, 70, 174, 14, character.color, 'left', true); txt(character.short, 400, 174, 12, GRAY); }
     const cap = activeCap();
@@ -206,7 +206,7 @@
       drawActive(player.actives[i] || null, i, rect, true);
     }
     if (cap === 1 && player.characterLevel >= 3) button({ x: W - 270, y: 164, w: 200, h: 40 }, CharacterRuntime.state.reforgeUsed ? '本局已重铸' : '免费重铸一次辅助', () => CharacterRuntime.reforgeSupport(), CharacterRuntime.canReforge());
-    txt(drag ? '发光槽位可放置 · 松开完成交换' : '主动连同辅助一起移动 · 辅助可在主动之间拖动', 70, 624, 12, GRAY);
+    txt(drag ? '发光槽位可放置 · 松开完成交换' : '落笔连同辅助一起移动 · 辅助可在落笔之间拖动', 70, 624, 12, GRAY);
   }
   function drawDrag() {
     if (!drag || !drag.moved) return;
@@ -267,7 +267,7 @@
       ownPointer(e); current.current = logicalPoint(e);
       if (current.moved) {
         const target = resolveDropTarget(current.source, slotAt(current.current));
-        if (target) move(current.source, target); else toast('请拖到一个技能槽');
+        if (target) move(current.source, target); else toast('请拖到一个落笔槽');
       } else openDetails(current.source);
     } finally {
       // 即使交换或详情打开异常，也不能把后续输入锁在一次拖动里。

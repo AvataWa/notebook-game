@@ -7,7 +7,7 @@
     keys: { hands: 'tailgrip', feet: 'lineboots', head: 'scribblecrown', body: 'scribblehide', acc: 'huntergall' },
     purple: [], gold: ['tailgrip', 'lineboots', 'scribblecrown', 'scribblehide', 'huntergall'],
     all: ['tailgrip', 'lineboots', 'scribblecrown', 'scribblehide', 'huntergall'], summary: [
-      '2 件：移动积累乱线充能，满 5 层后下次主动技能生成 140% 贯穿尾刺',
+      '2 件：移动积累乱线充能，满 5 层后下次落笔生成 140% 贯穿尾刺',
       '3 件：尾刺附加 3 秒受伤 +15% 标记',
       '5 件：70% 折射；无其他目标时 Boss 追加 50%'
     ] };
@@ -122,7 +122,7 @@
     const added = m.addInventory({ key: dr.item, rarity: dr.rarity, roll: dr.roll }); m.save(); return added;
   }
 
-  /* 战斗公共层：派生伤害不再次计作主动施放，实体全部设上限。 */
+  /* 战斗公共层：派生伤害不再次计作落笔施放，实体全部设上限。 */
   function register(id, definition) { if (!setById[id] || id === 'scribble') return; hooks[id] = definition || {}; if (!states[id]) states[id] = {}; }
   function setState(id) {
     if (!states[id]) states[id] = {};

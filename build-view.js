@@ -5,7 +5,7 @@
   let buildTab = 'skills', buildPage = 0, buildReturnState = 'play';
   const buildCloseRect = { x: 117, y: 590, w: 140, h: 32 };
   const buildTabRects = [
-    { id: 'skills', name: '技能', x: 24, y: 100, w: 105, h: 36 },
+    { id: 'skills', name: '落笔', x: 24, y: 100, w: 105, h: 36 },
     { id: 'affixes', name: '词条', x: 135, y: 100, w: 105, h: 36 },
     { id: 'equipment', name: '装备', x: 246, y: 100, w: 105, h: 36 }
   ];
@@ -98,7 +98,7 @@
     ctx.fillText(def.name + (icons ? '' : '  Lv.' + a.lvl), textX, rect.y + 23, textW - 60);
     ctx.textAlign = 'right'; ctx.fillStyle = PURPLE; ctx.font = 'bold 11px ' + FONT;
     ctx.fillText('辅 ' + a.supports.length + '/' + supportCap(player.actives.indexOf(a)), rect.x + rect.w - 14, rect.y + 22);
-    drawTagChip('主动 · ' + skillTagText(a.id), textX, rect.y + 30, attrOf(a.id), 10, textW);
+    drawTagChip('落笔 · ' + skillTagText(a.id), textX, rect.y + 30, attrOf(a.id), 10, textW);
     ctx.fillStyle = DARK; ctx.font = '11px ' + FONT; ctx.textAlign = 'left';
     buildWrap(window.UICopy ? window.UICopy.skillShort(a.id) : def.desc, textX, rect.y + 65, textW - 45, 15, 2);
     detailHint(rect);
@@ -155,7 +155,7 @@
     const entries = buildEntries(), visible = visibleEntries();
     if (!visible.length) {
       ctx.textAlign = 'center'; ctx.fillStyle = GRAY; ctx.font = '13px ' + FONT;
-      const empty = buildTab === 'skills' ? '还没有主动技能' : (buildTab === 'affixes' ? '还没有获得词条' : '还没有装备');
+      const empty = buildTab === 'skills' ? '还没有落笔' : (buildTab === 'affixes' ? '还没有获得词条' : '还没有装备');
       ctx.fillText(empty, W / 2, 330);
     } else visible.forEach((entry, i) => {
       const rect = entryRect(i);

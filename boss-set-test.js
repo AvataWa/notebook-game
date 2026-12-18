@@ -276,7 +276,7 @@ test('穿戴页仅显示全局装备，隐藏套装上下文并统一右下返�
   const back = B.state.hits.find(h => h.rect.y === 620);
   assert(back && back.rect.x > 250, '穿戴页返回按钮未放在右下角');
   const description = G.itemDescription('lineboots', 3, 62);
-  assert(description.includes('额外移速') && description.includes('主动技能伤害'), '线靴缺少独立移速转主动技能伤害：' + description);
+  assert(description.includes('额外移速') && description.includes('落笔伤害'), '线靴缺少独立移速转主动技能伤害：' + description);
 });
 
 test('部位按钮区分未穿戴与未持有，鞋子入库后显示数量和图标状态', () => {

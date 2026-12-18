@@ -26,11 +26,11 @@
   const baseSupDesc = supDesc;
   supDesc = function(id, l) {
     switch (id) {
-      case 'areastorm': return '每 ' + Math.max(0.45, 0.8 - 0.05 * (l - 1)).toFixed(2) + ' 秒雷击范围内 1 敌，造成 ' + (30 + 15 * (l - 1)) + '% 技能伤害';
-      case 'areaspikes': return '每秒生成 ' + (1 + l) + ' 根墨刺，每根造成 25% 技能伤害';
-      case 'areaouter': return '每 0.7 秒伤害外缘 35%（连笔为线段两端），造成 ' + (25 + 15 * (l - 1)) + '% 技能伤害';
-      case 'areagravity': return '牵引普通怪，每秒造成 ' + (15 + 10 * (l - 1)) + '% 技能伤害';
-      case 'areadeath': return '范围内敌人死亡时溅射 2 敌，造成 ' + (45 + 20 * (l - 1)) + '% 技能伤害';
+      case 'areastorm': return '每 ' + Math.max(0.45, 0.8 - 0.05 * (l - 1)).toFixed(2) + ' 秒雷击范围内 1 敌，造成 ' + (30 + 15 * (l - 1)) + '% 落笔伤害';
+      case 'areaspikes': return '每秒生成 ' + (1 + l) + ' 根墨刺，每根造成 25% 落笔伤害';
+      case 'areaouter': return '每 0.7 秒伤害外缘 35%（连笔为线段两端），造成 ' + (25 + 15 * (l - 1)) + '% 落笔伤害';
+      case 'areagravity': return '牵引普通怪，每秒造成 ' + (15 + 10 * (l - 1)) + '% 落笔伤害';
+      case 'areadeath': return '范围内敌人死亡时溅射 2 敌，造成 ' + (45 + 20 * (l - 1)) + '% 落笔伤害';
       case 'areastack': return '每停留 0.5 秒受伤 +' + (6 + 3 * (l - 1)) + '%，最多 5 层';
       case 'projrepeat': return '每条弹道追加 ' + l + ' 枚 45% 伤害连发弹';
       case 'projreturn': return '子弹终点折返，返程造成 ' + (60 + 15 * (l - 1)) + '% 伤害';

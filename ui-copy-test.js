@@ -101,7 +101,7 @@ test('主界面、天赋和 Boss 挑战使用精简标签', () => {
   assert(drawTexts.includes('最佳三局认证') && drawTexts.some(t => t.includes('三席平均')), '段位手账缺少认证详情');
   G.meta.goHome();
   G.meta.data.ink = 1000; G.meta.tab = 'basic'; G.state = 'metaTalents'; drawTexts.length = 0; G.render();
-  assert(drawTexts.includes('全部伤害 +0% → +3%') && drawTexts.includes('30'), '天赋当前/下级或成本显示错误');
+  assert(drawTexts.includes('当前 全部伤害 +0%') && drawTexts.includes('下级 +3%') && drawTexts.includes('30 墨点'), '天赋当前/下级或成本显示错误');
   G.meta.openBossChallenge(); drawTexts.length = 0; G.render();
   assert(drawTexts.includes('练习模式 · 无收益') && !drawTexts.some(t => t.includes('完整招式 AI')), 'Boss 挑战说明未精简');
   pointer(180, 600); assert(G.state === 'metaBossChallenge', '已删除的底部返回按钮仍有隐形热区');

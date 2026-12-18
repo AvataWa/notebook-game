@@ -246,7 +246,9 @@
   }
   function finishSettlement() {
     if (!settlement) return false;
-    save(); settlement = null; goHome(); return true;
+    save(); settlement = null; goHome();
+    if (globalThis.GrowthNarrativeRuntime) GrowthNarrativeRuntime.afterSettlement();
+    return true;
   }
   function setInherited(key, rarity) {
     const eq = meta.inventory.find(x => x.key === key && x.rarity === rarity);
@@ -284,7 +286,7 @@
   function cancelReforge() { reforgePending = null; reforgeOffers = null; return true; }
   function talentEntries() {
     if (metaTab === 'basic') return C.basics.map(b => ({ id: b.id, name: b.name, desc: b.desc, level: meta.talents[b.id] || 0, max: b.max, costs: C.basicCosts, per: b.per, unit: b.unit }));
-    if (metaTab === 'active') return Object.keys(SKILL_DEFS).map(id => ({ id, name: SKILL_DEFS[id].name, desc: '技能伤害', level: meta.specs[id] || 0, max: 3, costs: C.specCosts, per: 5, unit: '%' }));
+    if (metaTab === 'active') return Object.keys(SKILL_DEFS).map(id => ({ id, name: SKILL_DEFS[id].name, desc: '落笔伤害', level: meta.specs[id] || 0, max: 3, costs: C.specCosts, per: 5, unit: '%' }));
     return C.inkSpecs.map(s => ({ id: s.id, name: s.name, desc: s.desc, level: meta.specs[s.id] || 0, max: 3, costs: C.specCosts, per: 5, unit: '%' }));
   }
   function upgradeTalent(id) {
@@ -310,7 +312,7 @@
   }
   function goHome() { run = null; resetGame(); state = 'metaHome'; metaPage = 0; resetArmed = false; reforgePending = null; reforgeOffers = null; }
 
-  /* 战斗接入：主动专精、Boss 击杀与无伤认证。 */
+  /* 战斗接入：落笔专精、Boss 击杀与无伤认证。 */
   const baseSkillCalc = skillCalc;
   skillCalc = function(a) {
     const c = baseSkillCalc(a);
@@ -344,6 +346,7 @@
   function wrap(txt, x, y, width, lineHeight = 15, maxLines = 2) {
     const lines = []; let line = '';
     for (const ch of String(txt || '')) {
+      if (ch === '\n') { lines.push(line); line = ''; continue; }
       if (line && ctx.measureText(line + ch).width > width) { lines.push(line); line = ch; } else line += ch;
     }
     if (line) lines.push(line);
@@ -413,13 +416,15 @@
     text(rankInfo().name, W / 2, 108, 23, INK, 'center', true);
     text('段位手账 ›', W / 2, 133, 11, PURPLE, 'center', true);
     const homeCopy = window.NarrativeRuntime ? NarrativeRuntime.homeText() : '这一页还空着。来画下第一笔吧。';
-    const homeLines = String(homeCopy || '').split('\n').filter(Boolean).slice(0, 2);
-    homeLines.forEach((line, i) => text(line, W / 2, (homeLines.length > 1 ? 153 : 163) + i * 18, 11, DARK, 'center'));
+    ctx.font = '11px ' + FONT; ctx.fillStyle = DARK; ctx.textAlign = 'center';
+    wrap(homeCopy, W / 2, 151, W - 48, 18, 3);
     const rects = homeRects();
     button(rects.normal, '开始游戏');
     button(rects.inventory, '文具盒 ' + meta.inventory.length);
     button(rects.talents, '天赋'); button(rects.characters, '角色');
     button(rects.bossChallenge, 'Boss 挑战');
+    const memoryCount = window.GrowthNarrativeRuntime ? GrowthNarrativeRuntime.growth.count : 0;
+    button(rects.memory, '记忆手账 ' + memoryCount + ' / 26');
     jcircle(25, 73, 14, GRAY, 1.6); text('删', 25, 78, 12, GRAY, 'center', true);
     if (resetArmed) {
       ctx.fillStyle = 'rgba(16,16,16,0.48)'; ctx.fillRect(0, 0, W, H);
@@ -433,7 +438,7 @@
   function homeRects() {
     return { rank: { x: 70, y: 76, w: 235, h: 100 }, normal: { x: 58, y: 248, w: 259, h: 46 }, inventory: { x: 58, y: 306, w: 259, h: 46 },
       talents: { x: 58, y: 364, w: 123, h: 44 }, characters: { x: 194, y: 364, w: 123, h: 44 },
-      bossChallenge: { x: 58, y: 420, w: 259, h: 40 }, reset: { x: 11, y: 59, w: 28, h: 28 },
+      bossChallenge: { x: 58, y: 420, w: 259, h: 40 }, memory: { x: 58, y: 528, w: 259, h: 42 }, reset: { x: 11, y: 59, w: 28, h: 28 },
       resetCancel: { x: 58, y: 360, w: 118, h: 38 }, resetConfirm: { x: 199, y: 360, w: 118, h: 38 } };
   }
   function drawRankDetails() {
@@ -480,7 +485,7 @@
   }
   function drawTalents() {
     panel('墨点天赋', '墨点 ' + meta.ink); button(backButton(), '返回');
-    const tabs = [{ id: 'basic', name: '基础' }, { id: 'active', name: '主动' }, { id: 'ink', name: '墨水' }];
+    const tabs = [{ id: 'basic', name: '基础' }, { id: 'active', name: '落笔' }, { id: 'ink', name: '墨水' }];
     tabs.forEach((t, i) => button({ x: 24 + i * 111, y: 79, w: 105, h: 34 }, t.name, true, metaTab === t.id));
     const entries = talentEntries(), per = 6, shown = entries.slice(metaPage * per, metaPage * per + per);
     shown.forEach((entry, i) => {
@@ -591,7 +596,7 @@
     if (s.newRank >= 18) return '大师认证已完成';
     if (s.needsClear && s.nextRankScore <= 0) return '完成通关晋升大师';
     if (s.nextRankScore > 100) return '先提升前两席成绩';
-    return '再得 ' + s.nextRankScore + ' 分晋升';
+    return '下次获得 ' + s.nextRankScore + ' 分可晋升';
   }
   function drawTeacherUnderlines(cx, y, width) {
     // 两条独立红笔划痕：不同起落笔、弧度与压力，避免像普通 UI 下划线。
@@ -622,7 +627,7 @@
   function drawSummary() {
     if (!settlement) return;
     drawSummaryHeading();
-    const tabs = [{ id: 'skills', name: '技能' }, { id: 'affixes', name: '词条' }, { id: 'equipment', name: '装备' }, { id: 'damage', name: '伤害' }];
+    const tabs = [{ id: 'skills', name: '落笔' }, { id: 'affixes', name: '词条' }, { id: 'equipment', name: '装备' }, { id: 'damage', name: '伤害' }];
     tabs.forEach((t, i) => button(summaryTabRect(i), t.name, true, summaryTab === t.id));
     const entries = summaryEntries(), per = summaryPerPage(), shown = entries.slice(metaPage * per, metaPage * per + per);
     if (summaryTab === 'skills') shown.forEach((a, i) => {
@@ -663,7 +668,7 @@
       }
       text((share * 100).toFixed(1) + '%', 339, y + 36, 11, color, 'right', true);
     });
-    if (!shown.length) text(summaryTab === 'skills' ? '本局没有主动技能' : (summaryTab === 'affixes' ? '本局没有选择词条' : (summaryTab === 'damage' ? '本局尚未造成伤害' : '本局没有装备')), W / 2, 360, 12, GRAY, 'center');
+    if (!shown.length) text(summaryTab === 'skills' ? '本局没有落笔' : (summaryTab === 'affixes' ? '本局没有选择词条' : (summaryTab === 'damage' ? '本局尚未造成伤害' : '本局没有装备')), W / 2, 360, 12, GRAY, 'center');
     const pg = pager(entries.length, per, 578); drawSummary.pg = pg;
     const finish = summaryFinishRect();
     ctx.fillStyle = 'rgba(255,246,233,0.96)'; ctx.fillRect(finish.x, finish.y, finish.w, finish.h); jrect(finish.x, finish.y, finish.w, finish.h, RED, 1.7);
@@ -734,6 +739,7 @@
       else if (hit(p, r.talents)) { state = 'metaTalents'; metaPage = 0; }
       else if (hit(p, r.characters)) CharacterRuntime.openCharacters();
       else if (hit(p, r.bossChallenge)) openBossChallenge();
+      else if (hit(p, r.memory) && window.GrowthNarrativeRuntime) GrowthNarrativeRuntime.openJournal();
       return;
     }
     if (state === 'metaRankDetails') {

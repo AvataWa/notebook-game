@@ -1,4 +1,4 @@
-/* 挂机者：随机双主动、持续恢复护盾与自然施法轮转；不改动其他角色的操作规则。 */
+/* 挂机者：随机双落笔、持续恢复护盾与自然施法轮转；不改动其他角色的操作规则。 */
 (() => {
   'use strict';
   const DISABLED_SUPPORTS = ['onabsorb', 'ondive', 'onsurge'];
@@ -29,7 +29,7 @@
     player.actives = [makeActive(firstId), makeActive(secondId)];
     player.diving = false; player.surgeCharging = false; player.special = 0;
     S = fresh(); S.shield = shieldMax();
-    toast('挂机者 · 随机双主动 · ' + SKILL_DEFS[firstId].name + '／' + SKILL_DEFS[secondId].name);
+    toast('挂机者 · 随机双落笔 · ' + SKILL_DEFS[firstId].name + '／' + SKILL_DEFS[secondId].name);
   }
 
   const meta = window.__metaRuntime;
@@ -174,7 +174,7 @@
     const r = desktop ? { x: W - 414, y: H - 72, w: 386, h: 42 } : { x: W - 180, y: H - 145, w: 164, h: 42 };
     ctx.fillStyle = 'rgba(255,250,238,0.95)'; ctx.fillRect(r.x, r.y, r.w, r.h); jrect(r.x, r.y, r.w, r.h, INK, 2);
     const count = S.round.filter(a => player.actives.includes(a)).length;
-    const rotation = level() >= 2 ? '自动书写 ' + count + '/' + player.actives.length : '自动施法 · ' + player.actives.length + ' 主动';
+    const rotation = level() >= 2 ? '自动书写 ' + count + '/' + player.actives.length : '自动落笔 · ' + player.actives.length + ' 个';
     txt(rotation, r.x + r.w / 2, r.y + (desktop ? 26 : 27), desktop ? 14 : 12, INK, 'center', true);
   }
 

@@ -157,7 +157,7 @@
       let cost = INK_COST[a.id] || 2;
       if (!spendSkillInk(a, cost)) {
         a.t = 0.2;
-        if (player.noInkT <= 0) { toast('墨水不足，潜入己方墨迹补墨'); player.noInkT = 2.2; }
+        if (player.noInkT <= 0) { toast('墨水不足'); player.noInkT = 2.2; }
         continue;
       }
       const c = skillCalc(a);

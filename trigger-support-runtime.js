@@ -1,8 +1,8 @@
-/* 主动技能连携：操作、暴击与击杀事件额外施放已镶嵌的主动技能。 */
+/* 落笔连携：操作、暴击与击杀事件额外施放已镶嵌的落笔。 */
 (() => {
   'use strict';
 
-  // 红芯投枪下线：保留旧运行代码以免扩大改动，但主动池与专属词条不再提供它。
+  // 红芯投枪下线：保留旧运行代码以免扩大改动，但落笔池与专属词条不再提供它。
   delete SKILL_DEFS.bloodcore;
   delete SKILL_TAGS.bloodcore;
   delete SKILL_ATTR.bloodcore;

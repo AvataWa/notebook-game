@@ -38,7 +38,7 @@
   });
   passive('hcorewound', '拔芯创口', '红芯自然到期脱落时，对当前宿主造成一次高伤；死亡掉落不触发', ['bloodcore']);
   passive('hshardguard', '遗留守护', '地面上每枚未拾取红芯使你受伤 -6%，最多 -18%', ['bloodcore']);
-  passive('hdoomhaste', '催命批注', '死线目标被两个不同主动命中后提前结算，但本次伤害降为 80%', ['doommark']);
+  passive('hdoomhaste', '催命批注', '死线目标被两个不同落笔命中后提前结算，但本次伤害降为 80%', ['doommark']);
 
   function highTarget(x, y, range, withoutCore) {
     let best = null, hp = -1;

@@ -6,7 +6,7 @@
   const ALL_KEYS = [...GOLD_KEYS];
   const COL = '#8b52b5', GOLD = '#c28a24';
   const CRAFT_COST = { ink: 80, cores: 4, horns: 1 };
-  // 各主动的一次代表性基础命中；尾刺只取一次，不随弹数、复放或持续 tick 重复生成。
+  // 各落笔的一次代表性基础命中；尾刺只取一次，不随弹数、复放或持续 tick 重复生成。
   const BASE_HIT = {
     cyclone: 11, volcanic: 26, tornado: 15, chainclip: 13, arc: 22, spark: 12,
     ballista: 12, boomerang: 18, vortex: 10, candle: 7, icespear: 30, inkrain: 8,
@@ -422,7 +422,7 @@
   }
   function drawCraftSetSummary(rect, desktop, sectionY) {
     const summaries = window.BossCollectionRuntime && BossCollectionRuntime.setById.scribble ? BossCollectionRuntime.setById.scribble.summary : [
-      '2 件：移动积累乱线充能，满 5 层后下次主动技能生成 140% 贯穿尾刺',
+      '2 件：移动积累乱线充能，满 5 层后下次落笔生成 140% 贯穿尾刺',
       '3 件：尾刺附加 3 秒受伤 +15% 标记',
       '5 件：70% 折射；无其他目标时 Boss 追加 50%'
     ];

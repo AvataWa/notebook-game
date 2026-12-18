@@ -199,10 +199,11 @@
     });
     const colors = player.characterId === 'colors';
     const paletteCount = colors && window.CharacterRuntime ? Object.keys(CharacterRuntime.state.colorPalette).length : 0;
+    const diveEcho = player.characterId === 'dive' && player.diving && window.CharacterRuntime ? CharacterRuntime.diveStatus() : null;
     const controls = player.characterId === 'idle' ? [] : [
       [absorbRect, 'absorb', '左键', colors ? '彩墨斩 · 采色' : (player.absorbT > 0 ? '吸墨中' : '吸墨 · 弹反'), player.absorbCd <= 0 ? INK : GRAY, player.absorbCd > 0 ? player.absorbCd.toFixed(1) : '', player.absorbCd > 0],
       [specialRect, 'surge', '右键', player.surgeCharging ? '蓄力 ' + Math.round(inkSurgeChargeRatio() * 100) + '%' : (player.special >= 100 ? (colors ? '墨潮 · 点击 ' + paletteCount + ' 色' : '墨潮 · 长按') : '墨潮 ' + Math.floor(player.special) + '%'), player.special >= 100 ? INK : GRAY, player.surgeCharging ? Math.round(inkSurgeChargeRatio() * 100) : Math.floor(player.special), player.special < 100 && !player.surgeCharging],
-      [diveRect, 'dive', 'Space', player.diving ? '潜墨中' : '潜墨', player.ink > 0 && player.diveCd <= 0 ? INK : GRAY, player.diveCd > 0 ? player.diveCd.toFixed(1) : '', !(player.ink > 0 && player.diveCd <= 0) && !player.diving]
+      [diveRect, 'dive', 'Space', diveEcho ? '残影 ' + diveEcho.count + ' · ' + Math.round(diveEcho.mul * 100) + '%' : (player.diving ? '潜墨中' : '潜墨'), player.ink > 0 && player.diveCd <= 0 ? INK : GRAY, player.diveCd > 0 ? player.diveCd.toFixed(1) : '', !(player.ink > 0 && player.diveCd <= 0) && !player.diving]
     ];
     for (const [r, id, key, label, color, iconState, disabled] of controls) {
       ctx.fillStyle = 'rgba(255,250,238,0.95)'; ctx.fillRect(r.x, r.y, r.w, r.h); jrect(r.x, r.y, r.w, r.h, color, 2);
@@ -213,9 +214,9 @@
       txt(label, textX, r.y + 42, icons ? 11 : 13, color, 'left', true, icons ? r.w - 64 : r.w - 24);
     }
     if (player.characterId === 'idle' && window.IdleRuntime) IdleRuntime.drawHUD(true);
-    txt(player.characterId === 'idle' ? 'WASD / 方向键移动　·　技能自动施放　·　Tab 养成　·　Esc 暂停'
-      : (colors ? 'WASD / 方向键移动　·　左键 / E 彩墨斩　·　右键 / Q 瞬发墨潮　·　空格潜墨　·　Esc 暂停'
-        : 'WASD / 方向键移动　·　左键 / E 吸墨　·　右键 / Q 墨潮　·　空格潜墨　·　Esc 暂停'), 26, H - 30, 13, DARK, 'left');
+    txt(player.characterId === 'idle' ? 'WASD / 方向键移动　·　落笔自动轮转　·　Tab 养成　·　Esc 暂停'
+      : (colors ? 'WASD / 方向键移动　·　落笔自动　·　左键 / E 彩墨斩　·　右键 / Q 瞬发墨潮　·　空格潜墨　·　Esc 暂停'
+        : 'WASD / 方向键移动　·　落笔自动　·　左键 / E 吸墨　·　右键 / Q 墨潮　·　空格潜墨　·　Esc 暂停'), 26, H - 30, 13, DARK, 'left');
   };
 
   function drawHome() {
@@ -226,8 +227,7 @@
     if (m) {
       txt('段位手账 ›', 64, 177, 14, PURPLE, 'left', true);
       const homeCopy = window.NarrativeRuntime ? NarrativeRuntime.homeText() : '这一页还空着。来画下第一笔吧。';
-      const homeLines = String(homeCopy || '').split('\n').filter(Boolean).slice(0, 2);
-      homeLines.forEach((line, i) => txt(line, 64, (homeLines.length > 1 ? 201 : 211) + i * 20, 14, DARK));
+      ctx.font = '14px ' + FONT; ctx.fillStyle = DARK; lines(homeCopy, 64, 201, 380, 20, 3);
       hits.push({ rect: { x: 48, y: 108, w: 390, h: 120 }, action: () => { state = 'metaRankDetails'; }, enabled: true });
     }
     button({ x: 64, y: 280, w: 360, h: 70 }, '开始游戏  →', () => CharacterRuntime.requestRun(), { size: 20 });
@@ -236,11 +236,13 @@
     button({ x: 486, y: 370, w: 250, h: 58 }, '角色', () => CharacterRuntime.openCharacters());
     button({ x: 756, y: 370, w: 250, h: 58 }, 'Boss 挑战', () => m.openBossChallenge());
     button({ x: 486, y: 460, w: 250, h: 52 }, '游戏设置', () => SettingsRuntime.open());
+    const memoryCount = window.GrowthNarrativeRuntime ? GrowthNarrativeRuntime.growth.count : 0;
+    button({ x: 64, y: 400, w: 360, h: 58 }, '记忆手账  ' + memoryCount + ' / 26', () => { if (window.GrowthNarrativeRuntime) GrowthNarrativeRuntime.openJournal(); });
     if (desktop) {
       button({ x: 756, y: 460, w: 250, h: 52 }, '全屏 / 窗口  F11', () => SettingsRuntime.toggleFullscreen());
       button({ x: 756, y: 540, w: 250, h: 52 }, '退出游戏', () => { exitArmed = true; }, { color: RED });
     }
-    txt('WASD / 方向键移动　·　鼠标施放技能　·　空格潜墨　·　Esc 暂停', 486, 630, 12, GRAY);
+    txt('WASD / 方向键移动　·　鼠标运墨　·　空格潜墨　·　Esc 暂停', 486, 630, 12, GRAY);
     ctx.save(); ctx.translate(1050, 180); ctx.rotate(-0.08); setSeed(744);
     jrect(-100, -70, 200, 170, INK, 3); jline(-70, -38, 68, -38, LINE, 2); jline(-70, 0, 68, 0, LINE, 2); jline(-70, 38, 68, 38, LINE, 2);
     drawStick(0, 30, 68, boilT * 0.05, INK); ctx.restore();
@@ -300,13 +302,13 @@
   function talentEntries() {
     const m = meta(), tab = m.tab;
     if (tab === 'basic') return META_CONFIG.basics.map(b => ({ id: b.id, name: b.name, desc: b.desc, level: m.data.talents[b.id] || 0, max: b.max, costs: META_CONFIG.basicCosts, per: b.per, unit: b.unit }));
-    if (tab === 'active') return Object.keys(SKILL_DEFS).map(id => ({ id, name: SKILL_DEFS[id].name, desc: '技能伤害', level: m.data.specs[id] || 0, max: 3, costs: META_CONFIG.specCosts, per: 5, unit: '%' }));
+    if (tab === 'active') return Object.keys(SKILL_DEFS).map(id => ({ id, name: SKILL_DEFS[id].name, desc: '落笔伤害', level: m.data.specs[id] || 0, max: 3, costs: META_CONFIG.specCosts, per: 5, unit: '%' }));
     return META_CONFIG.inkSpecs.map(s => ({ id: s.id, name: s.name, desc: s.desc, level: m.data.specs[s.id] || 0, max: 3, costs: META_CONFIG.specCosts, per: 5, unit: '%' }));
   }
   function drawTalents() {
     const m = meta(); panel('墨点天赋', '墨点 ' + m.data.ink);
     button({ x: 48, y: 630, w: 120, h: 40 }, '返回 Esc', () => m.goHome());
-    [['basic', '基础'], ['active', '主动'], ['ink', '墨水']].forEach(([id, name], i) => button({ x: 48 + i * 150, y: 86, w: 134, h: 40 }, name, () => { m.tab = id; page = 0; }, { active: m.tab === id }));
+    [['basic', '基础'], ['active', '落笔'], ['ink', '墨水']].forEach(([id, name], i) => button({ x: 48 + i * 150, y: 86, w: 134, h: 40 }, name, () => { m.tab = id; page = 0; }, { active: m.tab === id }));
     button({ x: W - 190, y: 86, w: 142, h: 40 }, '重置天赋', () => m.resetTalents(), { color: PURPLE });
     const entries = talentEntries(), per = 8, shown = entries.slice(page * per, page * per + per);
     shown.forEach((entry, i) => {
@@ -397,7 +399,7 @@
     if (s.newRank >= 18) return '大师认证已完成';
     if (s.needsClear && s.nextRankScore <= 0) return '完成通关晋升大师';
     if (s.nextRankScore > 100) return '先提升前两席成绩';
-    return '再得 ' + s.nextRankScore + ' 分晋升';
+    return '下次获得 ' + s.nextRankScore + ' 分可晋升';
   }
   function drawTeacherUnderlines(cx, y, width) {
     ctx.save(); ctx.strokeStyle = RED; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -428,7 +430,7 @@
   function drawSummary() {
     const m = meta(), s = m.settlement; if (!s) return;
     drawSummaryHeading(s);
-    [['skills', '技能'], ['affixes', '词条'], ['equipment', '装备'], ['damage', '伤害']].forEach(([id, name], i) => button({ x: 48 + i * 140, y: 202, w: 124, h: 34 }, name, () => { m.summaryTab = id; page = 0; }, { active: m.summaryTab === id }));
+    [['skills', '落笔'], ['affixes', '词条'], ['equipment', '装备'], ['damage', '伤害']].forEach(([id, name], i) => button({ x: 48 + i * 140, y: 202, w: 124, h: 34 }, name, () => { m.summaryTab = id; page = 0; }, { active: m.summaryTab === id }));
     const entries = summaryEntries(), per = 6, shown = entries.slice(page * per, page * per + per);
     shown.forEach((entry, i) => {
       const col = i % 2, row = Math.floor(i / 2), r = { x: 48 + col * 602, y: 248 + row * 108, w: 570, h: 96 };
@@ -491,7 +493,7 @@
     ctx.fillStyle = PAPER; ctx.fillRect(40, 42, W - 80, H - 84); jrect(40, 42, W - 80, H - 84, INK, 2.4);
     txt('角色养成', 70, 88, 25, INK, 'left', true); txt('已暂停 · 点击条目查看详情', 270, 86, 13, GRAY);
     button({ x: W - 230, y: 624, w: 160, h: 38 }, '返回 Esc', () => view.close());
-    [['skills', '技能'], ['affixes', '词条'], ['equipment', '装备']].forEach(([id, name], i) => button({ x: 70 + i * 150, y: 112, w: 134, h: 40 }, name, () => view.setTab(id), { active: view.tab === id }));
+    [['skills', '落笔'], ['affixes', '词条'], ['equipment', '装备']].forEach(([id, name], i) => button({ x: 70 + i * 150, y: 112, w: 134, h: 40 }, name, () => view.setTab(id), { active: view.tab === id }));
     const character = window.CharacterRuntime && CHARACTER_CONFIG.defs.find(c => c.id === player.characterId);
     if (character) {
       txt(character.name + ' Lv.' + player.characterLevel + ' · ' + character.title, 70, 174, 14, character.color, 'left', true);
@@ -501,7 +503,7 @@
     shown.forEach((entry, i) => {
       const col = i % 2, row = Math.floor(i / 2), r = { x: 70 + col * 580, y: 196 + row * (per === 6 ? 108 : 174), w: 550, h: per === 6 ? 90 : 150 };
       let name = '', desc = '', color = INK, right = '', tag = '', iconMeta = null, equipmentIcon = null;
-      if (view.tab === 'skills') { name = SKILL_DEFS[entry.id].name; desc = window.UICopy ? window.UICopy.skillShort(entry.id) : SKILL_DEFS[entry.id].desc; color = attrOf(entry.id); right = '辅 ' + entry.supports.length + '/' + supportCap(view.page * per + i); tag = '主动 · ' + skillTagText(entry.id); iconMeta = { id: entry.id, kind: 'active', level: entry.lvl, state: entry.supports.length + '/' + supportCap(view.page * per + i) }; }
+      if (view.tab === 'skills') { name = SKILL_DEFS[entry.id].name; desc = window.UICopy ? window.UICopy.skillShort(entry.id) : SKILL_DEFS[entry.id].desc; color = attrOf(entry.id); right = '辅 ' + entry.supports.length + '/' + supportCap(view.page * per + i); tag = '落笔 · ' + skillTagText(entry.id); iconMeta = { id: entry.id, kind: 'active', level: entry.lvl, state: entry.supports.length + '/' + supportCap(view.page * per + i) }; }
       else if (view.tab === 'affixes') { name = entry.def.name + (entry.count > 1 ? ' ×' + entry.count : ''); desc = STAT_AFFIX_IDS.has(entry.def.id) && window.AffixQualityRuntime ? AffixQualityRuntime.statSummary(entry.def.id) : (window.UICopy ? window.UICopy.affixShort(entry.def) : entry.def.desc); }
       else { const eq = entry.eq, ri = rarityIndex(eq); name = ITEM_DEFS[eq.key].name; desc = window.UICopy ? window.UICopy.itemShort(eq.key, ri, eq.roll) : itemDescription(eq.key, ri, eq.roll); color = RARITY_LIST[ri].color; right = equipmentLevelText(eq) + ' · ' + RARITY_LIST[ri].name; equipmentIcon = eq; }
       ctx.fillStyle = 'rgba(255,250,238,0.95)'; ctx.fillRect(r.x, r.y, r.w, r.h); jrect(r.x, r.y, r.w, r.h, color, 1.7);

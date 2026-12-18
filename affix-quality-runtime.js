@@ -97,7 +97,7 @@
     if (id === 'brutal') return '伤害 +' + fmt(25 * level) + '%，释放频率降低 ' + fmt(8 * rawLevel) + '%';
     if (id === 'areastorm') {
       return '每 ' + fmt(Math.max(0.45, 0.8 - 0.05 * (rawLevel - 1)))
-        + ' 秒雷击范围内 1 敌，造成 ' + fmt(30 + 15 * (level - 1)) + '% 技能伤害';
+        + ' 秒雷击范围内 1 敌，造成 ' + fmt(30 + 15 * (level - 1)) + '% 落笔伤害';
     }
     return cleanDescription(supDesc(id, level));
   }
@@ -115,7 +115,7 @@
     const v = fmt(value);
     switch (id) {
       case 'dmg': return '全部伤害 +' + v + '%';
-      case 'haste': return '全部技能释放频率 +' + v + '%，墨潮蓄力速度 +' + v + '%';
+      case 'haste': return '全部落笔释放频率 +' + v + '%，墨潮蓄力速度 +' + v + '%';
       case 'spd': return '移动速度 +' + v + '%';
       case 'hpup': return '最大生命 +' + v + ' 并回复 ' + v;
       case 'magnet': return '普通怪物击杀经验 +' + v + '%';
@@ -123,7 +123,7 @@
       case 'absorbdmg': return '吸墨／弹反伤害 +' + v + '%';
       case 'surgedmg': return '墨潮伤害 +' + v + '%';
       case 'inkmax': return '墨水上限 +' + v + ' 并回复 ' + v;
-      case 'range': return '全部主动与吸墨范围 +' + v + '%';
+      case 'range': return '全部落笔与吸墨范围 +' + v + '%';
       default: return '';
     }
   }
@@ -163,7 +163,7 @@
   function decorateCard(card, options) {
     const opts = options || {};
     const entry = entryFor(card);
-    // 新主动与主动升级是行为类型，不是词条品质：统一深铅笔灰，不显示品质名称。
+    // 新落笔与落笔升级是行为类型，不是词条品质：统一深铅笔灰，不显示品质名称。
     const neutralActive = card.kind === 'active' || card.kind === 'active+';
     const quality = neutralActive ? null : validQuality(opts.quality || cardQuality(card, !!opts.boss));
     card.quality = quality;
@@ -191,7 +191,7 @@
     let candidates = pool;
     if (mode === 'pity-first') {
       const bound = pool.filter(isActiveBound);
-      // 当前主动核心已抽空时才回退完整池，且不加后续保底 ×3。
+      // 当前落笔核心已抽空时才回退完整池，且不加后续保底 ×3。
       if (bound.length) candidates = bound;
       else mode = 'natural';
     }

@@ -280,10 +280,10 @@ test('三选一主说明最多两行，补充机制灰字显示且无详情按�
 });
 test('五类大标签置于卡片顶部，原技能定位保留为小标签', () => {
   const cases = [
-    [{ kind: 'start', id: 'cyclone' }, '新主动', '#1a2b8f', '主动 · 打击 / 范围'],
-    [{ kind: 'active', id: 'cola' }, '新主动', '#1a2b8f', '主动 · 范围'],
+    [{ kind: 'start', id: 'cyclone' }, '新落笔', '#1a2b8f', '落笔 · 打击 / 范围'],
+    [{ kind: 'active', id: 'cola' }, '新落笔', '#1a2b8f', '落笔 · 范围'],
     [{ kind: 'support', skill: 'cyclone', sup: 'brutal' }, '新辅助', '#6c3483', '辅助 · 通用'],
-    [{ kind: 'active+', skill: 'cyclone', tag: '[形态进化]' }, '升级', '#d77b24', '主动 · 打击 / 范围'],
+    [{ kind: 'active+', skill: 'cyclone', tag: '[形态进化]' }, '升级', '#d77b24', '落笔 · 打击 / 范围'],
     [{ kind: 'support+', skill: 'cola', sup: 'multi' }, '升级', '#d77b24', '辅助 · 子弹'],
     [{ kind: 'passive', tag: '[形态]' }, '升级', '#d77b24', '形态 · 专属'],
     [{ kind: 'opaffix', tag: '[墨潮辅助]' }, '升级', '#d77b24', '墨潮辅助 · 通用'],
@@ -297,20 +297,20 @@ test('五类大标签置于卡片顶部，原技能定位保留为小标签', ()
     assert(G.cardRoleLabel(card) === role, '原技能定位小标签错误：' + role);
   }
   assert(new Set(cases.map(entry => entry[1])).size === 5, '主标签数量不是五类');
-  assert(G.cardTypeLabel({ kind: 'active', id: 'cyclone' }) === '新主动', '新主动标签错误');
+  assert(G.cardTypeLabel({ kind: 'active', id: 'cyclone' }) === '新落笔', '新主动标签错误');
   assert(G.cardTypeLabel({ kind: 'support', skill: 'cyclone', sup: 'brutal' }) === '新辅助', '新辅助标签错误');
   G.cards.length = 0;
   G.cards.push({ kind: 'active', id: 'cyclone', tagColor: '#000000', name: '连笔蜡笔', desc: '测试' });
   G.layoutCards(1);
-  assert(G.cards[0].typeLabel === '新主动' && G.cards[0].roleLabel === '主动 · 打击 / 范围' && G.cards[0].tagColor === '#1a2b8f', '卡片布局未同步大小标签与颜色');
+  assert(G.cards[0].typeLabel === '新落笔' && G.cards[0].roleLabel === '落笔 · 打击 / 范围' && G.cards[0].tagColor === '#1a2b8f', '卡片布局未同步大小标签与颜色');
   const rect = G.cardRects[0];
   drawTexts.length = 0;
   const badge = G.drawCardTypeBadge(G.cards[0], rect);
   assert(badge.y < rect.y && badge.y + badge.h > rect.y, '大标签没有跨放在卡片顶边上');
   assert(Math.abs(badge.x + badge.w / 2 - rect.x - rect.w / 2) < 1e-8, '大标签没有水平居中');
-  assert(drawTexts.some(t => t.txt === '新主动' && t.font.startsWith('bold 13px')), '顶部大标签没有使用醒目字号');
+  assert(drawTexts.some(t => t.txt === '新落笔' && t.font.startsWith('bold 13px')), '顶部大标签没有使用醒目字号');
   drawTexts.length = 0; G.drawCards('测试');
-  assert(drawTexts.some(t => t.txt === '新主动') && drawTexts.some(t => t.txt === '主动 · 打击 / 范围'), '实际卡片没有同时绘制大标签与定位小标签');
+  assert(drawTexts.some(t => t.txt === '新落笔') && drawTexts.some(t => t.txt === '落笔 · 打击 / 范围'), '实际卡片没有同时绘制大标签与定位小标签');
 });
 test('竖屏四选一紧凑居中且避开养成，普通三选一宽度不变', () => {
   fresh(); G.cards.length = 0;

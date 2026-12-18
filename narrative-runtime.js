@@ -142,6 +142,8 @@
   }
   function startIntro() {
     if (!enabled()) return finishIntro();
+    // 成长主线五格开场结束后，复用原开局初始化，但不再叠加黑屏逐行开场。
+    if (S.suppressIntroOnce) { S.suppressIntroOnce = false; return finishIntro(); }
     const id = CHARACTER_LINES[CharacterRuntime.viewId] ? CharacterRuntime.viewId : 'draft';
     const character = CHARACTER_LINES[id];
     const first = !S.progress.openingSeen;
@@ -166,6 +168,7 @@
         death: null, recorded: false
       };
     } else S.currentRun = null;
+    if (globalThis.GrowthNarrativeRuntime) GrowthNarrativeRuntime.attachRunStart();
     return result;
   }
   function advanceIntro() {
@@ -337,7 +340,7 @@
   }, true);
 
   globalThis.NarrativeRuntime = {
-    state: S, startIntro, advanceIntro, finishIntro, tick: tickIntro, clear, settlementText, homeText, skipRect,
+    state: S, startIntro, advanceIntro, finishIntro, tick: tickIntro, clear, settlementText, homeText, skipRect, save: saveProgress,
     copy: { CHARACTER_LINES, OPENING, RETURNING, PAGES, EVOLUTIONS, BOSS_INTROS, BOSS_OUTROS, DEFEATS, WINS, SPECIAL_DEFEATS, BOSS_DEFEATS, MEMORY },
     get progressStorageKey() { return PROGRESS_KEY; }
   };

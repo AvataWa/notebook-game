@@ -1,8 +1,8 @@
-/* 第二批武器专属被动扩展：每个主动由两条补足为四条，并接入真实战斗结算。 */
+/* 第二批武器专属被动扩展：每个落笔由两条补足为四条，并接入真实战斗结算。 */
 (() => {
   'use strict';
 
-  // 所有辅助表现沿用所属主动技能的属性色，避免与敌方红色预警混淆。
+  // 所有辅助表现沿用所属落笔的属性色，避免与敌方红色预警混淆。
   const IDS = [
     'slash_charge', 'slash_crack', 'pierce_ramp', 'pierce_pin', 'spin_spear', 'spin_blast',
     'shield_ink', 'shield_charge', 'ricoshield_ramp', 'ricoshield_orbit', 'perfect_mark', 'perfect_rain',
@@ -25,7 +25,7 @@
   passive('shield_charge', '守势蓄击', '盾印每格挡 1 弹，结束盾震伤害 +8%，最多 +48%', 'shieldrush');
   passive('ricoshield_ramp', '弹射增幅', '折跃飞盾每次弹射后下一击伤害 +12%，返回后重置', 'ricoshield');
   passive('ricoshield_orbit', '旋盾护体', '接盾后绕身 2 秒，每 0.4 秒造成 35% 接触伤害', 'ricoshield');
-  passive('perfect_mark', '主靶批注', '完美一箭首个命中目标被标记 4 秒，其他主动对其伤害 +20%', 'perfectarrow');
+  passive('perfect_mark', '主靶批注', '完美一箭首个命中目标被标记 4 秒，其他落笔对其伤害 +20%', 'perfectarrow');
   passive('perfect_rain', '箭雨落款', '完美箭消失时沿末段路径落下 3 支 40% 伤害小箭', 'perfectarrow');
   passive('focus_redirect', '靶死余箭', '群箭目标早亡时，剩余箭分散追击且伤害 +25%', 'arrowfocus');
   passive('focus_intercept', '悬箭护航', '悬停箭拦截敌弹后立即射出，本次伤害为 60%', 'arrowfocus');

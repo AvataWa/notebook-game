@@ -17,8 +17,8 @@
       case 'projspd': return '投射物速度 +' + 20 * l + '%，伤害 +' + 10 * l + '%';
       case 'wide': return '范围/线段长度 +' + 15 * l + '%，外缘伤害 +' + 15 * l + '%；连笔蜡笔只延长、不加宽';
       case 'sweep': return '打击范围 +' + 15 * l + '%，外侧 30% 环带伤害 +' + 10 * l + '%';
-      case 'linger': return '范围持续时间 +' + 35 * l + '%，对应技能伤害 +' + 10 * l + '%';
-      case 'dur': return '持续/召唤时间 +' + 30 * l + '%，对应技能伤害 +' + 10 * l + '%';
+      case 'linger': return '范围持续时间 +' + 35 * l + '%，对应落笔伤害 +' + 10 * l + '%';
+      case 'dur': return '持续/召唤时间 +' + 30 * l + '%，对应落笔伤害 +' + 10 * l + '%';
       case 'shock': return '小怪击退 +' + 50 * l + '%、僵直 ' + (0.2 * l).toFixed(1) + ' 秒；Boss 改为 0.8 秒受伤 +10%';
       default: return baseSupDesc(id, l);
     }
@@ -28,10 +28,10 @@
     if (PASSIVES.some(p => p.id === id)) return;
     PASSIVES.push({ id, name, desc, once: true, fx: () => { player.taken[id] = true; } });
   }
-  addPassive('hastyscript', '急就章', '每 10% 额外移速使主动释放频率提升 3%，最多提升 36%');
-  addPassive('movingwrite', '边走边写', '移动中每 10% 额外移速使主动伤害 +2%，最多 +24%；停笔保留 0.5 秒');
+  addPassive('hastyscript', '急就章', '每 10% 额外移速使落笔释放频率提升 3%，最多提升 36%');
+  addPassive('movingwrite', '边走边写', '移动中每 10% 额外移速使落笔伤害 +2%，最多 +24%；停笔保留 0.5 秒');
   addPassive('runningguard', '行间拖影', '持续移动 1 秒后，每 10% 额外移速提供 1.5% 减伤，最多 18%');
-  addPassive('stumblewrite', '踉跄疾书', '每 6 秒最多触发一次；实际受伤后 3 秒移速 +40%，增速期间首次主动留下伤害墨痕');
+  addPassive('stumblewrite', '踉跄疾书', '每 6 秒最多触发一次；实际受伤后 3 秒移速 +40%，增速期间首次落笔留下伤害墨痕');
 
   function supportLevel(a, id) {
     const sp = a && a.supports && a.supports.find(s => s.id === id);

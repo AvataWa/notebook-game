@@ -1,7 +1,8 @@
-/* 精准潜墨：普通角色保持真实命中的短窗口；四色笔记复用吸墨的时间与接近半径。 */
+/* 精准潜墨：普通角色保持真实命中的短窗口；墨底游与四色笔记使用各自的接近判定。 */
 (() => {
   'use strict';
-  const WINDOW = 0.18, DURATION = 0.35, BASE_RADIUS = 24, MAX_RADIUS = 150;
+  const WINDOW = 0.18, DIVE_WINDOW = 0.3, DURATION = 0.35, BASE_RADIUS = 24, MAX_RADIUS = 150;
+  const DIVE_RADIUS = 65, DIVE_OWN_RADIUS = 100;
   const SLOW_DURATION = 0.2, SLOW_SCALE = 0.3;
 
   function colorRule() {
@@ -12,12 +13,19 @@
       radius: (own ? ABSORB_RULE.ownRadius : ABSORB_RULE.radius) * player.radMul
     };
   }
-  function radius() { const rule = colorRule(); return rule ? rule.radius : 0; }
+  function diveRule() {
+    if (!player || player.characterId !== 'dive') return null;
+    const own = playerOnOwnInk();
+    return { window: DIVE_WINDOW, radius: (own ? DIVE_OWN_RADIUS : DIVE_RADIUS) * player.radMul };
+  }
+  function currentRule() { return colorRule() || diveRule(); }
+  function windowLength() { const rule = currentRule(); return rule ? rule.window : WINDOW; }
+  function radius() { const rule = currentRule(); return rule ? rule.radius : 0; }
 
   const baseEnterDive = enterDive;
   enterDive = function () {
     const result = baseEnterDive();
-    const rule = colorRule();
+    const rule = currentRule();
     player.preciseDiveUsed = false;
     player.preciseDiveWindowT = rule ? rule.window : WINDOW;
     return result;
@@ -40,10 +48,18 @@
     player.preciseDiveSuccessT = gameTime; // 四色笔记据此开启第四段的精准派生窗口。
     player.preciseDiveSlowT = Math.max(player.preciseDiveSlowT || 0, SLOW_DURATION);
     const damage = ABSORB_RULE.meleeDamage * 0.8 * player.dmgMul * (1 + player.eqAtk / 100) * (player.metaDiveMul || 1);
+    const feedback = player.characterId === 'dive' && globalThis.CharacterRuntime && CharacterRuntime.onPreciseDive
+      ? CharacterRuntime.onPreciseDive() : null;
+    const color = feedback ? DIVE_BLUE : INK;
     novas.push({ x: player.x, y: player.y, t: DURATION, max: MAX_RADIUS * player.radMul,
-      col: INK, preciseDive: true, hit: new Set(), damage });
-    floats.push({ x: player.x, y: player.y - 44, txt: '精准潜墨！', t: 0.75, color: INK, crit: true });
-    sparks.push({ x: player.x, y: player.y, t: 0.28, color: INK });
+      col: color, preciseDive: true, hit: new Set(), damage });
+    const text = feedback && feedback.text ? feedback.text : '精准潜墨！';
+    let textFloat = null;
+    if (feedback) for (let i = floats.length - 1; i >= 0; i--) if (floats[i].diveEchoFeedback) { textFloat = floats[i]; break; }
+    if (textFloat) Object.assign(textFloat, { x: player.x, y: player.y - 64, txt: text, t: 0.95, color, crit: false, compact: true });
+    else floats.push({ x: player.x, y: player.y - (feedback ? 64 : 44), txt: text,
+      t: feedback ? 0.95 : 0.75, color, crit: true, compact: !!feedback, diveEchoFeedback: !!feedback });
+    sparks.push({ x: player.x, y: player.y, t: 0.28, color });
     shakeT = Math.max(shakeT, 0.12);
     return true;
   }
@@ -83,5 +99,6 @@
     return result;
   };
 
-  globalThis.DiveCounterRuntime = { WINDOW, DURATION, BASE_RADIUS, MAX_RADIUS, SLOW_DURATION, SLOW_SCALE, advance, trigger, proximity, radius };
+  globalThis.DiveCounterRuntime = { WINDOW, DIVE_WINDOW, DIVE_RADIUS, DIVE_OWN_RADIUS, DURATION, BASE_RADIUS, MAX_RADIUS,
+    SLOW_DURATION, SLOW_SCALE, advance, trigger, proximity, radius, windowLength };
 })();

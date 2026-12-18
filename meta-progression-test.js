@@ -140,7 +140,7 @@ test('伤害结算一屏显示七条并拆分四色与墨迹来源', () => {
   M.resetAll(); M.beginRun(); G.state = 'play'; M.settleRun(false);
   M.settlement.damage = { colorSlash: 700, colorSword: 600, surgeThunder: 500, ink: 400, cyclone: 300, volcanic: 200, surge: 100, absorb: 50 };
   M.summaryTab = 'damage'; drawTexts.length = 0; G.render();
-  for (const name of ['1. 采墨斩', '2. 背剑副击', '3. 墨潮·雷链', '4. 技能墨迹', '5. 连笔蜡笔', '6. 火山压痕', '7. 墨潮'])
+  for (const name of ['1. 采墨斩', '2. 背剑副击', '3. 墨潮·雷链', '4. 落笔墨迹', '5. 连笔蜡笔', '6. 火山压痕', '7. 墨潮'])
     assert(drawTexts.includes(name), '七条伤害来源未完整显示：' + name);
   assert(!drawTexts.some(t => t.startsWith('8. ')), '第八项不应挤入第一屏');
   assert(!drawTexts.some(t => t.includes('其他／墨迹')), '旧合并分类仍然显示');
